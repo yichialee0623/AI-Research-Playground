@@ -1,0 +1,17 @@
+node_modules/
+*.log
+.env
+.env.*
+*.pt
+*.pth
+*.h5
+*.keras
+*.onnx
+*.ckpt
+*.safetensors
+private/
+models/
+photos_private/
+.DS_Store
+Thumbs.db
+test-results/

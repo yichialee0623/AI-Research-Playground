@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Research Playground｜人工智慧互動實驗室</title>
+<meta name="description" content="互動式教學網站：用實際操作理解 AI 評估指標、影像辨識模型架構與階層式分類。">
+<meta name="theme-color" content="#2f55d4">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="sr-only" href="#app">跳到主要內容</a>
+<header class="site-header">
+  <div class="wrap">
+    <div class="header-row">
+      <div class="brand">
+        <img class="brand-mark" src="assets/icon.svg" alt="" width="40" height="40">
+        <div>
+          <h1>AI Research Playground</h1>
+          <small>人工智慧互動實驗室｜2026 工業工程專題展</small>
+        </div>
+      </div>
+      <div class="tools">
+        <span class="mode-pill" id="modePill" title="目前為教學模擬模式，沒有載入真實模型"><span class="dot"></span>Simulation Mode｜教學模擬</span>
+        <button class="btn sm" id="btnTheme" type="button" aria-pressed="false" title="切換淺色／深色模式"><span aria-hidden="true">◐</span><span class="lbl">深色模式</span></button>
+        <button class="btn sm" id="btnFs" type="button" aria-pressed="false" title="全螢幕展示模式"><span aria-hidden="true">⛶</span><span class="lbl">全螢幕</span></button>
+        <button class="btn sm" id="btnReset" type="button" title="將目前分頁的所有設定還原為預設值"><span aria-hidden="true">↺</span><span class="lbl">一鍵重設</span></button>
+      </div>
+    </div>
+    <div class="main-tabs" role="tablist" aria-label="主要分頁" id="mainTabs"></div>
+  </div>
+</header>
+<main class="wrap" id="app" tabindex="-1"><noscript>本網站需要啟用 JavaScript 才能互動。</noscript></main>
+<footer class="site-footer">
+  <div class="wrap">本網站為教學展示用途，不是醫療診斷工具。標示「教學模擬」的數值皆為預先設定的示範資料，不是真實模型的推論結果。
+  所有計算皆在您的瀏覽器內完成，不會上傳任何影像或資料。</div>
+</footer>
+<script src="js/lib/metrics.js"></script>
+<script src="js/data/config.js"></script>
+<script src="js/data/scenes.js"></script>
+<script src="js/inference.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/tab1.js"></script>
+<script src="js/tab2.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
