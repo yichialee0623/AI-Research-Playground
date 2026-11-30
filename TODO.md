@@ -4,7 +4,7 @@
 - [x] GitHub 已連線並部署（Actions 執行成功）。
 - [x] QR Code（PNG／SVG）已產生並以解碼器驗證。
 - [ ] **用實體手機掃描 QR Code、開啟公開網址，確認可正常使用**（我的環境無法連到 github.io）。
-- [ ] 建議將 repo 改名為 `AI-Research-Playground`（目前名稱開頭有 `-`），改名後需重產 QR Code。
+- [x] repo 已改名為 `AI-Research-Playground`，QR Code 已用新網址重產。
 - [ ] **研究數據確認**：`js/data/config.js` 的 `PG.RESEARCH`（168 張、82.7%、0.948、91.6%）請確認後把 `confirmed` 改為 `true`。
 - [ ] **階層式分類細節確認**：`PG.HIERARCHY`（類別名稱、分類頭、公式）與 `PG.HIER_MOTIVATION`（研究動機）是否符合正式研究。
 - [ ] **Himmel／Mochi 真實照片**（有權使用者）：放入 `assets/photos/`，並在 `js/data/scenes.js` 對應項目加 `photo` 欄位、把 `placeholder` 設為 `false`。

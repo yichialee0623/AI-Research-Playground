@@ -48,7 +48,7 @@
 
 ## 尚未測試／不在本輪範圍
 - **ROC／AUROC、多類別混淆矩陣**：尚未開發（P1），因此未測試。
-- **GitHub Pages**：Actions 工作流程已在 GitHub 上執行成功（單元測試→建置→部署），GitHub 部署狀態為 success，網址 https://yichialee0623.github.io/-AI-Research-Playground/。**但我的環境無法連到 github.io，尚未實際開啟公開網址**；QR Code 已用解碼器驗證內容正確（PNG 與 SVG），**尚未用實體手機掃描**。
+- **GitHub Pages**：Actions 工作流程已在 GitHub 上執行成功（單元測試→建置→部署），GitHub 部署狀態為 success，網址 https://yichialee0623.github.io/AI-Research-Playground/。**但我的環境無法連到 github.io，尚未實際開啟公開網址**；QR Code 已用解碼器驗證內容正確（PNG 與 SVG），**尚未用實體手機掃描**。
 - **真實裝置**（iPhone Safari、Android Chrome）：僅以 Chromium 模擬 375px／768px 與觸控；未在實體手機測試。iOS 不支援網頁全螢幕 API。
 - **真實模型推論**：尚無模型，Live Inference Mode 僅預留介面，已測試其「不會被啟用」。
 - **螢幕閱讀器**：僅做基本 ARIA／鍵盤測試，未以 NVDA／VoiceOver 實測；未做完整 WCAG 稽核。

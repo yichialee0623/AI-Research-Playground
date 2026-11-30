@@ -44,7 +44,7 @@ TEST_REPORT.md        測試報告；TODO.md 待完成事項
 - `PG.HIER_MOTIVATION`：階層式分類的研究動機。
 
 ## 公開網址與 QR Code
-- 網址：<https://yichialee0623.github.io/-AI-Research-Playground/>
+- 網址：<https://yichialee0623.github.io/AI-Research-Playground/>
 - QR Code：`assets/qr/qrcode.png`、`assets/qr/qrcode.svg`（內容已用解碼器驗證等於上述網址）
 
 ## 部署到 GitHub Pages

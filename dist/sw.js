@@ -1,9 +1,11 @@
 /* Service Worker：預先快取所有靜態檔案，讓網站在沒有網路時也能使用。
  * 建置時 scripts/build.mjs 會把下方兩個佔位符號換成實際內容。 */
-const BUILD = '0dbda4f6b4';
+const BUILD = '60ca740322';
 const ASSETS = [
   "./",
   "./assets/icon.svg",
+  "./assets/qr/qrcode.png",
+  "./assets/qr/qrcode.svg",
   "./css/style.css",
   "./index.html",
   "./js/app.js",
