@@ -43,6 +43,10 @@ TEST_REPORT.md        測試報告；TODO.md 待完成事項
 - `PG.HIERARCHY`：階層式分類的類別名稱、分類頭、公式、ConvNeXt-Tiny 說明（目前標示為「暫定」）。
 - `PG.HIER_MOTIVATION`：階層式分類的研究動機。
 
+## 公開網址與 QR Code
+- 網址：<https://yichialee0623.github.io/-AI-Research-Playground/>
+- QR Code：`assets/qr/qrcode.png`、`assets/qr/qrcode.svg`（內容已用解碼器驗證等於上述網址）
+
 ## 部署到 GitHub Pages
 1. 建立 repository 並推送 `main`（`.github/workflows/pages.yml` 已備妥，會執行單元測試、建置並部署 `dist/`）。
 2. Repository → Settings → Pages → Source 選 **GitHub Actions**。

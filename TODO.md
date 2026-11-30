@@ -1,8 +1,10 @@
 # 待完成事項
 
 ## 需要您提供／授權（阻塞項目）
-- [ ] **GitHub 授權**：目前雲端環境的 `GH_TOKEN` 無效，無法建立 repository 或部署。需要您：授權 GitHub 連線，並**確認可建立公開 repository**（建議名稱 `AI-Research-Playground`）。推送後在 Settings → Pages 選 *GitHub Actions*，工作流程 `.github/workflows/pages.yml` 會自動建置部署。
-- [ ] 部署完成後：用實際網址產生 QR Code（PNG／SVG）並實測。
+- [x] GitHub 已連線並部署（Actions 執行成功）。
+- [x] QR Code（PNG／SVG）已產生並以解碼器驗證。
+- [ ] **用實體手機掃描 QR Code、開啟公開網址，確認可正常使用**（我的環境無法連到 github.io）。
+- [ ] 建議將 repo 改名為 `AI-Research-Playground`（目前名稱開頭有 `-`），改名後需重產 QR Code。
 - [ ] **研究數據確認**：`js/data/config.js` 的 `PG.RESEARCH`（168 張、82.7%、0.948、91.6%）請確認後把 `confirmed` 改為 `true`。
 - [ ] **階層式分類細節確認**：`PG.HIERARCHY`（類別名稱、分類頭、公式）與 `PG.HIER_MOTIVATION`（研究動機）是否符合正式研究。
 - [ ] **Himmel／Mochi 真實照片**（有權使用者）：放入 `assets/photos/`，並在 `js/data/scenes.js` 對應項目加 `photo` 欄位、把 `placeholder` 設為 `false`。
