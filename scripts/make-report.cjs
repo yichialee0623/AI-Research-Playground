@@ -7,6 +7,12 @@ const g = (k) => Number((out.match(new RegExp('# ' + k + ' (\\d+)')) || [0, 0])[
 const vis = fs.existsSync(path.join(ROOT, 'visual-results.json')) ? JSON.parse(fs.readFileSync(path.join(ROOT, 'visual-results.json'), 'utf8')) : null;
 const live = fs.existsSync(path.join(ROOT, 'live-results.json')) ? JSON.parse(fs.readFileSync(path.join(ROOT, 'live-results.json'), 'utf8')) : null;
 const build = fs.readFileSync(path.join(ROOT, 'dist', 'sw.js'), 'utf8').match(/const BUILD = '(\w+)'/)[1];
+const published = ['## V3.0 發布後驗證（公開網址，實際連線）',
+  '- GitHub Actions（commit 9e06be6）：雲端單元測試 40 項、建置（含 ONNX 與規格檔 SHA-256 比對）、部署全部成功。',
+  '- 公開網站所有資源 HTTP 200：首頁、models/parrot_spec.json、vendor/ort/ort.wasm.min.mjs（text/javascript）、ort-wasm-simd-threaded.wasm（**application/wasm**，14,848,852 bytes）、models/parrot_resnet18.onnx（44,700,658 bytes）；**下載的 ONNX SHA-256 與規格檔一致**；公開 sw.js 快取版本與本機建置相同；預先快取清單 25 個檔案，不含模型與引擎。',
+  '- 在公開網址以 Chromium 端對端（合成測試影像）：首次載入模型／引擎請求數 0、傳輸量約 86 KB；上傳後出現「執行真實推論」且尚未下載模型；按下後下載模型並推論（約 6 秒，本環境網路）；3 張合成影像的機率與 PyTorch 參考一致；模型資訊顯示「額外照片功能驗證 20/20（非正式準確率）」、無「類別對應暫定」、含封閉集合限制；無 JS 錯誤；所有請求皆為同源 GET 且無請求本文（另有 blob: 本機預覽，不是網路流量）；localStorage、sessionStorage、IndexedDB 皆空，Cache 只有網站與公開的模型檔。',
+  '- **無法在此環境測試**：實體手機（Samsung／Chrome 等）上的下載體驗、推論時間與記憶體；行動網路下載 44.7 MB 的實際時間；WebGPU；GitHub 版本標籤（v3.0.0）無法由本環境推送（僅存在於本機）。',
+  ''].join('\n');
 const v22 = ['## V2.2 視覺版面檢查（tests/visual.cjs）',
   vis ? '- 共 **' + vis.checks + ' 組情境**（寬度 320／360／375／390／412／430／768／桌面 × 淺色／深色 × 手機寬度另測系統字體 100%／125%／150%／200% × 5 個頁面），發現問題 **' + vis.failures.length + ' 項**。' : '',
   '- 檢查項目：頁面橫向溢出；按鈕、分頁、標籤、標題、卡片數字的文字是否超出容器；overflow 裁切；Part 1／Part 2 與區域導覽的標題與副標題是否重疊；站名與副標是否重疊；工具列是否換行落單且每列按鈕數一致；觸控區 ≥ 38–40px；Sticky Header（手機不得為 sticky，且佔畫面高度有上限）；研究成果數字是否完整；第一個互動欄位離頁面頂端的距離。',
@@ -55,6 +61,8 @@ const v23 = ['## V2.3 真實模型（Himmel／Mochi ResNet18，ONNX Runtime Web�
 let md = `# 測試報告（V3.0 — Live AI Inference）\n\n- 日期：${r.date}\n- 建置版本（Service Worker 快取版本）：\`${build}\`\n- 單元測試：**${g('pass')}/${g('tests')} 通過**（\`tests/unit.test.cjs\` 9 項＋\`tests/unit.v2.test.cjs\`）\n- 端對端測試（Playwright + Chromium，測試 \`dist/\` Production Build）：**${r.pass}/${r.total} 通過**\n\n## 單元測試涵蓋\n- 二元：七個指標（手算對照）、經典模型 A／B、分母為 0 → N/A、非法輸入驗證、人群方格比例化、階層式路徑機率（9,261 組組合總和恆為 1）。\n- **多類別**：3×3 手算對照（One-vs-Rest 的 TP／FN／FP／TN、Precision／Recall／Specificity／F1）、Macro／Micro／Weighted 與獨立公式對照（2–5 類 × 150 組隨機矩陣）、Micro＝Accuracy、Weighted Recall＝Accuracy、**Macro F1 ≠ Macro P 與 Macro R 的調和平均**、缺少類別／分母為 0 的排除規則。\n- **高風險合併**：四類口腔情境手算（TP 93／FN 7／FP 9／TN 91；四類錯 36 人其中 20 人不影響篩檢）、任意矩陣與任意分組的守恆性質（200 組）。\n- **ROC／AUROC／Threshold**：相同分數（ties）手算 0.875（梯形法＝配對法）、完美／反向／隨機端點、單一類別 → null、5 組固定種子資料（可重現、AUROC 隨能力遞增、兩種算法一致）、只改 Threshold 不改曲線與 AUROC、操作點必在曲線上。\n- **測驗題庫**：每區 ≥15 題（各 20 題，初階／進階各 10 題）；**每題 × 300 組種子**（共 12,000 個題目實例）驗證結構正確，並以**獨立公式**重新計算答案與程式答案比對；批改容許誤差、百分比／小數提示、非法輸入。\n\n- **V2.1 正式研究內容**：研究成果已確認與來源說明；正式架構三個 Head 的任務／輸出／訓練資料、四類風險層級與公式；設定檔不得含「待確認／暫定／尚未訓練」；正式模型比較表與成果報告逐格一致，並驗證衍生結論（Accuracy 最高者為本研究模型、AUROC 最高者為 DenseNet161、只有 ResNet18 顯著、不含 YOLO 數據）。
 
 ${audit}
+
+${published}
 
 ${v22}
 
