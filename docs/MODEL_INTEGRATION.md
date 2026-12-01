@@ -1,6 +1,6 @@
 # 真實模型整合說明（Live Inference Mode）
 
-目前網站為 **Simulation Mode｜教學模擬**：不載入任何模型，所有輸出皆為預設教學數值或人工標註範例。
+目前網站為 **Simulation Mode｜互動教學模擬**：不載入正式研究模型權重，也不執行即時影像推論；所有互動輸出皆為預設教學數值或人工標註範例。本研究的正式模型（階層式 ConvNeXt-Tiny）已完成訓練，其成果請見 Part 1 的 Our Research。
 UI 只透過 `PG.Inference.predict(modelId, input)`（`js/inference.js`）取得結果，所以接入真實模型只需實作 `LiveAdapter`，不用改動介面。
 
 ## 介面約定

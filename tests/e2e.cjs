@@ -69,9 +69,10 @@ const overflow = async () => page.evaluate(() => document.documentElement.scroll
     ok((await page.locator('.duel').innerText()).includes('Recall'), '自訂顯示指標');
     await inp.fill('abc'); eq(await inp.getAttribute('aria-invalid'), 'true'); await inp.blur(); eq(await inp.inputValue(), '100'); await inp.fill('30'); eq(await inp.inputValue(), '30');
   });
-  await t('研究成果：真實數據與模擬區分、待確認標示', async () => {
-    await page.click('#t1r-tab-research'); const txt = await page.locator('.real-zone').innerText();
-    for (const s of ['168', '82.7', '0.948', '91.6', '真實研究數據', '待研究者確認']) ok(txt.includes(s), s);
+  await t('研究成果：真實數據與模擬區分；已確認，不再有待確認標示', async () => {
+    await page.click('#t1r-tab-research'); const txt = await page.locator('.real-zone').first().innerText();
+    for (const s of ['168', '82.7', '0.948', '91.6', '真實研究數據']) ok(txt.includes(s), s);
+    ok(!txt.includes('待研究者確認') && !txt.includes('待確認'), '不應有待確認');
   });
   await page.screenshot({ path: path.join(SHOT, '04-research.png'), fullPage: true });
 
@@ -80,28 +81,39 @@ const overflow = async () => page.evaluate(() => document.documentElement.scroll
     await page.click('#t2-tab-hier'); await page.reload(); await page.waitForSelector('svg.arch'); ok(page.url().includes('#/model/hier'), '重新整理後仍在階層式分類');
     await page.click('#main-tab-metrics'); await page.waitForSelector('.metric');
   });
-  await t('階層式：預設 p1/p2/p3 = 95/90/20 → 5.0 / 9.5 / 68.4 / 17.1', async () => {
-    await page.click('#main-tab-model'); await page.click('#t2-tab-hier'); const txt = await page.locator('svg.arch').innerHTML();
+  await t('階層式：預設顯示本研究正式模型；p1/p2/p3 = 95/90/20 → 5.0 / 9.5 / 68.4 / 17.1，最高為 OPMD', async () => {
+    await page.click('#main-tab-model'); await page.click('#t2-tab-hier'); const html = await page.locator('svg.arch').innerHTML();
     const g = (id) => page.locator('svg.arch #' + id).textContent();
-    eq(await g('ov0'), '5.0%'); eq(await g('ov1'), '9.5%'); eq(await g('ov2'), '68.4%'); eq(await g('ov3'), '17.1%'); ok((await g('final')).includes('Himmel（68.4%）'), '最終預測'); ok(txt.includes('共享特徵擷取主幹'), '主幹');
+    eq(await g('ov0'), '5.0%'); eq(await g('ov1'), '9.5%'); eq(await g('ov2'), '68.4%'); eq(await g('ov3'), '17.1%'); ok((await g('final')).includes('OPMD（68.4%）') && (await g('final')).includes('中高風險'), '最終預測 ' + await g('final'));
+    for (const k of ['ConvNeXt-Tiny', 'ImageNet', '768', 'Head 1（S1）', 'Head 2（S2）', 'Head 3（S3）', '正常 vs 異常', '良性 vs 高風險', 'OPMD vs 口腔癌', '訓練：全部影像', '訓練：僅異常影像', '訓練：僅高風險影像', '條件機率（異常中）', '條件機率（高風險中）', 'Path Probability Integration', '低風險', '中低風險', '中高風險', '高風險']) ok(html.includes(k), 'SVG 缺少 ' + k);
     ok((await page.locator('.calc-lines').innerText()).includes('四類合計 = 100.0%'), '合計');
+    const head = await page.locator('h3').first().innerText(); ok((await page.locator('.stack').first().innerText()).includes('本研究正式模型：階層式 ConvNeXt-Tiny') && (await page.locator('.stack').first().innerText()).includes('Our Approach — Hierarchical ConvNeXt-Tiny'), '標題');
+    ok(await page.locator('.badge.real', { hasText: '正式研究架構' }).count() >= 1 && await page.locator('.badge.sim').count() >= 1, '藍色正式／紫色模擬標籤');
+  });
+  await t('階層式：Head 任務表、條件式說明、互動區標題與模擬聲明', async () => {
+    const tb = (await page.locator('#head-table').innerText()).replace(/\s+/g, ' ');
+    for (const k of ['S1 正常 vs 異常 p1 = 異常機率 全部影像', 'S2 良性 vs 高風險 p2 = 高風險機率（條件：異常） 僅異常影像', 'S3 OPMD vs 口腔癌 p3 = 口腔癌機率（條件：高風險） 僅高風險影像']) ok(tb.includes(k), '任務表缺少 ' + k + ' / ' + tb);
+    const body = await page.locator('.panel').innerText();
+    for (const k of ['條件式機率', '路徑機率互動模擬', '調整三個分類 Head 的示範輸出機率，觀察四類最終機率如何變化。', 'p1：影像為異常的示範機率', 'p2：在異常條件下，為高風險的示範機率', 'p3：在高風險條件下，為口腔癌的示範機率', '以下為使用者設定的教學模擬結果，非正式研究模型的實際推論。', '不是三個 CNN 依序執行', '三個 Head 平行接收', '訓練資料範圍不同']) ok(body.includes(k), '缺少：' + k);
   });
   await t('階層式：拖曳滑桿，架構圖與總和同步（含邊界 0%／100%）', async () => {
     const g = (id) => page.locator('svg.arch #' + id).textContent();
-    await page.locator('#sl-p3').fill('100'); eq(await g('ov2'), '0.0%'); eq(await g('ov3'), '85.5%'); ok((await g('final')).includes('Mochi'), 'top=Mochi');
-    await page.locator('#sl-p1').fill('0'); eq(await g('ov0'), '100.0%'); ok((await g('final')).includes('非鳥類'), 'top=非鳥類');
+    await page.locator('#sl-p3').fill('100'); eq(await g('ov2'), '0.0%'); eq(await g('ov3'), '85.5%'); ok((await g('final')).includes('口腔癌'), 'top=口腔癌');
+    await page.locator('#sl-p1').fill('0'); eq(await g('ov0'), '100.0%'); ok((await g('final')).includes('正常'), 'top=正常');
     for (const [a, b, c] of [[0, 0, 0], [100, 100, 100], [37, 61, 83]]) { await page.locator('#sl-p1').fill(String(a)); await page.locator('#sl-p2').fill(String(b)); await page.locator('#sl-p3').fill(String(c)); const s = [0, 1, 2, 3].reduce(async (acc, i) => (await acc) + parseFloat(await g('ov' + i)), Promise.resolve(0)); ok(Math.abs((await s) - 100) < 0.25, `合計 ${await s}`); }
     const w = await page.locator('svg.arch #ol2').getAttribute('stroke-width'); ok(Number(w) > 0, 'stroke-width');
   });
-  await t('階層式：切換至口腔病灶研究（ConvNeXt-Tiny、類別對照）並可切回', async () => {
-    await page.locator('button', { hasText: '切換至口腔病灶研究' }).click(); const s = await page.locator('svg.arch').innerHTML();
-    for (const k of ['ConvNeXt-Tiny', '口腔癌', 'OPMD', '良性', '正常']) ok(s.includes(k), k); ok(await page.locator('.badge.pending').count() >= 1, '待確認標示');
-    await page.screenshot({ path: path.join(SHOT, '08-hier-oral.png'), fullPage: true });
-    await page.locator('button', { hasText: '鸚鵡教學範例' }).click(); ok((await page.locator('svg.arch').innerHTML()).includes('Himmel'), '切回');
+  await t('階層式：可切換為鸚鵡教學類比並切回；不再有「暫定／待確認」標籤', async () => {
+    await page.locator('.seg button', { hasText: '鸚鵡教學類比' }).click(); const s1 = await page.locator('svg.arch').innerHTML();
+    for (const k of ['Himmel', 'Mochi', '非鳥類', '其他鳥類', '訓練：僅鳥類影像']) ok(s1.includes(k), '鸚鵡類比缺少 ' + k); ok((await page.locator('.panel').innerText()).includes('鸚鵡教學類比：同一個階層式架構'), '類比標題');
+    ok((await page.locator('.panel').innerText()).includes('不是已訓練的模型'), '類比聲明'); eq(await page.locator('.badge.pending').count(), 0);
+    await page.screenshot({ path: path.join(SHOT, '08-hier-parrot.png'), fullPage: true });
+    await page.locator('.seg button', { hasText: '本研究正式模型' }).click(); ok((await page.locator('svg.arch').innerHTML()).includes('ConvNeXt-Tiny'), '切回正式模型');
+    eq(await page.locator('.badge.pending').count(), 0); await page.screenshot({ path: path.join(SHOT, '08-hier-oral.png'), fullPage: true });
   });
   await t('階層式：載入影像教學數值與回到預設', async () => {
-    await page.locator('.thumb', { hasText: '貓咪' }).click(); await page.click('#t2-tab-hier'); await page.locator('button', { hasText: '載入目前影像的教學數值' }).click();
-    eq(await page.locator('#sl-p1').inputValue(), '3'); await page.locator('button', { hasText: '回到預設' }).click(); eq(await page.locator('#sl-p1').inputValue(), '95');
+    await page.locator('.thumb', { hasText: '貓咪' }).click(); await page.click('#t2-tab-hier'); eq(await page.locator('button', { hasText: '載入目前影像的教學數值' }).count(), 0, '正式模型模式不提供載入鸚鵡數值'); await page.locator('.seg button', { hasText: '鸚鵡教學類比' }).click(); await page.locator('button', { hasText: '載入目前影像的教學數值' }).click();
+    eq(await page.locator('#sl-p1').inputValue(), '3'); await page.locator('button', { hasText: '回到預設' }).click(); eq(await page.locator('#sl-p1').inputValue(), '95'); await page.locator('.seg button', { hasText: '本研究正式模型' }).click();
   });
   await t('模型一二：封閉集合警示、機率總和 100%', async () => {
     await page.click('#t2-tab-binary'); await page.locator('.thumb', { hasText: '貓咪' }).click(); await page.waitForSelector('.final');
@@ -125,7 +137,7 @@ const overflow = async () => page.evaluate(() => document.documentElement.scroll
   await t('綜合比較：四個模型卡、所有比較項目、免責說明', async () => {
     await page.click('#t2-tab-compare'); eq(await page.locator('.compare .model-card').count(), 4); const txt = await page.locator('.compare').innerText();
     for (const k of ['是否支援非目標類別', '是否能定位物件', '是否具備階層式分類結構', '所需標註資料', '適合的應用情境']) ok(txt.includes(k), k);
-    ok((await page.locator('.stack > .callout.warn').first().innerText()).includes('公平的對照實驗'), '免責');
+    ok((await page.locator('.sim-zone').first().innerText()).includes('不是實驗結果'), '教學比較免責');
     const cols = await page.locator('.compare').evaluate((e) => getComputedStyle(e).gridTemplateColumns.split(' ').length); eq(cols, 2, '桌面 2×2');
     await page.screenshot({ path: path.join(SHOT, '07-compare.png'), fullPage: true });
   });
@@ -284,13 +296,49 @@ const overflow = async () => page.evaluate(() => document.documentElement.scroll
     const asDecimal = (q.answer / 100).toFixed(3); await sec.locator('.qinput').fill(asDecimal); await sec.locator('.quiz-submit').click(); await sec.locator('.quiz-feedback.wrong').waitFor(); ok((await sec.locator('.quiz-feedback').innerText()).includes('要求輸入百分比'), '百分比／小數提醒');
   });
   await t('Quiz：從 /metrics/quiz-multi 開啟會顯示多類別區域並捲到 Quiz', async () => {
-    await page.goto(base + '#/metrics/quiz-multi'); await page.reload(); await page.waitForSelector('#quiz-multi'); await page.waitForTimeout(700);
+    await page.goto(base + '#/metrics/quiz-multi'); await page.reload(); await page.waitForSelector('#quiz-multi'); await page.waitForFunction(() => { const t = document.querySelector('#quiz-multi').getBoundingClientRect().top; return t < 500 && t > -50; }, null, { timeout: 5000 }).catch(() => {});
     const top = await page.locator('#quiz-multi').evaluate((e) => e.getBoundingClientRect().top); ok(top < 500 && top > -50, 'Quiz 位置 ' + top); eq(await page.getAttribute('#t1r-tab-multi', 'aria-selected'), 'true');
   });
 
   await t('各頁面不得出現 null／undefined／NaN／[object 文字', async () => {
     for (const r of ['metrics/confusion', 'metrics/trap', 'metrics/roc', 'metrics/multi', 'metrics/merge', 'metrics/research', 'model/binary', 'model/hier', 'model/compare']) { await page.goto(base + '#/' + r); await page.reload(); await page.waitForTimeout(200); const tx = await page.locator('main').innerText(); const m = tx.match(/\b(null|undefined|NaN|Infinity)\b|\[object/); ok(!m, r + ' 出現 ' + (m && m[0])); }
   });
+
+  /* =================== V2.1：正式研究內容校正 =================== */
+  await t('研究成果頁：已確認、資料來源、四項成果；不得出現「待研究者確認」', async () => {
+    await page.goto(base + '#/metrics/research'); await page.reload(); await page.waitForSelector('.real-zone');
+    eq(await txt('#res-source'), '資料來源：115 年 11 月 22 日領航專題成果報告書，獨立測試集正式評估結果。');
+    const body = await page.locator('.panel').innerText(); for (const k of ['168', '82.7', '0.948', '91.6', '125 張異常影像沒有任何一張被判為正常']) ok(body.includes(k), k);
+    ok(!body.includes('待研究者確認') && !body.includes('待確認') && !body.includes('公開前仍須'), '不應再有待確認'); eq(await page.locator('.badge.pending').count(), 0);
+    eq(await txt('#cv-val'), '0.943 ± 0.018'); const cv = await page.locator('#h-cv').locator('xpath=ancestor::section').innerText(); ok(cv.includes('不同的實驗') && !cv.includes('0.948 ±'), '五折交叉驗證獨立呈現');
+    const main = await page.locator('#h-res').locator('xpath=ancestor::section').innerText(); ok(!main.includes('0.943'), '獨立測試集區塊不含交叉驗證數字');
+    ok(!body.includes('混淆矩陣：') , '不得顯示未提供的混淆矩陣');
+  });
+  await t('Part 2 頂部說明：互動教學模擬模式（不再說「尚未訓練任何模型」）', async () => {
+    await page.goto(base + '#/model/binary'); await page.reload(); await page.waitForSelector('.thumb'); const n = await page.locator('.callout.warn').first().innerText();
+    eq(n.replace(/\s+/g, ''), '目前為互動教學模擬模式：本頁不載入正式研究模型權重，也不執行即時影像推論。滑桿、示範影像與模型輸出均為教學用模擬資料。本頁的階層式ConvNeXt-Tiny架構則依據本研究實際使用的模型設計呈現；正式研究成果請見Part1的OurResearch。'.replace(/\s+/g, ''));
+  });
+  await t('綜合比較：正式研究模型比較表（7 個模型、數據一致、★ 最高值、顯著性、聲明）與教學比較分開', async () => {
+    await page.goto(base + '#/model/compare'); await page.reload(); await page.waitForSelector('#formal-compare');
+    const rows = (await page.locator('#formal-compare tbody tr').allInnerTexts()).map((r) => r.replace(/\s+/g, ' ').trim()); eq(rows.length, 7);
+    const exp = [['Hierarchical ConvNeXt-Tiny (Optuna)', '82.7% ★', '79.4% ★', '0.948', '—'], ['Flat ConvNeXt-Tiny (Default)', '78.0%', '58.8%', '0.929', '0.185'], ['ResNet18', '69.6%', '70.6%', '0.916', '<0.001'], ['MobileNetV3-Large', '76.8%', '50.0%', '0.932', '0.110'], ['EfficientNet-B3', '75.0%', '76.5%', '0.896', '0.053'], ['DenseNet121', '78.6%', '73.5%', '0.931', '0.265'], ['DenseNet161', '82.1%', '76.5%', '0.950 ★', '1.000']];
+    exp.forEach((r, i) => r.forEach((c) => ok(rows[i].includes(c), `第 ${i + 1} 列缺少「${c}」：${rows[i]}`)));
+    ok(rows[2].includes('顯著') && !rows.filter((_, i) => i !== 2).some((r) => r.includes('顯著')), '只有 ResNet18 顯著');
+    const box = await page.locator('#formal-compare').innerText(); for (const k of ['雙尾 McNemar', 'DenseNet161 的 AUROC 為 0.950，略高於本研究模型的 0.948', 'p = 1.000', '只有 ResNet18', '不能宣稱階層式模型在所有指標都勝過其他模型', 'YOLO 是前期探索方向', '正式研究數據']) ok(box.includes(k), '缺少 ' + k);
+    ok(!/YOLO[^。]*(\d+\.\d+%)/.test(box), '不得有 YOLO 數據'); ok(await page.locator('#formal-compare.real-zone').count() === 1 && await page.locator('.sim-zone').count() >= 1, '真實與教學區塊分開');
+    await page.screenshot({ path: path.join(SHOT, '07-compare.png'), fullPage: true });
+  });
+  await t('各頁面不得出現「待研究者確認／暫定／待確認／尚未訓練」', async () => {
+    const routes = ['metrics/confusion', 'metrics/trap', 'metrics/roc', 'metrics/multi', 'metrics/merge', 'metrics/research', 'model/binary', 'model/multi', 'model/yolo', 'model/hier', 'model/compare'];
+    for (const r of routes) { await page.goto(base + '#/' + r); await page.reload(); await page.waitForTimeout(150); const tx = await page.locator('body').innerText(); for (const w of ['待研究者確認', '暫定', '待確認', '尚未訓練', '並非已訓練', '尚未載入任何模型']) ok(!tx.includes(w), r + ' 仍出現「' + w + '」'); }
+    await page.goto(base + '#/model/hier'); await page.reload(); await page.locator('.seg button', { hasText: '鸚鵡教學類比' }).click(); const tx = await page.locator('body').innerText(); for (const w of ['待研究者確認', '暫定', '待確認', '尚未訓練']) ok(!tx.includes(w), '鸚鵡類比出現「' + w + '」');
+  });
+  await t('階層式：研究動機五點（確定敘述）與不誇大聲明', async () => {
+    await page.goto(base + '#/model/hier'); await page.reload(); const sec = page.locator('section[aria-label="研究動機"]'); const tx = await sec.innerText();
+    for (const k of ['符合病灶風險層級', '共享特徵擷取主幹', '保留階段機率', '同時提供分類與風險資訊', '已完成實際研究驗證', '獨立測試集', '扁平式 ConvNeXt-Tiny']) ok(tx.includes(k), k);
+    eq(await sec.locator('ol li').count(), 5); ok(tx.includes('不代表階層式分類在所有情況下都優於其他模型'), '不誇大'); ok(!/一定比|一定優於/.test(tx), '不得宣稱一定較準');
+  });
+
   await t('簡潔模式：收合公式、隱藏說明、放大數字；可還原並於重新整理後保留', async () => {
     await page.goto(base + '#/metrics/confusion'); await page.reload(); await page.waitForSelector('.metric');
     ok(await page.locator('details.formula[open]').count() === 7, '完整模式公式展開'); await page.click('#btnConcise'); ok(await page.evaluate(() => document.body.classList.contains('concise')), 'concise class');

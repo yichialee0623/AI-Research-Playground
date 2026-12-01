@@ -6,74 +6,116 @@ var G = typeof window !== 'undefined' ? window : globalThis;
 G.PG = G.PG || {};
 var PG = G.PG;
 
-/* ---------- 真實研究成果（正式公開前由研究者確認） ---------- */
+/* ---------- 正式研究成果（資料來源：115 年 11 月 22 日領航專題成果報告書） ---------- */
 PG.RESEARCH = {
-  confirmed: false, // 研究者確認後改為 true，網站上的「待確認」標記會自動消失
+  confirmed: true,
   title: '口腔病灶 AI 影像辨識：正式測試集成果',
+  source: '資料來源：115 年 11 月 22 日領航專題成果報告書，獨立測試集正式評估結果。',
   items: [
     { label: '測試集', en: 'Test set', value: '168', unit: '張影像' },
     { label: '整體準確率', en: 'Accuracy', value: '82.7', unit: '%' },
     { label: '宏平均 AUROC', en: 'Macro AUROC', value: '0.948', unit: '' },
     { label: '高風險 Recall', en: 'High-risk Recall', value: '91.6', unit: '%' }
   ],
+  highlight: '125 張異常影像沒有任何一張被判為正常。',
+  // 五折交叉驗證是與獨立測試集不同的實驗，必須分開呈現
+  cv: { title: '五折交叉驗證（與獨立測試集是不同的實驗）', label: '宏平均 AUROC', en: 'Macro AUROC, 5-fold CV', value: '0.943 ± 0.018',
+    note: '這是五折交叉驗證的結果，與上方獨立測試集的 0.948 是兩項不同的實驗，請勿混用或互相比較。' },
   notes: [
-    '以上為研究團隊提供的正式測試集成果，公開前仍須由研究者確認。',
-    '本網站不顯示正式研究的混淆矩陣、原始預測分數或影像，因為這些資料尚未提供，也不會自行推算或捏造。',
+    '本頁僅呈現成果報告書中的彙總指標，不顯示混淆矩陣、原始預測分數或醫療影像，也不自行推算未提供的數據。',
     '本研究成果為研究用途，不構成醫療診斷或治療建議。'
   ]
 };
 
-/* ---------- 階層式分類：教學範例與口腔病灶研究對照 ---------- */
+/* ---------- 正式模型比較（獨立測試集）：與本研究模型比較的雙尾 McNemar 檢定 ---------- */
+PG.RESEARCH_COMPARE = {
+  title: '正式研究模型比較（獨立測試集）',
+  source: '資料來源：研究團隊提供的正式模型比較結果（獨立測試集）。',
+  pNote: 'p-value 為各模型與本研究模型比較的雙尾 McNemar 檢定。',
+  models: [
+    { name: 'Hierarchical ConvNeXt-Tiny (Optuna)', ours: true, acc: 82.7, recall: 79.4, auc: 0.948, p: '—', sig: false },
+    { name: 'Flat ConvNeXt-Tiny (Default)', acc: 78.0, recall: 58.8, auc: 0.929, p: '0.185', sig: false },
+    { name: 'ResNet18', acc: 69.6, recall: 70.6, auc: 0.916, p: '<0.001', sig: true },
+    { name: 'MobileNetV3-Large', acc: 76.8, recall: 50.0, auc: 0.932, p: '0.110', sig: false },
+    { name: 'EfficientNet-B3', acc: 75.0, recall: 76.5, auc: 0.896, p: '0.053', sig: false },
+    { name: 'DenseNet121', acc: 78.6, recall: 73.5, auc: 0.931, p: '0.265', sig: false },
+    { name: 'DenseNet161', acc: 82.1, recall: 76.5, auc: 0.950, p: '1.000', sig: false }
+  ],
+  points: [
+    '本研究模型（階層式 ConvNeXt-Tiny）的 Accuracy 在表中最高（82.7%）。',
+    'DenseNet161 的 AUROC 為 0.950，略高於本研究模型的 0.948；兩者的 McNemar 檢定 p = 1.000，差異不顯著。',
+    '只有 ResNet18 與本研究模型的差異達統計顯著（p < 0.001）。',
+    '因此不能宣稱階層式模型在所有指標都勝過其他模型。',
+    'Oral Cancer Recall 是口腔癌單一類別的 Recall，與 Part 1 的「高風險 Recall 91.6%」是不同的指標。',
+    'YOLO 是前期探索方向，不是最後正式部署的分類架構，未列入本比較表；本網站也不提供任何 YOLO 測試數據。'
+  ]
+};
+
+/* ---------- 階層式分類：本研究正式架構（oral）與鸚鵡教學類比（parrot） ----------
+ * 正式架構依據成果報告書：ImageNet 預訓練 ConvNeXt-Tiny 共享 Backbone（768 維特徵）＋三個平行的局部二元分類 Head（S1、S2、S3）
+ * ＋Path Probability Integration。p1／p2／p3 在介面上的數值是「教學模擬」，不是正式模型的推論結果。 */
 PG.HIERARCHY = {
-  parrot: {
-    label: '鸚鵡教學範例',
-    provisional: false,
-    backbone: { name: '共享特徵擷取主幹', sub: 'Shared Backbone（教學示意）' },
-    input: '輸入影像',
-    heads: [
-      { id: 'p1', title: 'Head 1', question: '是否為鳥類？', yes: '鳥類', no: '非鳥類', sliderLabel: 'p1：影像為鳥類的機率' },
-      { id: 'p2', title: 'Head 2', question: '鳥類中，是自家鸚鵡嗎？', yes: '自家鸚鵡', no: '其他鳥類', sliderLabel: 'p2：在鳥類條件下，為自家鸚鵡的機率' },
-      { id: 'p3', title: 'Head 3', question: '自家鸚鵡中，是 Mochi 嗎？', yes: 'Mochi', no: 'Himmel', sliderLabel: 'p3：在自家鸚鵡條件下，為 Mochi 的機率' }
-    ],
-    classes: [
-      { key: 'nonBird', name: '非鳥類', formula: '1 − p1', color: '#64748b' },
-      { key: 'otherBird', name: '其他鳥類', formula: 'p1 × (1 − p2)', color: '#16a34a' },
-      { key: 'himmel', name: 'Himmel', formula: 'p1 × p2 × (1 − p3)', color: '#2f7de1' },
-      { key: 'mochi', name: 'Mochi', formula: 'p1 × p2 × p3', color: '#d99a0b' }
-    ],
-    note: '此為鸚鵡教學範例，用來說明階層式分類的概念，並非已訓練完成的模型。'
-  },
   oral: {
-    label: '口腔病灶研究（暫定對照）',
-    provisional: true,
-    backbone: { name: 'ConvNeXt-Tiny', sub: '共享特徵擷取主幹（研究概念示意）' },
-    input: '口腔影像',
+    label: '🦷 本研究正式模型',
+    formal: true,
+    title: '本研究正式模型：階層式 ConvNeXt-Tiny',
+    en: 'Our Approach — Hierarchical ConvNeXt-Tiny',
+    backbone: { name: 'ConvNeXt-Tiny（ImageNet 預訓練）', sub: 'Shared Backbone・768 維影像特徵' },
+    input: '輸入影像 Input Image',
     heads: [
-      { id: 'p1', title: 'Head 1', question: '是否為異常？', yes: '異常', no: '正常', sliderLabel: 'p1：影像為異常的機率' },
-      { id: 'p2', title: 'Head 2', question: '異常中，是高風險嗎？', yes: '高風險', no: '良性', sliderLabel: 'p2：在異常條件下，為高風險的機率' },
-      { id: 'p3', title: 'Head 3', question: '高風險中，是口腔癌嗎？', yes: '口腔癌', no: 'OPMD', sliderLabel: 'p3：在高風險條件下，為口腔癌的機率' }
+      { id: 'p1', code: 'S1', title: 'Head 1（S1）', task: '正常 vs 異常', yes: '異常', no: '正常', output: 'p1 = 異常機率', train: '全部影像', trainShort: '訓練：全部影像', cond: '無條件機率', sliderLabel: 'p1：影像為異常的示範機率' },
+      { id: 'p2', code: 'S2', title: 'Head 2（S2）', task: '良性 vs 高風險', yes: '高風險', no: '良性', output: 'p2 = 高風險機率（條件：異常）', train: '僅異常影像', trainShort: '訓練：僅異常影像', cond: '條件機率（異常中）', sliderLabel: 'p2：在異常條件下，為高風險的示範機率' },
+      { id: 'p3', code: 'S3', title: 'Head 3（S3）', task: 'OPMD vs 口腔癌', yes: '口腔癌', no: 'OPMD', output: 'p3 = 口腔癌機率（條件：高風險）', train: '僅高風險影像', trainShort: '訓練：僅高風險影像', cond: '條件機率（高風險中）', sliderLabel: 'p3：在高風險條件下，為口腔癌的示範機率' }
     ],
     classes: [
-      { key: 'nonBird', name: '正常', formula: '1 − p1', color: '#64748b' },
-      { key: 'otherBird', name: '良性', formula: 'p1 × (1 − p2)', color: '#16a34a' },
-      { key: 'himmel', name: 'OPMD', formula: 'p1 × p2 × (1 − p3)', color: '#2f7de1' },
-      { key: 'mochi', name: '口腔癌', formula: 'p1 × p2 × p3', color: '#c2410c' }
+      { key: 'nonBird', name: '正常', en: 'Normal', risk: '低風險', formula: '1 − p1', color: '#64748b' },
+      { key: 'otherBird', name: '良性', en: 'Benign', risk: '中低風險', formula: 'p1 × (1 − p2)', color: '#16a34a' },
+      { key: 'himmel', name: 'OPMD', en: 'OPMD', risk: '中高風險', formula: 'p1 × p2 × (1 − p3)', color: '#2f7de1' },
+      { key: 'mochi', name: '口腔癌', en: 'Oral Cancer', risk: '高風險', formula: 'p1 × p2 × p3', color: '#c2410c' }
     ],
-    note: '暫定教學對照：類別名稱、分類頭設定與公式是否完全符合正式研究的實作細節，待研究者確認。此為概念示意，不是診斷工具，也不代表任何模型的實際效能。'
+    intro: '本研究的正式模型是階層式 ConvNeXt-Tiny：以一個 ImageNet 預訓練的 ConvNeXt-Tiny 作為共享 Backbone，萃取 768 維影像特徵；三個平行的局部二元分類 Head（S1、S2、S3）共用這組特徵，分別處理「正常 vs 異常」、「良性 vs 高風險」、「OPMD vs 口腔癌」；最後以 Path Probability Integration 整合成四類機率，取機率最大者作為分類結果，並對應低、中低、中高、高四級風險。',
+    keyFacts: [
+      '三個 Head 平行接收同一個共享 Backbone 輸出的特徵（不是三個獨立 CNN，也不是三個不同的 ConvNeXt 模型）。',
+      '三個 Head 的訓練資料範圍不同：S1 使用全部影像、S2 只使用異常影像、S3 只使用高風險影像。',
+      'S2 與 S3 的機率具有條件式意義：p2 是「在異常條件下」為高風險的機率，p3 是「在高風險條件下」為口腔癌的機率，都不是對所有影像的無條件機率。',
+      '最後以路徑機率整合成四類輸出，四類機率相加為 100%；各階段保留機率資訊，不是每一階段都直接以 0.5 門檻硬性分類。'
+    ],
+    note: '架構依據本研究的正式模型。滑桿的機率數值為教學模擬，不是正式研究模型的實際推論；本頁不是診斷工具。'
+  },
+  parrot: {
+    label: '🦜 鸚鵡教學類比',
+    formal: false,
+    title: '鸚鵡教學類比：同一個階層式架構',
+    en: 'Teaching analogy of the hierarchical architecture',
+    backbone: { name: '共享特徵擷取主幹', sub: 'Shared Backbone（教學類比）' },
+    input: '輸入影像 Input Image',
+    heads: [
+      { id: 'p1', code: 'S1', title: 'Head 1（S1）', task: '非鳥類 vs 鳥類', yes: '鳥類', no: '非鳥類', output: 'p1 = 鳥類機率', train: '全部影像', trainShort: '訓練：全部影像', cond: '無條件機率', sliderLabel: 'p1：影像為鳥類的示範機率' },
+      { id: 'p2', code: 'S2', title: 'Head 2（S2）', task: '其他鳥類 vs 自家鸚鵡', yes: '自家鸚鵡', no: '其他鳥類', output: 'p2 = 自家鸚鵡機率（條件：鳥類）', train: '僅鳥類影像', trainShort: '訓練：僅鳥類影像', cond: '條件機率（鳥類中）', sliderLabel: 'p2：在鳥類條件下，為自家鸚鵡的示範機率' },
+      { id: 'p3', code: 'S3', title: 'Head 3（S3）', task: 'Himmel vs Mochi', yes: 'Mochi', no: 'Himmel', output: 'p3 = Mochi 機率（條件：自家鸚鵡）', train: '僅自家鸚鵡影像', trainShort: '訓練：僅自家鸚鵡影像', cond: '條件機率（自家鸚鵡中）', sliderLabel: 'p3：在自家鸚鵡條件下，為 Mochi 的示範機率' }
+    ],
+    classes: [
+      { key: 'nonBird', name: '非鳥類', en: 'Not a bird', formula: '1 − p1', color: '#64748b' },
+      { key: 'otherBird', name: '其他鳥類', en: 'Other bird', formula: 'p1 × (1 − p2)', color: '#16a34a' },
+      { key: 'himmel', name: 'Himmel', en: 'Himmel', formula: 'p1 × p2 × (1 − p3)', color: '#2f7de1' },
+      { key: 'mochi', name: 'Mochi', en: 'Mochi', formula: 'p1 × p2 × p3', color: '#d99a0b' }
+    ],
+    intro: '把同一個階層式架構換成鸚鵡來類比：拆成三個簡單問題——是不是鳥？是不是自家鸚鵡？是 Himmel 還是 Mochi？三個問題共用同一個特徵擷取主幹，最後把條件機率沿著路徑相乘，得到四類機率。',
+    keyFacts: [],
+    note: '這是為了方便理解而設計的鸚鵡類比，不是已訓練的模型；所有數值皆為教學模擬。'
   }
 };
 
-/* 階層式分類的研究動機（暫定說明，待研究者確認） */
+/* 為什麼本研究採用階層式分類（依成果報告書整理） */
 PG.HIER_MOTIVATION = {
-  provisional: true,
   items: [
-    ['疾病本身有層級關係', '先分「正常／異常」，再分「良性／高風險」，最後才細分病灶種類。階層式架構把這個診斷思路直接放進模型。'],
-    ['每個分類頭的問題更單純', '每個局部分類頭只回答一個二選一問題，比一次區分所有類別更容易學習與檢視。'],
-    ['共用特徵，不重複計算', '影像只通過共享主幹一次，三個分類頭共用同一組特徵，而不是三個獨立模型依序執行。'],
-    ['機率有清楚的合成方式', '最終類別機率由路徑機率相乘得到，四類機率加總恆為 100%。'],
-    ['比較容易追查不確定性', '可以看是哪一個階段不確定（例如分不出良性或高風險），而不只看到一個最終標籤。']
+    ['符合病灶風險層級', '正常、良性、OPMD、口腔癌具有不同的風險層級，因此將四類分類拆成三個局部二元分類任務。'],
+    ['共享特徵擷取主幹', '三個分類 Head 共用 ConvNeXt-Tiny Backbone，避免重複建立三個獨立影像特徵擷取模型。'],
+    ['保留階段機率', '使用 Path Probability Integration 整合各階段機率，而非每一階段直接採用固定門檻進行硬性分類。'],
+    ['同時提供分類與風險資訊', '最終輸出四類病灶機率，並對應低、中低、中高與高四級風險。'],
+    ['已完成實際研究驗證', '本研究使用獨立測試集進行評估，並與扁平式 ConvNeXt-Tiny 及其他 CNN 架構比較。']
   ],
-  caution: '以上是研究動機的概念說明，不代表階層式分類一定優於其他架構；是否更好需要公平的對照實驗才能回答。'
+  caution: '以上是本研究選擇此架構的理由，不代表階層式分類在所有情況下都優於其他模型。實際比較結果請見「綜合比較」：例如 DenseNet161 的 AUROC（0.950）略高於本研究模型（0.948）。'
 };
 
 /* ---------- Accuracy 陷阱：預設情境 ---------- */
@@ -103,7 +145,7 @@ PG.SCENARIOS = [
 
 /* ---------- 四種模型綜合比較 ---------- */
 PG.MODEL_COMPARE = {
-  disclaimer: '本區比較的是「四種方法解決問題的方式」。因為沒有在相同資料與條件下做公平的對照實驗，不能據此宣稱哪一種模型全面優於其他模型。',
+  disclaimer: '下方是「四種方法解決問題的方式」的概念比較（教學用途），不是實驗結果，不能據此宣稱哪一種方法全面優於其他方法。本研究實際進行的模型實驗比較請見上方「正式研究模型比較」。',
   rows: [
     ['input', '模型輸入'], ['output', '模型輸出'], ['others', '是否支援非目標類別'], ['locate', '是否能定位物件'],
     ['multi', '是否支援同時辨識多個物件'], ['hier', '是否具備階層式分類結構'], ['label', '所需標註資料'],
@@ -133,10 +175,10 @@ PG.MODEL_COMPARE = {
       use: '需要定位、計數，或同一張圖有多個目標。' },
     { id: 'hier', name: '模型四', en: 'Hierarchical Classification', sub: '階層式分類（Our Approach）',
       input: '整張影像', output: '3 個分類頭的條件機率 → 路徑機率整合 → 4 個類別機率',
-      others: { v: 'yes', t: '架構上有明確階段區分「非鳥類」與「其他鳥類」，效果仍取決於資料。' },
+      others: { v: 'yes', t: '有：第一個 Head 先判斷是否為目標，再逐層細分；效果仍取決於資料。' },
       locate: { v: 'no', t: '不能，仍是影像層級分類。' }, multi: { v: 'no', t: '不能，仍是整張影像單一結果。' },
       hier: { v: 'yes', t: '有：共享主幹＋多個局部分類頭。' }, label: '影像層級標籤，且標籤需能組成階層關係',
-      pros: '診斷思路清楚、可看出哪一階段不確定、機率有明確合成方式。', cons: '需要設計合理的階層；上層判錯會影響下層路徑；效能需另外驗證。',
+      pros: '診斷思路清楚、可看出哪一階段不確定、機率有明確合成方式。', cons: '需要設計合理的階層；上層判錯會影響下層路徑。',
       use: '類別本身有自然層級關係，例如病灶分級。' }
   ]
 };
@@ -144,8 +186,8 @@ PG.MODEL_COMPARE = {
 /* ---------- 網站文字：教學模擬標示 ---------- */
 PG.TEXT = {
   simBadge: '教學模擬',
-  simNote: '此為預先設定的教學數值，不是真實模型推論結果。',
-  uploadNote: '您上傳的影像僅在瀏覽器內預覽，不會上傳到任何伺服器。目前為「教學模擬模式」，沒有載入真實模型，因此無法對這張影像執行真實辨識，也不會產生假的機率。'
+  simNote: '此為預先設定的教學數值，不是正式研究模型的推論結果。',
+  uploadNote: '您上傳的影像僅在瀏覽器內預覽，不會上傳到任何伺服器。目前為「互動教學模擬模式」，本頁不載入正式研究模型權重，也不執行即時影像推論，因此無法對這張影像執行真實辨識，也不會產生假的機率。'
 };
 
 /* ============================================================

@@ -266,15 +266,21 @@
     var R = PG.RESEARCH;
     return el('div', { class: 'stack' },
       el('section', { class: 'card real-zone', 'aria-labelledby': 'h-res' },
-        el('h3', { id: 'h-res' }, R.title, ' ', el('span', { class: 'badge real' }, '● 真實研究數據'), R.confirmed ? null : [' ', el('span', { class: 'badge pending' }, '待研究者確認')]),
+        el('h3', { id: 'h-res' }, R.title, ' ', el('span', { class: 'badge real' }, '● 真實研究數據')),
+        el('p', { class: 'muted', id: 'res-source' }, R.source),
         el('div', { class: 'stats' }, R.items.map(function (it) {
           return el('div', { class: 'stat' }, el('div', { class: 'lbl' }, it.label), el('div', { class: 'num-big' }, it.value, el('small', { style: 'font-size:1.1rem' }, it.unit ? ' ' + it.unit : '')), el('div', { class: 'en' }, it.en));
         })),
+        el('div', { class: 'callout keep' }, R.highlight),
         el('ul', { class: 'plain' }, R.notes.map(function (n) { return el('li', {}, n); }))),
+      el('section', { class: 'card real-zone', 'aria-labelledby': 'h-cv' },
+        el('h3', { id: 'h-cv' }, R.cv.title, ' ', el('span', { class: 'badge real' }, '● 真實研究數據')),
+        el('div', { class: 'stats', style: 'grid-template-columns:minmax(0,1fr)' }, el('div', { class: 'stat' }, el('div', { class: 'lbl' }, R.cv.label), el('div', { class: 'num-big', id: 'cv-val' }, R.cv.value), el('div', { class: 'en' }, R.cv.en))),
+        el('p', { class: 'muted', style: 'margin-top:10px' }, R.cv.note)),
       el('section', { class: 'card', 'aria-labelledby': 'h-legend' },
         el('h3', { id: 'h-legend' }, '如何分辨「真實研究」與「教學模擬」？'),
-        el('p', {}, el('span', { class: 'badge real' }, '● 真實研究數據'), ' 實線外框、深藍色：來自本研究的正式測試集成果。'),
-        el('p', {}, el('span', { class: 'badge sim' }, '◇ 教學模擬'), ' 虛線外框、紫色：為了教學而預先設定或隨手輸入的數字，不是任何真實模型的結果。本網站其他頁面的計算器、ROC 示範與鸚鵡模型皆屬此類。')));
+        el('p', {}, el('span', { class: 'badge real' }, '● 真實研究數據'), ' 實線外框、深藍色：來自本研究的正式成果報告。'),
+        el('p', {}, el('span', { class: 'badge sim' }, '◇ 教學模擬'), ' 虛線外框、紫色：為了教學而預先設定或隨手輸入的數字，不是正式研究模型的推論結果。本網站其他頁面的計算器、ROC 示範、示範影像與滑桿皆屬此類。')));
   }
 
   /* ================= 組裝：三大區域（二元／多類別／我們的研究成果） ================= */

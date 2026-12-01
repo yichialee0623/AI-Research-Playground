@@ -314,6 +314,15 @@ details.formula code { display: block; background: var(--surface); }
 .qsummary li { padding: 8px 12px; border-radius: 10px; font-size: .92rem; border: 1px solid; }
 .qsummary li.ok { background: var(--tp-bg); border-color: var(--tp); color: var(--tp); } .qsummary li.bad { background: var(--fn-bg); border-color: var(--fn); color: var(--fn); }
 
+/* 文字型表格（靠左） */
+.ctable.txt th, .ctable.txt td { text-align: left; font-family: var(--font); white-space: normal; }
+
+/* 正式模型比較表 */
+.ctable.fc th[scope="row"] { white-space: normal; min-width: 210px; }
+.ctable.fc tr.ours > * { background: var(--real-bg); }
+.ctable.fc td.best { font-weight: 800; color: var(--real); }
+.ctable.fc td.sig { font-weight: 800; color: var(--fn); }
+
 /* 簡潔模式（專題展現場）：收合公式、隱藏操作說明、放大數字 */
 body.concise .intro, body.concise .metric > p, body.concise .avg-card details p, body.concise .card > p.muted, body.concise .callout:not(.keep):not(.bad):not(.warn) { display: none; }
 body.concise .metric .val { font-size: 2.9rem; } body.concise .big-acc, body.concise .score-big { font-size: 3.8rem; }
@@ -325,6 +334,13 @@ body.concise { font-size: 1.08rem; }
   .avg-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
+  .ctable.fc, .ctable.fc tbody, .ctable.fc tr, .ctable.fc th, .ctable.fc td { display: block; }
+  .ctable.fc thead { display: none; }
+  .ctable.fc tr { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }
+  .ctable.fc th[scope="row"] { border: 0; min-width: 0; padding: 0 0 6px; text-align: left; }
+  .ctable.fc td { display: flex; justify-content: space-between; gap: 12px; border: 0; padding: 4px 0; text-align: right; }
+  .ctable.fc td::before { content: attr(data-label); font-family: var(--font); color: var(--ink-2); font-weight: 600; text-align: left; }
+  .ctable.fc tr.ours { background: var(--real-bg); border-color: var(--real); } .ctable.fc tr.ours > * { background: none; }
   .region-nav { grid-template-columns: minmax(0, 1fr); }
   .mx { grid-template-columns: 64px repeat(var(--k), minmax(56px, 1fr)); gap: 4px; min-width: calc(64px + var(--k) * 60px); }
   .mx-name { font-size: .72rem; padding: 4px 2px; } .mx-rowname { font-size: .74rem; }
