@@ -36,12 +36,13 @@ const v23 = ['## V2.3 真實模型（Himmel／Mochi ResNet18，ONNX Runtime Web�
   '- **進度與提示**：下載期間顯示進度條、百分比與 MB、分階段提示（下載 → 驗證 SHA-256 → 初始化引擎）；以網路節流實測進度單調遞增。',
   '- **錯誤處理與重試**：HTTP 500、下載中斷、斷網都顯示清楚（非技術性）訊息並提供「重試」，不需重新整理即可恢復。',
   '- 其他三種模型（多類別、YOLO、階層式）與預設影像仍為教學模擬，上傳影像不會產生假機率。',
-  '### 真實照片驗收（尚未進行）',
-  '- 規劃：由研究者提供有明確標記、最好未參與訓練的 Himmel／Mochi 照片，並核實 ImageFolder 的 class_to_idx。照片只作暫時測試，**不得進入 Git、公開網站、測試報告截圖或離線 ZIP**；比對工具（validate_real_photos.py、compare_browser.cjs）放在 repository 之外，會拒絕位於 repository 內的資料夾，輸出只有彙總數字。',
-  '- 即使完成，幾張照片的結果也**不是 Test Accuracy**，網站與報告不得如此稱呼。',
+  '### 額外照片功能驗證（20 張有人工標記的私人照片；完整數值見 docs/EXTRA_PHOTO_VALIDATION.md）',
+  '- 瀏覽器（Chromium＋onnxruntime-web）與 PyTorch／PIL 在 20 張照片上：解碼像素、Resize、CenterCrop、輸入張量**逐位元相同（20/20，張量最大差 0）**；Logits 最大絕對誤差約 3.3e-6、Softmax 機率最大誤差約 1.4e-7；三種推論（PyTorch、Python ONNX Runtime、瀏覽器）的預測類別 **20/20 一致**。',
+  '- 與人工標記相符 20/20（混淆矩陣 [[10,0],[0,10]]）；此為**額外照片功能驗證，不是原始獨立測試集的 Accuracy**。這批照片 EXIF 方向全為 1、ICC 全為 sRGB，**未驗證 EXIF 還原與非 sRGB 色彩**。',
+  '- 照片只作私人測試：在 Git repository 之外，未進入 Git、網站、測試夾具、截圖或離線 ZIP；結果只以匿名編號記錄數值。',
   '### 限制（誠實揭露）',
-  '- **沒有真實鸚鵡照片的測試，沒有 Test Accuracy 數據**；類別對應 Index 0＝Himmel、1＝Mochi **已核實**（研究者在自己的 Windows 個人電腦執行 ImageFolder：{“1a_Himmel”: 0, “1b_Mochi”: 1}，248 張）；但仍**沒有用真實標記照片比對模型輸出**。',
-  '- 手機實機效能（推論時間、記憶體）未量測；本 VM 桌面級 CPU 單張約 170 ms（WASM 單執行緒）。首次下載約 45 MB。',
+  '- **沒有原始獨立測試集的 Test Accuracy 數據**（額外的 20 張照片功能驗證不能取代它）；類別對應 Index 0＝Himmel、1＝Mochi **已核實**（研究者在自己的 Windows 個人電腦執行 ImageFolder：{“1a_Himmel”: 0, “1b_Mochi”: 1}，248 張）；並已由 20 張有標記照片的額外功能驗證支持（Himmel 10/10、Mochi 10/10）。',
+  '- 手機實機效能（推論時間、記憶體）未量測（本 VM 上 20 張的瀏覽器合計耗時中位 228 ms，不代表手機）；本 VM 桌面級 CPU 單張約 170 ms（WASM 單執行緒）。首次下載約 45 MB。',
   '- 色彩：已設定 colorSpaceConversion:"none"，但未以非 sRGB 的 ICC 描述檔（如 Display P3）實測；含 alpha 的 PNG 以捨棄 alpha 處理（與 PIL convert("RGB") 相同），半透明像素可能與 PIL 有差異。HEIC 僅在瀏覽器能解碼時可用。',
   '- file://（離線 ZIP 直接開啟 index.html）無法載入模型；請使用「啟動-本機伺服器」或公開網址。'].filter(Boolean).join('\n');
 let md = `# 測試報告（V2.3：真實模型整合）\n\n- 日期：${r.date}\n- 建置版本（Service Worker 快取版本）：\`${build}\`\n- 單元測試：**${g('pass')}/${g('tests')} 通過**（\`tests/unit.test.cjs\` 9 項＋\`tests/unit.v2.test.cjs\`）\n- 端對端測試（Playwright + Chromium，測試 \`dist/\` Production Build）：**${r.pass}/${r.total} 通過**\n\n## 單元測試涵蓋\n- 二元：七個指標（手算對照）、經典模型 A／B、分母為 0 → N/A、非法輸入驗證、人群方格比例化、階層式路徑機率（9,261 組組合總和恆為 1）。\n- **多類別**：3×3 手算對照（One-vs-Rest 的 TP／FN／FP／TN、Precision／Recall／Specificity／F1）、Macro／Micro／Weighted 與獨立公式對照（2–5 類 × 150 組隨機矩陣）、Micro＝Accuracy、Weighted Recall＝Accuracy、**Macro F1 ≠ Macro P 與 Macro R 的調和平均**、缺少類別／分母為 0 的排除規則。\n- **高風險合併**：四類口腔情境手算（TP 93／FN 7／FP 9／TN 91；四類錯 36 人其中 20 人不影響篩檢）、任意矩陣與任意分組的守恆性質（200 組）。\n- **ROC／AUROC／Threshold**：相同分數（ties）手算 0.875（梯形法＝配對法）、完美／反向／隨機端點、單一類別 → null、5 組固定種子資料（可重現、AUROC 隨能力遞增、兩種算法一致）、只改 Threshold 不改曲線與 AUROC、操作點必在曲線上。\n- **測驗題庫**：每區 ≥15 題（各 20 題，初階／進階各 10 題）；**每題 × 300 組種子**（共 12,000 個題目實例）驗證結構正確，並以**獨立公式**重新計算答案與程式答案比對；批改容許誤差、百分比／小數提示、非法輸入。\n\n- **V2.1 正式研究內容**：研究成果已確認與來源說明；正式架構三個 Head 的任務／輸出／訓練資料、四類風險層級與公式；設定檔不得含「待確認／暫定／尚未訓練」；正式模型比較表與成果報告逐格一致，並驗證衍生結論（Accuracy 最高者為本研究模型、AUROC 最高者為 DenseNet161、只有 ResNet18 顯著、不含 YOLO 數據）。

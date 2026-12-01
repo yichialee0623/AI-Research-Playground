@@ -1,7 +1,7 @@
 # 測試報告（V2.3：真實模型整合）
 
-- 日期：2026-12-01T12:57:14.771Z
-- 建置版本（Service Worker 快取版本）：`d3dad4e2a9`
+- 日期：2026-12-01T13:21:16.216Z
+- 建置版本（Service Worker 快取版本）：`04105749c2`
 - 單元測試：**40/40 通過**（`tests/unit.test.cjs` 9 項＋`tests/unit.v2.test.cjs`）
 - 端對端測試（Playwright + Chromium，測試 `dist/` Production Build）：**68/68 通過**
 
@@ -44,12 +44,13 @@
 - **進度與提示**：下載期間顯示進度條、百分比與 MB、分階段提示（下載 → 驗證 SHA-256 → 初始化引擎）；以網路節流實測進度單調遞增。
 - **錯誤處理與重試**：HTTP 500、下載中斷、斷網都顯示清楚（非技術性）訊息並提供「重試」，不需重新整理即可恢復。
 - 其他三種模型（多類別、YOLO、階層式）與預設影像仍為教學模擬，上傳影像不會產生假機率。
-### 真實照片驗收（尚未進行）
-- 規劃：由研究者提供有明確標記、最好未參與訓練的 Himmel／Mochi 照片，並核實 ImageFolder 的 class_to_idx。照片只作暫時測試，**不得進入 Git、公開網站、測試報告截圖或離線 ZIP**；比對工具（validate_real_photos.py、compare_browser.cjs）放在 repository 之外，會拒絕位於 repository 內的資料夾，輸出只有彙總數字。
-- 即使完成，幾張照片的結果也**不是 Test Accuracy**，網站與報告不得如此稱呼。
+### 額外照片功能驗證（20 張有人工標記的私人照片；完整數值見 docs/EXTRA_PHOTO_VALIDATION.md）
+- 瀏覽器（Chromium＋onnxruntime-web）與 PyTorch／PIL 在 20 張照片上：解碼像素、Resize、CenterCrop、輸入張量**逐位元相同（20/20，張量最大差 0）**；Logits 最大絕對誤差約 3.3e-6、Softmax 機率最大誤差約 1.4e-7；三種推論（PyTorch、Python ONNX Runtime、瀏覽器）的預測類別 **20/20 一致**。
+- 與人工標記相符 20/20（混淆矩陣 [[10,0],[0,10]]）；此為**額外照片功能驗證，不是原始獨立測試集的 Accuracy**。這批照片 EXIF 方向全為 1、ICC 全為 sRGB，**未驗證 EXIF 還原與非 sRGB 色彩**。
+- 照片只作私人測試：在 Git repository 之外，未進入 Git、網站、測試夾具、截圖或離線 ZIP；結果只以匿名編號記錄數值。
 ### 限制（誠實揭露）
-- **沒有真實鸚鵡照片的測試，沒有 Test Accuracy 數據**；類別對應 Index 0＝Himmel、1＝Mochi **已核實**（研究者在自己的 Windows 個人電腦執行 ImageFolder：{“1a_Himmel”: 0, “1b_Mochi”: 1}，248 張）；但仍**沒有用真實標記照片比對模型輸出**。
-- 手機實機效能（推論時間、記憶體）未量測；本 VM 桌面級 CPU 單張約 170 ms（WASM 單執行緒）。首次下載約 45 MB。
+- **沒有原始獨立測試集的 Test Accuracy 數據**（額外的 20 張照片功能驗證不能取代它）；類別對應 Index 0＝Himmel、1＝Mochi **已核實**（研究者在自己的 Windows 個人電腦執行 ImageFolder：{“1a_Himmel”: 0, “1b_Mochi”: 1}，248 張）；並已由 20 張有標記照片的額外功能驗證支持（Himmel 10/10、Mochi 10/10）。
+- 手機實機效能（推論時間、記憶體）未量測（本 VM 上 20 張的瀏覽器合計耗時中位 228 ms，不代表手機）；本 VM 桌面級 CPU 單張約 170 ms（WASM 單執行緒）。首次下載約 45 MB。
 - 色彩：已設定 colorSpaceConversion:"none"，但未以非 sRGB 的 ICC 描述檔（如 Display P3）實測；含 alpha 的 PNG 以捨棄 alpha 處理（與 PIL convert("RGB") 相同），半透明像素可能與 PIL 有差異。HEIC 僅在瀏覽器能解碼時可用。
 - file://（離線 ZIP 直接開啟 index.html）無法載入模型；請使用「啟動-本機伺服器」或公開網址。
 

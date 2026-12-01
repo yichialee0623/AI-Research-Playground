@@ -99,17 +99,23 @@ window.PG = window.PG || {};
     });
   }
 
-  /** 推論（Blob/File）。回傳 { labels, probs, predictedIndex, predicted, confidence, ms, ... } */
-  function predict(blob) {
+  /** 推論（Blob/File）。回傳 { labels, probs, predictedIndex, predicted, confidence, ms, ... }
+   *  opts.debug（僅供驗證測試使用，網站介面不會傳）：額外回傳各階段雜湊與輸入張量，用來與 PyTorch 逐階段比對。 */
+  function predict(blob, opts) {
     if (S.status !== 'ready') return Promise.reject(new Error('模型尚未載入'));
-    var spec = S.spec, t0 = performance.now();
+    var spec = S.spec, t0 = performance.now(), debug = opts && opts.debug;
     return decode(blob).then(function (img) {
       var rgb = Preprocess.rgbaToRgb(img.rgba, img.w, img.h), pre = Preprocess.preprocessRGB(rgb, img.w, img.h, spec.preprocess), tPre = performance.now();
       var input = new S.ort.Tensor('float32', pre.tensor, [1, 3, spec.preprocess.centerCrop, spec.preprocess.centerCrop]), feeds = {}; feeds[spec.onnx.input] = input;
       return S.session.run(feeds).then(function (out) {
         var logits = Array.prototype.slice.call(out[spec.onnx.output].data), probs = Preprocess.softmax(logits), k = probs.indexOf(Math.max.apply(null, probs));
-        return { labels: spec.classes.slice(), probs: probs, logits: logits, predictedIndex: k, predicted: spec.classes[k], confidence: probs[k],
+        var res = { labels: spec.classes.slice(), probs: probs, logits: logits, predictedIndex: k, predicted: spec.classes[k], confidence: probs[k],
           size: { w: img.w, h: img.h }, exifOrientation: img.exifOrientation, exifUndone: img.exifUndone, preprocessMs: tPre - t0, inferMs: performance.now() - tPre, classMappingStatus: spec.classMapping.status };
+        if (!debug) return res;
+        var hx = function (u8) { return sha256Hex(u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength)); };
+        return Promise.all([hx(rgb), hx(pre.resized.data), hx(pre.crop), hx(new Uint8Array(pre.tensor.buffer))]).then(function (h) {
+          res.debug = { rgbSha: h[0], resizedSha: h[1], cropSha: h[2], tensorSha: h[3], tensor: pre.tensor, resized: { w: pre.resized.w, h: pre.resized.h } }; return res;
+        });
       });
     });
   }

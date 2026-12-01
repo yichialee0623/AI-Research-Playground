@@ -18,7 +18,8 @@
 
 ## V2.3 待辦（真實模型）
 - [x] **類別索引已核實**（研究者於自己的 Windows 個人電腦執行 ImageFolder：`{'1a_Himmel': 0, '1b_Mochi': 1}`，248 張）；`models/parrot_spec.json` 的 `classMapping.status` 已改為 `verified`。（注意：個人電腦、研究室伺服器、Cloud Linux VM 是三個不同的環境。）
-- [ ] 用有標記的真實照片驗證（照片不進 Git／網站／截圖／ZIP）：`/home/user/parrot_model_import/` 內的 `validate_real_photos.py` 與 `compare_browser.cjs`（只輸出彙總數字；幾張照片的結果不是 Test Accuracy）。取得原訓練程式印出的 Test accuracy 後，才可在網站上說明準確率。
+- [x] 20 張有標記照片的**額外功能驗證**已完成（瀏覽器 ONNX 與 PyTorch 逐位元／數值一致；數值見 `docs/EXTRA_PHOTO_VALIDATION.md`）。照片不進 Git／網站／截圖／ZIP。**這不是 Test Accuracy**；原始獨立測試集的準確率仍待提供，才可在網站上說明準確率。
+- [ ] 這批照片沒有 EXIF 旋轉標記、ICC 皆為 sRGB：EXIF 還原與非 sRGB 色彩仍只有合成影像測試，尚無真實照片驗證。
 - [ ] 研究者確認類別索引、同意公開 ONNX 後，才正式推送 GitHub Pages（維持原網址與 QR Code）。
 - [ ] 實體手機（Samsung／Chrome）量測推論時間、記憶體、首次下載體驗。
 - [ ] 以非 sRGB ICC（如 Display P3）的真實手機照片驗證色彩處理；HEIC 照片的處理。

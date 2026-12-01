@@ -32,6 +32,7 @@
 - **類別對應集中在 `models/parrot_spec.json` 的 `classes`**（Index 0＝Himmel、1＝Mochi，**已核實**：研究者在自己的 Windows 個人電腦上、於原始訓練程式所在資料夾執行 torchvision `ImageFolder`，`class_to_idx = {'1a_Himmel': 0, '1b_Mochi': 1}`，共 248 張）。若未來模型重新訓練，只需更新該檔案。
 - 前處理與訓練時的 PIL＋torchvision `eval_tf` **逐位元一致**（`js/lib/preprocess.js`，依 Pillow 原始碼實作，含縮放順序規則與 EXIF 處理）；請勿改用 Canvas 縮放，否則預測可能翻轉。
 - 首次使用需下載約 45 MB 模型（使用者按下「執行真實推論」後才下載，之後由 Service Worker 快取，離線可用）。
+- **額外照片功能驗證**（20 張有標記照片，僅數值，見 `docs/EXTRA_PHOTO_VALIDATION.md`）：瀏覽器端與 PyTorch 前處理張量逐位元相同、預測類別 20/20 一致。這**不是**原始獨立測試集的 Accuracy；照片不在 repository、網站或 ZIP 中。
 - 限制：封閉集合二分類（任何輸入都只會輸出 Himmel 或 Mochi）、**沒有獨立測試集準確率數據**、不是三分類。需透過網址（http／https）開啟，直接開啟 `index.html`（file://）無法載入模型。
 - 測試：`node --test tests/unit.v23.test.cjs`（前處理逐位元比對、EXIF、隱私掃描）、`node tests/live.cjs`（瀏覽器端真實推論、隱私、離線、完整性）。重新產生夾具需要 Python：`python tests/fixtures/make_fixtures.py <含 infer_parrot.py 的資料夾>`。
 
