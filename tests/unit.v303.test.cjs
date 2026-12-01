@@ -56,5 +56,29 @@ assert r.returncode != 0 and '私人' in (r.stderr + r.stdout), r
 r = subprocess.run([sys.executable, ${JSON.stringify(path.join(ROOT, 'scripts/prepare-sample.py'))}, src, 'dog', 'x1'], capture_output=True, text=True); assert r.returncode != 0
 print('ok')`;
   const r = cp.spawnSync('python3', ['-c', code], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr + r.stdout);
-  assert.deepEqual(fs.readdirSync(path.join(ROOT, 'assets/samples')), ['manifest.json'], '測試不得在 assets/samples 留下任何檔案');
+  const before = fs.readdirSync(path.join(ROOT, 'assets/samples')).sort(); assert.ok(before.includes('manifest.json'));
+  const SM = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/samples/manifest.json'), 'utf8')); assert.deepEqual(before, ['manifest.json', ...SM.samples.flatMap((x) => [x.file, x.thumb])].sort(), '測試不得在 assets/samples 留下任何檔案，也不得有未列入清單的檔案');
+});
+
+// 公開範例素材（研究者提供的 21 張＋未來的第三方授權照片）
+test('公開範例素材：清單合法、逐張有授權說明、影像不含任何中繼資料、尺寸與大小符合限制；第三方照片必須附完整 credit 且授權為 CC0／CC BY／CC BY-SA／公有領域', () => {
+  const dir = path.join(ROOT, 'assets/samples'), m = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8')), n = S.normalize(m);
+  assert.deepEqual(n.problems, [], n.problems.join('\n')); assert.equal(m.authorized, true); assert.ok(n.items.length >= 21, '素材包 21 張：' + n.items.length);
+  for (const it of n.items) {
+    assert.ok(it.authorization.length > 5, it.id);
+    if (it.credit) { assert.ok(S.LICENSE_RE.test(it.credit.license), it.id + ' 授權：' + it.credit.license); assert.ok(!/NC|ND/.test(it.credit.license)); assert.ok(/^[0-9a-f]{40}$/.test(it.credit.originalSha1 || ''), it.id + ' 缺少原始檔 SHA-1'); assert.ok(/移除|中繼資料/.test(it.credit.changes) && /縮小|1024/.test(it.credit.changes), it.id + ' 修改紀錄'); }
+    for (const [f, max] of [[it.file, S.MAX_BYTES], [it.thumb, S.MAX_THUMB_BYTES]]) { const b = fs.readFileSync(path.join(dir, f)); assert.deepEqual(S.jpegMetadata(b), [], f + ' 含中繼資料'); const z = S.jpegSize(b); assert.ok(z && Math.max(z.w, z.h) <= S.MAX_EDGE, f); assert.ok(b.length <= max, f + ' 太大'); }
+  }
+  assert.deepEqual(fs.readdirSync(dir).sort(), ['manifest.json', ...m.samples.flatMap((x) => [x.file, x.thumb])].sort(), '不得有未列入清單的檔案');
+  const count = (c) => n.items.filter((i) => i.category === c).length; assert.deepEqual(['himmel', 'mochi', 'both', 'other-bird', 'empty-cage', 'non-bird'].map(count), [5, 5, 2, 2, 1, 6]);
+});
+test('公開範例素材：不是 Himmel／Mochi 的類別一律標為 outside；第三方的陌生虎皮鸚鵡必須有 credit；模型輸出類別不變（沒有第三個類別）', () => {
+  const n = S.normalize(JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/samples/manifest.json'), 'utf8')));
+  for (const i of n.items) { if (['unknown-budgie', 'other-bird', 'empty-cage', 'non-bird'].includes(i.category)) assert.equal(i.kind, 'outside', i.id); if (i.category === 'unknown-budgie') { assert.ok(i.credit, i.id + '：第三方照片須附 credit'); assert.ok(i.note.includes('沒有「陌生鸚鵡」這個類別')); } }
+  const spec = JSON.parse(fs.readFileSync(path.join(ROOT, 'models/parrot_spec.json'), 'utf8')); assert.deepEqual(spec.classes, ['Himmel', 'Mochi'], '模型輸出類別不得變動');
+});
+test('IMAGE_CREDITS.md 與清單同步（scripts/make-credits.cjs 產生），列出每張照片與第三方作者、授權連結、來源', () => {
+  const m = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/samples/manifest.json'), 'utf8')), md = fs.readFileSync(path.join(ROOT, 'IMAGE_CREDITS.md'), 'utf8');
+  assert.equal(md, require('../scripts/make-credits.cjs').render(m), 'IMAGE_CREDITS.md 與清單不同步，請執行 node scripts/make-credits.cjs');
+  for (const s of m.samples) { assert.ok(md.includes(s.id)); if (s.credit) assert.ok(md.includes(s.credit.author) && md.includes(s.credit.licenseUrl) && md.includes(s.credit.source), s.id); }
 });

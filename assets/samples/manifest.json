@@ -1,6 +1,175 @@
 {
   "version": 1,
-  "authorized": false,
-  "note": "公開範例照片清單（預留）。只有研究者明確指定並授權公開的 Himmel／Mochi 照片才可加入；目前沒有任何範例照片。加入時請把 authorized 設為 true，並為每張照片填寫 id、label、file、truth（人工標記）與 authorization（授權說明）。不得使用訓練資料或功能驗證用的私人照片。",
-  "samples": []
+  "authorized": true,
+  "note": "公開範例照片清單。只有研究者明確指定並授權公開的照片才可加入（流程見 docs/PUBLIC_SAMPLES.md）；第三方照片必須附 credit（作者、來源、授權、修改紀錄），且授權只接受 CC0／CC BY／CC BY-SA／公有領域。不得使用訓練資料或功能驗證用的私人照片。",
+  "samples": [
+    {
+      "id": "himmel-01",
+      "category": "himmel",
+      "file": "himmel-01.jpg",
+      "thumb": "himmel-01-thumb.jpg",
+      "alt": "Himmel 在藍色鳥籠內",
+      "authorization": "研究者另外提供並指定供本站公開示範（公開範例素材包，2026-12-01）；已移除 EXIF／GPS／ICC／XMP／註解。"
+    },
+    {
+      "id": "himmel-02",
+      "category": "himmel",
+      "file": "himmel-02.jpg",
+      "thumb": "himmel-02-thumb.jpg",
+      "alt": "Himmel 站在飼料盒邊緣",
+      "authorization": "研究者另外提供並指定供本站公開示範（公開範例素材包，2026-12-01）；已移除 EXIF／GPS／ICC／XMP／註解。"
+    },
+    {
+      "id": "himmel-03",
+      "category": "himmel",
+      "file": "himmel-03.jpg",
+      "thumb": "himmel-03-thumb.jpg",
+      "alt": "Himmel 正面近照",
+      "authorization": "研究者另外提供並指定供本站公開示範（公開範例素材包，2026-12-01）；已移除 EXIF／GPS／ICC／XMP／註解。"
+    },
+    {
+      "id": "himmel-04",
+      "category": "himmel",
+      "file": "himmel-04.jpg",
+      "thumb": "himmel-04-thumb.jpg",
+      "alt": "Himmel 側面，白色及藍色羽毛",
+      "authorization": "研究者另外提供並指定供本站公開示範（公開範例素材包，2026-12-01）；已移除 EXIF／GPS／ICC／XMP／註解。"
+    },
+    {
+      "id": "himmel-05",
+      "category": "himmel",
+      "file": "himmel-05.jpg",
+      "thumb": "himmel-05-thumb.jpg",
+      "alt": "Himmel 低頭的近照",
+      "authorization": "研究者另外提供並指定供本站公開示範（公開範例素材包，2026-12-01）；已移除 EXIF／GPS／ICC／XMP／註解。"
+    },
+    {
+      "id": "mochi-01",
+      "category": "mochi",
+      "file": "mochi-01.jpg",
+      "thumb": "mochi-01-thumb.jpg",
+      "alt": "Mochi 在藍色鳥籠內",
+      "authorization": "研究者另外提供並指定供本站公開示範（公開範例素材包，2026-12-01）；已移除 EXIF／GPS／ICC／XMP／註解。"
+    },
+    {
+      "id": "mochi-02",
+      "category": "mochi",
+      "file": "mochi-02.jpg",
+      "thumb": "mochi-02-thumb.jpg",
+      "alt": "Mochi 站在藍色鳥籠上",
+      "authorization": "研究者另外提供並指定供本站公開示範（公開範例素材包，2026-12-01）；已移除 EXIF／GPS／ICC／XMP／註解。"
+    },
+    {
+      "id": "mochi-03",
+      "category": "mochi",
+      "file": "mochi-03.jpg",
+      "thumb": "mochi-03-thumb.jpg",
+      "alt": "Mochi 攀在藍色籠網上",
+      "authorization": "研究者另外提供並指定供本站公開示範（公開範例素材包，2026-12-01）；已移除 EXIF／GPS／ICC／XMP／註解。"
+    },
+    {
+      "id": "mochi-04",
+      "category": "mochi",
+      "file": "mochi-04.jpg",
+      "thumb": "mochi-04-thumb.jpg",
+      "alt": "Mochi 側面全身",
+      "authorization": "研究者另外提供並指定供本站公開示範（公開範例素材包，2026-12-01）；已移除 EXIF／GPS／ICC／XMP／註解。"
+    },
+    {
+      "id": "mochi-05",
+      "category": "mochi",
+      "file": "mochi-05.jpg",
+      "thumb": "mochi-05-thumb.jpg",
+      "alt": "Mochi 正面近照",
+      "authorization": "研究者另外提供並指定供本站公開示範（公開範例素材包，2026-12-01）；已移除 EXIF／GPS／ICC／XMP／註解。"
+    },
+    {
+      "id": "both-01",
+      "category": "both",
+      "file": "both-01.jpg",
+      "thumb": "both-01-thumb.jpg",
+      "alt": "Himmel 與 Mochi 同框，兩隻都在畫面內",
+      "authorization": "研究者另外提供並指定供本站公開示範（公開範例素材包，2026-12-01）；已移除 EXIF／GPS／ICC／XMP／註解。"
+    },
+    {
+      "id": "both-02",
+      "category": "both",
+      "file": "both-02.jpg",
+      "thumb": "both-02-thumb.jpg",
+      "alt": "Himmel 與 Mochi 同框，Mochi 在左側部分入鏡",
+      "authorization": "研究者另外提供並指定供本站公開示範（公開範例素材包，2026-12-01）；已移除 EXIF／GPS／ICC／XMP／註解。"
+    },
+    {
+      "id": "other-bird-01",
+      "category": "other-bird",
+      "file": "other-bird-01.jpg",
+      "thumb": "other-bird-01-thumb.jpg",
+      "alt": "兩隻鴿子，非 Himmel 或 Mochi",
+      "authorization": "研究者另外提供並指定供本站公開示範（公開範例素材包，2026-12-01）；已移除 EXIF／GPS／ICC／XMP／註解。"
+    },
+    {
+      "id": "other-bird-02",
+      "category": "other-bird",
+      "file": "other-bird-02.jpg",
+      "thumb": "other-bird-02-thumb.jpg",
+      "alt": "灰色紅尾鸚鵡背面，非虎皮鸚鵡",
+      "authorization": "研究者另外提供並指定供本站公開示範（公開範例素材包，2026-12-01）；已移除 EXIF／GPS／ICC／XMP／註解。"
+    },
+    {
+      "id": "empty-cage-01",
+      "category": "empty-cage",
+      "file": "empty-cage-01.jpg",
+      "thumb": "empty-cage-01-thumb.jpg",
+      "alt": "空鳥籠，內有棲木與玩具",
+      "authorization": "研究者另外提供並指定供本站公開示範（公開範例素材包，2026-12-01）；已移除 EXIF／GPS／ICC／XMP／註解。"
+    },
+    {
+      "id": "non-bird-01",
+      "category": "non-bird",
+      "file": "non-bird-01.jpg",
+      "thumb": "non-bird-01-thumb.jpg",
+      "alt": "貓咪，非鳥類動物",
+      "authorization": "研究者另外提供並指定供本站公開示範（公開範例素材包，2026-12-01）；已移除 EXIF／GPS／ICC／XMP／註解。"
+    },
+    {
+      "id": "non-bird-02",
+      "category": "non-bird",
+      "file": "non-bird-02.jpg",
+      "thumb": "non-bird-02-thumb.jpg",
+      "alt": "月亮，非鳥類物品",
+      "authorization": "研究者另外提供並指定供本站公開示範（公開範例素材包，2026-12-01）；已移除 EXIF／GPS／ICC／XMP／註解。"
+    },
+    {
+      "id": "non-bird-03",
+      "category": "non-bird",
+      "file": "non-bird-03.jpg",
+      "thumb": "non-bird-03-thumb.jpg",
+      "alt": "岩石，非鳥類物品",
+      "authorization": "研究者另外提供並指定供本站公開示範（公開範例素材包，2026-12-01）；已移除 EXIF／GPS／ICC／XMP／註解。"
+    },
+    {
+      "id": "non-bird-04",
+      "category": "non-bird",
+      "file": "non-bird-04.jpg",
+      "thumb": "non-bird-04-thumb.jpg",
+      "alt": "積木鳥及鳥類公仔，非真實鳥類",
+      "authorization": "研究者另外提供並指定供本站公開示範（公開範例素材包，2026-12-01）；已移除 EXIF／GPS／ICC／XMP／註解。"
+    },
+    {
+      "id": "non-bird-05",
+      "category": "non-bird",
+      "file": "non-bird-05.jpg",
+      "thumb": "non-bird-05-thumb.jpg",
+      "alt": "黃色羊毛氈鳥，仿生物品，不是真鳥",
+      "authorization": "研究者另外提供並指定供本站公開示範（公開範例素材包，2026-12-01）；已移除 EXIF／GPS／ICC／XMP／註解。"
+    },
+    {
+      "id": "non-bird-06",
+      "category": "non-bird",
+      "file": "non-bird-06.jpg",
+      "thumb": "non-bird-06-thumb.jpg",
+      "alt": "白色羊毛氈鳥，仿生物品，不是真鳥",
+      "authorization": "研究者另外提供並指定供本站公開示範（公開範例素材包，2026-12-01）；已移除 EXIF／GPS／ICC／XMP／註解。"
+    }
+  ]
 }

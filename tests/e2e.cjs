@@ -9,7 +9,7 @@ const server = http.createServer((q, r) => { let p = new URL(q.url, 'http://x').
 const FXD = path.join(ROOT, 'tests/fixtures');
 // V3.0.3：以程序化合成影像模擬「已授權的公開範例照片」清單（assets/samples 實際仍為空；不使用任何真實照片）
 const SAMPLE_ITEMS = [['himmel-1', 'himmel', 'himmel'], ['himmel-2', 'himmel', 'mochi'], ['mochi-1', 'mochi', 'mochi'], ['both-1', 'both', 'both'], ['unknown-1', 'unknown-budgie', 'unknown_budgie'], ['bird-1', 'other-bird', 'other_bird'], ['cage-1', 'empty-cage', 'empty_cage'], ['object-1', 'non-bird', 'non_bird']];
-const SAMPLE_MAN = { version: 1, authorized: true, samples: SAMPLE_ITEMS.map(([id, category, fx]) => ({ id, category, file: id + '.jpg', thumb: id + '-thumb.jpg', alt: '合成範例 ' + id, authorization: '測試用合成影像', _fx: fx })) };
+const SAMPLE_MAN = { version: 1, authorized: true, samples: SAMPLE_ITEMS.map(([id, category, fx]) => ({ id, category, file: id + '.jpg', thumb: id + '-thumb.jpg', alt: '合成範例 ' + id, authorization: '測試用合成影像', _fx: fx, ...(id === 'unknown-1' ? { credit: { title: 'Synthetic test image.jpg', author: '測試作者', source: 'https://commons.wikimedia.org/wiki/File:Synthetic_test_image.jpg', license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0', changes: '縮小至長邊 1024 px、移除中繼資料', originalSha1: 'a'.repeat(40) } } : {}) })) };
 async function routeSamples(pg, log) {
   await pg.route('**/assets/samples/manifest.json', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(SAMPLE_MAN) }));
   await pg.route('**/assets/samples/*.jpg', (r) => { const f = r.request().url().split('/').pop(), id = f.replace(/(-thumb)?\.jpg$/, ''), it = SAMPLE_MAN.samples.find((x) => x.id === id); if (log) log.push(f); r.fulfill({ contentType: 'image/jpeg', body: fs.readFileSync(path.join(FXD, 'synth_cat_' + it._fx + (/-thumb/.test(f) ? '_thumb' : '') + '.jpg')) }); });
@@ -151,7 +151,7 @@ const overflow = async () => page.evaluate(() => document.documentElement.scroll
     eq(await page.getAttribute('#modePill', 'data-mode'), 'live'); const pill = await page.locator('#modePill').innerText(); ok(pill.includes('Live Inference｜真實模型推論'), pill);
     eq(await page.locator('.prog, .bars, #live-final, .final').count(), 0, '沒有影像時不得顯示任何機率');
     const txt = await page.locator('#live-binary').innerText();
-    for (const k of ['ResNet18', 'Himmel', 'Mochi', '20/20 張辨識正確', '不是原始獨立測試集的正式準確率', '封閉集合', '尚未選擇影像', '上傳鸚鵡照片', '不會上傳或儲存', '載入模型', '執行真實推論', '公開範例照片：目前尚未提供']) ok(txt.includes(k), '缺少：' + k);
+    for (const k of ['ResNet18', 'Himmel', 'Mochi', '20/20 張辨識正確', '不是原始獨立測試集的正式準確率', '封閉集合', '尚未選擇影像', '上傳鸚鵡照片', '不會上傳或儲存', '載入模型', '執行真實推論', '公開範例照片']) ok(txt.includes(k), '缺少：' + k);
     ok(await page.locator('#live-file').count() === 1 && await page.locator('#live-load').isEnabled(), '上傳與載入按鈕'); ok(await page.locator('#live-run').isDisabled(), '沒有影像時不能執行');
     ok(!(await page.locator('[aria-label="共用影像選擇區"]').isVisible()), '真實推論模式不顯示 SVG 示範影像選擇區');
     ok(!reqs.some((u) => /\.onnx|vendor\/ort|\.wasm/.test(u)), '進入頁面不得下載模型或推論引擎：' + reqs.filter((u) => /onnx|ort|wasm/.test(u)));
@@ -187,13 +187,14 @@ const overflow = async () => page.evaluate(() => document.documentElement.scroll
     await page.goto(base + '#/model/binary'); await page.reload(); await page.waitForSelector('#live-binary'); await page.locator('#live-file').setInputFiles({ name: 'u2.png', mimeType: 'image/png', buffer: png }); await page.waitForSelector('#live-binary img[alt^="使用者上傳"]');
     ok(await page.locator('#live-run').isEnabled() && (await page.locator('#live-binary').innerText()).includes('更換照片'), '真實推論面板內上傳');
   });
-  await t('V3.0.1 公開範例照片：目前清單為空；未授權或格式不符的清單一律不顯示', async () => {
+  await t('V3.0.1 公開範例照片：未授權或格式不符的清單一律不顯示', async () => {
+    const cx = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' }), page = await cx.newPage(); // 無 Service Worker，page.route 才能攔截
     const man = (o) => (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
     for (const [name, m] of [['未授權', { version: 1, authorized: false, samples: [{ id: 'a', label: 'A', file: 'a.png', authorization: 'x' }] }], ['缺授權說明', { version: 1, authorized: true, samples: [{ id: 'a', label: 'A', file: 'a.png' }] }], ['路徑穿越', { version: 1, authorized: true, samples: [{ id: 'a', file: '../x.png', authorization: 'x' }] }]]) {
       await page.route('**/assets/samples/manifest.json', man(m)); await page.goto(base + '#/model/binary'); await page.reload(); await page.waitForSelector('#live-binary'); await page.waitForTimeout(300);
       eq(await page.locator('[data-sample]').count(), 0, name); ok(await page.locator('#live-samples-none').count() === 1, name + '：預留說明'); await page.unroute('**/assets/samples/manifest.json');
     }
-    await page.goto(base + '#/model/binary'); await page.reload(); await page.waitForSelector('#live-binary'); eq(await page.locator('[data-sample]').count(), 0, '實際清單為空');
+    await page.goto(base + '#/model/binary'); await page.reload(); await page.waitForSelector('#live-binary'); await page.waitForSelector('[data-sample]'); eq(await page.locator('[data-sample]').count(), 21, '實際清單'); eq(await page.locator('#live-samples-none').count(), 0); await cx.close();
   });
   await t('V3.0.2 回歸：所有頁面與狀態不得出現 null／undefined／NaN／[object]（文字節點與屬性；原生 append(null) 會顯示「null」）', async () => {
     const junk = () => page.evaluate(() => {
@@ -227,11 +228,24 @@ const overflow = async () => page.evaluate(() => document.documentElement.scroll
     await page.locator('[data-sample="cage-1"]').click(); await page.waitForSelector('#live-input img[alt^="公開範例照片"]');
     eq(await page.getAttribute('[data-sample="cage-1"]', 'aria-pressed'), 'true'); eq(await page.locator('.sthumb[aria-pressed="true"]').count(), 1);
     ok(files.includes('cage-1.jpg'), '點選後才載入完整照片'); ok((await page.locator('#live-input .imgbox').innerText()).includes('公開範例照片'), '標示為公開範例');
+    eq(await page.locator('#live-credit').count(), 0, '研究者提供的照片沒有第三方授權列');
+    ok(await page.locator('#live-credits').count() === 1 && (await page.locator('#live-credits').innerText()).includes('1 張'), '圖片來源與授權資訊（第三方 1 張）'); eq(await page.locator('#live-credits li').count(), 1);
+    await page.locator('[data-sample="unknown-1"]').click(); await page.waitForSelector('#live-credit');
+    const cr = await page.locator('#live-credit').innerText(); for (const k of ['Synthetic test image.jpg', '測試作者', 'CC BY-SA 4.0', '來源頁', '修改']) ok(cr.includes(k), '授權列缺少 ' + k);
+    ok(await page.locator('#live-credit a').evaluateAll((as) => as.length === 2 && as.every((a) => a.target === '_blank' && /noopener/.test(a.rel) && /^https:/.test(a.href))), '授權連結：https、新分頁、noopener'); await page.locator('[data-sample="cage-1"]').click(); await page.waitForSelector('[data-sample="cage-1"][aria-pressed="true"]'); eq(await page.locator('#live-credit').count(), 0, '換成沒有 credit 的照片後不顯示');
     ok(await page.locator('#live-load').isEnabled() && await page.locator('#live-run').isEnabled(), '載入與執行按鈕可按'); eq(await page.locator('#live-final, .prog').count(), 0, '模型未載入：不自動推論、沒有機率');
     ok(!reqs.some((u) => /\.onnx|vendor\/ort|\.wasm/.test(u)), '點選照片不會自動下載模型：' + reqs.filter((u) => /onnx|ort|wasm/.test(u))); page.off('request', onReq);
     await page.keyboard.press('Tab'); await page.locator('[data-sample="mochi-1"]').focus(); await page.keyboard.press('Enter'); await page.waitForSelector('[data-sample="mochi-1"][aria-pressed="true"]'); eq(await page.locator('.sthumb[aria-pressed="true"]').count(), 1, '鍵盤可選取、切換');
     await page.locator('#live-file').setInputFiles(path.join(FXD, 'synth_square.png')); await page.waitForSelector('#live-input img[alt^="使用者上傳"]'); eq(await page.locator('.sthumb[aria-pressed="true"]').count(), 0, '自行上傳後不再選取範例'); ok(await page.locator('#live-file').count() === 1, '保留自行上傳');
     await page.screenshot({ path: path.join(SHOT, '30-samples-desktop.png'), fullPage: true }); await ctx0.close();
+  });
+  await t('V3.0.4 實際公開範例清單：21 張研究者提供的照片依類別分組（5／5／2／2／1／6），只載入縮圖，沒有任何第三方授權列', async () => {
+    const ctx0 = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' }), pg = await ctx0.newPage(), reqs = []; pg.on('request', (r) => reqs.push(r.url()));
+    await pg.goto(base + '#/model/binary'); await pg.waitForSelector('.sthumb'); await pg.waitForTimeout(500); eq(await pg.locator('.sthumb').count(), 21);
+    eq((await pg.locator('.sgroup').evaluateAll((g) => g.map((x) => x.dataset.cat + ':' + x.querySelectorAll('.sthumb').length))).join(), 'himmel:5,mochi:5,both:2,other-bird:2,empty-cage:1,non-bird:6');
+    const imgs = reqs.filter((u) => /assets\/samples\/.*\.jpg/.test(u)); ok(imgs.length === 21 && imgs.every((u) => /-thumb\.jpg$/.test(u)), '只載入 21 張縮圖：' + imgs.length);
+    ok(!reqs.some((u) => /\.onnx|vendor\/ort|\.wasm/.test(u)), '不下載模型'); eq(await pg.locator('#live-credits').count(), 0, '目前沒有第三方照片'); eq(await pg.locator('#live-samples-none').count(), 0);
+    ok(await pg.locator('.sthumb img').evaluateAll((a) => a.every((i) => i.complete && i.naturalWidth > 0)), '縮圖都能顯示'); await pg.screenshot({ path: path.join(SHOT, '34-samples-real.png'), fullPage: true }); await ctx0.close();
   });
   await t('V3.0.3 手機版：範例縮圖緊湊排列（每列 ≥ 4 張）、點得到、無橫向捲動', async () => {
     for (const w of [320, 360, 390]) {

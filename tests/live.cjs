@@ -151,10 +151,23 @@ const clean = async (page, where) => { const b = await junk(page); if (b.length)
     await p.click('[data-sample="mochi-1"]'); await p.waitForSelector('#live-truth'); await p.waitForTimeout(300); await p.screenshot({ path: path.join(SHOT, '32-sample-result.png'), fullPage: true }); await p.click('[data-sample="cage-1"]'); await p.waitForSelector('#live-closed-demo'); await p.waitForTimeout(300); await p.screenshot({ path: path.join(SHOT, '33-sample-closed-set.png'), fullPage: true });
     await ctx.close();
   });
+  await t('V3.0.4 實際公開範例（21 張）：逐張真實推論，與 PyTorch 逐張比對一致；人工標記與預測分開；非目標類別顯示限制說明；不修改結果', async () => {
+    const man = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/samples/manifest.json'), 'utf8')), res = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/SAMPLE_INFERENCE_RESULTS.json'), 'utf8')), byId = Object.fromEntries(res.map((r) => [r.id, r]));
+    const names = { himmel: 'Himmel', mochi: 'Mochi', both: 'Himmel 與 Mochi 同框', 'other-bird': '其他鳥類', 'empty-cage': '空鳥籠', 'non-bird': '非鳥類物品' };
+    const { ctx, p } = await newPage(); await p.goto(base + '#/model/binary'); await p.waitForSelector('.sthumb'); eq(man.samples.length, 21);
+    for (let i = 0; i < man.samples.length; i++) {
+      const s = man.samples[i]; await p.click(`[data-sample="${s.id}"]`); if (i === 0) { await p.waitForSelector('#live-run:not([disabled])'); await p.click('#live-run'); }
+      await p.waitForFunction((id) => document.querySelector(`[data-sample="${id}"]`).getAttribute('aria-pressed') === 'true' && document.querySelector('#live-final') && document.querySelector('#live-truth'), s.id, { timeout: 120000 }); await p.waitForTimeout(100);
+      const pc = (await p.locator('#live-out .prog b').allInnerTexts()).map(parseFloat); ok(Math.abs(pc[0] - byId[s.id].pytorch_himmel) < 0.06, `${s.id}：瀏覽器 ${pc[0]} vs PyTorch ${byId[s.id].pytorch_himmel}`); ok(Math.abs(pc[0] + pc[1] - 100) < 0.11, s.id);
+      ok((await p.locator('#live-truth').innerText()).includes(names[s.category]), s.id + ' 人工標記'); eq(await p.locator('#live-closed-demo').count(), ['himmel', 'mochi'].includes(s.category) ? 0 : 1, s.id + ' 限制展示');
+      eq(await p.locator('#live-out .callout.bad').count(), 1); eq(await p.locator('#live-out .callout.warn').count(), 1); eq(await p.locator('#live-credit').count(), 0); await clean(p, s.id);
+    }
+    await ctx.close();
+  });
   await t('隱私：整個流程沒有任何影像外傳——所有請求皆為同源 GET、無請求本文、網址不含影像名稱或 blob/data', async () => {
     const { ctx, p } = await newPage(); const reqs = []; p.on('request', (r) => reqs.push({ url: r.url(), method: r.method(), body: r.postData() }));
     await p.goto(base + '#/model/binary'); await upload(p, 'synth_exif6.jpg'); await p.click('#live-run'); await p.waitForSelector('#live-final', { timeout: 120000 });
-    ok(reqs.length > 5, '有紀錄到請求'); for (const r of reqs) { ok(r.method === 'GET', '非 GET 請求：' + r.method + ' ' + r.url); ok(r.body == null, '請求不得帶本文：' + r.url); ok(r.url.startsWith(origin) || r.url.startsWith('blob:' + origin), '外部網址：' + r.url); ok(!/synth_|\.jpe?g|\.png|\.heic/i.test(new URL(r.url).pathname.replace(/assets\/(icon|qr\/)[^?]*/, '')), '請求網址含影像檔名：' + r.url); ok(!r.url.startsWith('data:'), 'data: 請求'); }
+    ok(reqs.length > 5, '有紀錄到請求'); for (const r of reqs) { ok(r.method === 'GET', '非 GET 請求：' + r.method + ' ' + r.url); ok(r.body == null, '請求不得帶本文：' + r.url); ok(r.url.startsWith(origin) || r.url.startsWith('blob:' + origin), '外部網址：' + r.url); ok(!/synth_|\.jpe?g|\.png|\.heic/i.test(new URL(r.url).pathname.replace(/assets\/(icon|qr\/)[^?]*/, '').replace(/\/assets\/samples\/[\w-]+\.jpg$/, '')), '請求網址含影像檔名：' + r.url); ok(!r.url.startsWith('data:'), 'data: 請求'); }
     ok(!reqs.some((r) => r.url.startsWith('blob:') && false), ''); ok(!log.some((r) => r.method !== 'GET'), '伺服器端看到非 GET 請求');
     await ctx.close();
   });
@@ -166,7 +179,7 @@ const clean = async (page, where) => { const b = await junk(page); if (b.length)
       for (const k of Object.keys(localStorage)) if (localStorage.getItem(k).length > 200) out.bigStrings++; return out; });
     ok(s.ls.every((k) => ['pg-theme', 'pg-concise'].includes(k)), 'localStorage 只允許偏好設定：' + s.ls); eq(s.ss.length, 0, 'sessionStorage'); eq(s.idb.length, 0, 'IndexedDB'); eq(s.dataImgs, 0, 'data: 影像'); eq(s.canvases, 0, '殘留的 canvas'); eq(s.bigStrings, 0, '大型字串');
     const allowed = /^\/(index\.html|sw\.js|manifest\.webmanifest|css\/|js\/|assets\/(icon\.svg|qr\/)|models\/|vendor\/ort\/|)/;
-    for (const [k, urls] of Object.entries(s.caches)) { ok(/^(pg-|live-assets-)/.test(k), '非預期的 cache：' + k); for (const u of urls) { ok(allowed.test(u), `cache「${k}」含非預期項目：${u}`); ok(!/synth_|blob:|data:|\.jpe?g|\.heic/i.test(u), '含影像：' + u); } }
+    for (const [k, urls] of Object.entries(s.caches)) { ok(/^(pg-|live-assets-)/.test(k), '非預期的 cache：' + k); for (const u of urls) { ok(allowed.test(u), `cache「${k}」含非預期項目：${u}`); ok(!/synth_|blob:|data:|\.jpe?g|\.heic/i.test(u.replace(/\/assets\/samples\/[\w-]+\.jpg$/, '')), '含影像：' + u); } }
     ok(Object.values(s.caches).flat().some((u) => /\.onnx$/.test(u)), '模型檔（公開）應被快取以供離線使用'); await ctx.close();
   });
 

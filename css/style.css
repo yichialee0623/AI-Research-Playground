@@ -472,3 +472,7 @@ details.intro { padding: 0; }
   .sgroups { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .sgrid { grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 5px; }
 }
+
+.credit-line { font-size: .8rem; margin: 6px 0 0; word-break: break-word; }
+.credits { margin-top: 10px; }
+.credits summary { cursor: pointer; font-weight: 600; font-size: .9rem; min-height: 32px; }

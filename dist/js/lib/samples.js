@@ -11,12 +11,26 @@
     { id: 'himmel', label: 'Himmel', kind: 'target', note: '' },
     { id: 'mochi', label: 'Mochi', kind: 'target', note: '' },
     { id: 'both', label: 'Himmel 與 Mochi 同框', kind: 'multi', note: '畫面中同時有 Himmel 與 Mochi，但分類模型一次只輸出一個整張影像的答案。' },
-    { id: 'unknown-budgie', label: '陌生虎皮鸚鵡', kind: 'outside', note: '這隻不是 Himmel 也不是 Mochi。' },
+    { id: 'unknown-budgie', label: '陌生虎皮鸚鵡', kind: 'outside', note: '這隻不是 Himmel 也不是 Mochi，而且模型只有 Himmel 與 Mochi 兩個輸出，沒有「陌生鸚鵡」這個類別。' },
     { id: 'other-bird', label: '其他鳥類', kind: 'outside', note: '這不是虎皮鸚鵡。' },
     { id: 'empty-cage', label: '空鳥籠', kind: 'outside', note: '畫面中沒有鳥。' },
-    { id: 'non-bird', label: '非鳥類物品', kind: 'outside', note: '畫面中不是鳥。' }
+    { id: 'non-bird', label: '非鳥類物品', kind: 'outside', note: '這不是真正的鳥（可能是動物、物品或仿鳥玩偶）。' }
   ];
   var BY_ID = {}; CATEGORIES.forEach(function (c) { BY_ID[c.id] = c; });
+  /** 允許的授權：CC0、CC BY（任何版本）、CC BY-SA（任何版本）、公有領域。其餘（含 NC／ND）一律不接受。 */
+  var LICENSE_RE = /^(CC0( 1\.0)?|CC BY \d\.\d|CC BY-SA \d\.\d|Public domain)$/;
+  function str(x) { return typeof x === 'string' && x.trim() ? x.trim() : null; }
+  function https(x) { return typeof x === 'string' && /^https:\/\/[\w.-]+\/\S*$/.test(x); }
+  /** 圖片來源與授權資訊（credit）：作者、來源頁、授權與連結、修改紀錄 */
+  function creditOf(c, bad) {
+    if (c == null) return null;
+    if (typeof c !== 'object') { bad.push('credit 不是物件'); return null; }
+    var o = { title: str(c.title), author: str(c.author), source: c.source, license: str(c.license), licenseUrl: c.licenseUrl, changes: str(c.changes), originalSha1: str(c.originalSha1), retrieved: str(c.retrieved) };
+    if (!o.title) bad.push('credit.title 缺少'); if (!o.author) bad.push('credit.author 缺少'); if (!o.changes) bad.push('credit.changes（修改紀錄）缺少');
+    if (!https(o.source)) bad.push('credit.source 必須是 https 連結'); if (!https(o.licenseUrl)) bad.push('credit.licenseUrl 必須是 https 連結');
+    if (!o.license || !LICENSE_RE.test(o.license)) bad.push('credit.license 只接受 CC0、CC BY、CC BY-SA、Public domain：' + c.license);
+    return o;
+  }
   var MAX_BYTES = 600 * 1024, MAX_EDGE = 1600, MAX_THUMB_BYTES = 60 * 1024;
 
   /** 驗證並整理清單；回傳 { ok, items, problems }。不合格的項目一律丟棄（瀏覽器端）／回報（建置端）。 */
@@ -38,9 +52,10 @@
       var label = typeof s.label === 'string' && s.label.trim() ? s.label.trim() : (cat ? cat.label : (typeof s.id === 'string' ? s.id : null));
       var truth = typeof s.truth === 'string' && s.truth.trim() ? s.truth.trim() : (cat ? cat.label : null);
       if (cat && s.truth != null && s.truth !== cat.label) bad.push('truth 必須與類別名稱「' + cat.label + '」一致');
+      var credit = creditOf(s.credit, bad);
       if (!label) bad.push('缺少 label');
       if (bad.length) { problems.push(tag + '：' + bad.join('；')); return; }
-      items.push({ id: s.id, file: s.file, thumb: s.thumb || s.file, label: label, truth: truth, category: cat ? cat.id : null, kind: cat ? cat.kind : 'target', note: cat ? cat.note : '', alt: typeof s.alt === 'string' && s.alt.trim() ? s.alt.trim() : label, authorization: s.authorization.trim() });
+      items.push({ id: s.id, file: s.file, thumb: s.thumb || s.file, label: label, truth: truth, category: cat ? cat.id : null, kind: cat ? cat.kind : 'target', note: cat ? cat.note : '', alt: typeof s.alt === 'string' && s.alt.trim() ? s.alt.trim() : label, authorization: s.authorization.trim(), credit: credit });
     });
     return { ok: problems.length === 0, items: items, problems: problems };
   }
@@ -85,5 +100,5 @@
     return null;
   }
 
-  return { CATEGORIES: CATEGORIES, normalize: normalize, group: group, jpegMetadata: jpegMetadata, jpegSize: jpegSize, MAX_BYTES: MAX_BYTES, MAX_EDGE: MAX_EDGE, MAX_THUMB_BYTES: MAX_THUMB_BYTES };
+  return { LICENSE_RE: LICENSE_RE, CATEGORIES: CATEGORIES, normalize: normalize, group: group, jpegMetadata: jpegMetadata, jpegSize: jpegSize, MAX_BYTES: MAX_BYTES, MAX_EDGE: MAX_EDGE, MAX_THUMB_BYTES: MAX_THUMB_BYTES };
 });

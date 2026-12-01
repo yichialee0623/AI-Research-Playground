@@ -115,6 +115,11 @@
   var LIVE_COLORS = { Himmel: '#2f7de1', Mochi: '#d99a0b' };
   var LIVE_FLOW = [['輸入影像', '瀏覽器內解碼'], ['前處理', 'Resize 256 → CenterCrop 224 → Normalize'], ['ResNet18', 'ImageNet 預訓練後微調'], ['Softmax', '2 個機率，總和 = 1'], ['Himmel／Mochi', '取最大者', true]];
 
+  /** 圖片來源與授權（作者、授權連結、來源頁、修改紀錄）。外部連結只在使用者點擊時才開啟，頁面本身不會連線到外部網站。 */
+  function link(href, text) { return el('a', { href: href, target: '_blank', rel: 'noopener noreferrer' }, text); }
+  function creditLine(c, withChanges) {
+    return [c.title + '｜作者：' + c.author + '｜授權：', link(c.licenseUrl, c.license), '｜', link(c.source, '來源頁'), withChanges ? '｜修改：' + c.changes : null];
+  }
   function onFile(f, row) { // 只保留記憶體中的檔案參照；不讀成 Base64、不存縮圖、不寫入任何儲存空間
     if (!f) return false;
     if (!/^image\//.test(f.type)) { PG.ui.toast('請選擇圖片檔'); return false; }
@@ -142,6 +147,7 @@
     if (cur) {
       var box = el('div', { class: 'imgbox' }, el('img', { src: cur.url, alt: (cur.kind === 'sample' ? '公開範例照片：' : '使用者上傳的影像：') + cur.name }), el('span', { class: 'badge ph ph-tag' }, cur.kind === 'sample' ? '公開範例照片' : '使用者上傳（僅本機預覽）'));
       imgHolder.append(box);
+      if (cur.kind === 'sample' && cur.credit) imgHolder.append(el('p', { class: 'muted credit-line', id: 'live-credit' }, '照片：', creditLine(cur.credit, true)));
     } else imgHolder.append(el('div', { class: 'imgbox empty-img', id: 'live-empty' }, el('p', {}, el('b', {}, '尚未選擇影像'), el('br'), '請上傳一張照片，或選擇下方的公開範例照片。')));
     var upBtn = el('label', { class: 'btn upload-btn' + (cur ? '' : ' primary') }, cur ? '⬆ 更換照片' : '⬆ 上傳鸚鵡照片', liveFileInput('live-file'));
 
@@ -160,6 +166,10 @@
               el('img', { alt: '', src: 'assets/samples/' + it.thumb, loading: 'lazy', decoding: 'async' }));
           }))));
       });
+      var cr = items.filter(function (it) { return it.credit; });
+      if (cr.length) samplesBox.append(el('details', { class: 'credits', id: 'live-credits' }, el('summary', {}, '圖片來源與授權資訊（' + cr.length + ' 張）'),
+        el('p', { class: 'muted', style: 'font-size:.85rem' }, '範例照片來自 Wikimedia Commons，依各自的創用 CC 授權使用。本站已把照片縮小並移除 EXIF／GPS 等中繼資料；CC BY-SA 的照片，修改後的版本沿用相同授權。完整清單見 repository 的 IMAGE_CREDITS.md。'),
+        el('ul', { class: 'plain', style: 'font-size:.85rem' }, cr.map(function (it) { return el('li', { 'data-credit': it.id }, it.alt + '：', creditLine(it.credit, true)); }))));
     }
     if (samplesCache) drawGallery(samplesCache.items); else samplesBox.append(el('p', { class: 'muted', id: 'live-samples-loading', style: 'font-size:.88rem' }, '載入範例照片清單…'));
     loadSamples().then(function (c) { if (!stale() && !samplesBox.querySelector('.sgroup, #live-samples-none')) drawGallery(c.items); });
@@ -168,7 +178,7 @@
       fetch(url).then(function (r) { if (!r.ok) throw new Error('找不到範例照片'); return r.blob(); }).then(function (b) {
         if (stale()) return;
         var y = window.scrollY; // 切換照片：重畫面板，但保持捲動位置；模型已載入時會自動重新推論，未載入時顯示「載入模型／執行」按鈕
-        st.live = { kind: 'sample', id: it.id, url: url, file: b, name: it.alt, truth: it.truth, cat: it.kind, note: it.note }; st.autorun = false; rerenderPanel(); window.scrollTo(0, y);
+        st.live = { kind: 'sample', id: it.id, url: url, file: b, name: it.alt, truth: it.truth, cat: it.kind, note: it.note, credit: it.credit }; st.autorun = false; rerenderPanel(); window.scrollTo(0, y);
         var box = document.getElementById('live-input'); if (box && box.getBoundingClientRect().top > innerHeight * 0.7) box.scrollIntoView({ block: 'start' });
         var again = document.querySelector('[data-sample="' + it.id + '"]'); if (again) again.focus({ preventScroll: true }); // 重畫面板後把鍵盤焦點放回所選縮圖
       }, function (e) { if (!stale()) fail(e); });

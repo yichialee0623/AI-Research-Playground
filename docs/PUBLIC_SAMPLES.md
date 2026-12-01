@@ -29,3 +29,9 @@ Part 2「① 二元分類」的真實推論模式可以點選公開範例照片�
 ```json
 { "id": "himmel-01", "category": "himmel", "file": "himmel-01.jpg", "thumb": "himmel-01-thumb.jpg", "alt": "Himmel 站在橫桿上", "authorization": "研究者本人拍攝並授權公開（2026-12-01）" }
 ```
+
+## 第三方照片（例如 Wikimedia Commons）
+- 授權只接受 CC0、CC BY、CC BY-SA、公有領域；不接受 NC／ND。逐張在檔案頁核對作者與授權。
+- 清單項目必須附 `credit`：`title`、`author`、`source`（https 檔案頁）、`license`（例如 `CC BY-SA 4.0`）、`licenseUrl`、`changes`（修改紀錄）、`originalSha1`（原始檔 SHA-1）、`retrieved`（取得日期）。
+- 處理後執行 `node scripts/make-credits.cjs` 更新 `IMAGE_CREDITS.md`（單元測試會檢查同步）。
+- 下載時請遵守來源網站的流量限制與使用規範；被回 HTTP 429 時不要用其他方式規避。

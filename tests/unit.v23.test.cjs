@@ -99,12 +99,6 @@ test('EXIF 方向：讀取 JPEG 標記（含無 EXIF、非 JPEG、損毀與截�
   assert.deepEqual(P.undoExifOrientation(new Uint8ClampedArray(8), 2, 1, 1).w, 2);
 });
 
-test('V3.0.1 公開範例照片：預留功能，清單目前為空，且沒有未授權的範例影像', () => {
-  const dir = path.join(__dirname, '../assets/samples'), sm = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
-  assert.equal(sm.version, 1); assert.equal(sm.authorized, false); assert.deepEqual(sm.samples, [], '研究者尚未指定公開照片：清單必須為空');
-  assert.deepEqual(fs.readdirSync(dir), ['manifest.json'], 'assets/samples/ 只能有清單；不得放入私人照片');
-});
-
 // 比對樣式以拼接方式組成，避免測試程式本身把名稱寫進公開 repository
 const FORBIDDEN = new RegExp([['IE', ' Lab'].join(''), ['Server', ' 3'].join(''), ['ie', 'lab'].join('')].join('|'), 'i');
 const SECRETS = new RegExp('ghp_[A-Za-z0-9]{20,}|github' + '_pat_|BEGIN (RSA |OPENSSH )?PRIVATE' + ' KEY');
@@ -113,7 +107,7 @@ test('隱私：repository 與建置輸出只含允許的影像（QR、程序化�
   try { files = execSync('git ls-files', { cwd: path.join(__dirname, '..'), stdio: ['ignore', 'pipe', 'ignore'] }).toString().split('\n').filter(Boolean); } catch (e) { return; } // 無 git 時略過
   const img = /\.(jpe?g|png|gif|webp|heic|heif|bmp|tiff?)$/i, allowed = [/^assets\/qr\//, /^dist\/assets\/qr\//, /^tests\/fixtures\/(synth_[a-z0-9_]+|exif_o[1-8])\.(png|jpg)$/, /^docs\/screenshots\//];
   const sm = JSON.parse(fs.readFileSync(path.join(__dirname, '../assets/samples/manifest.json'), 'utf8'));
-  const authorized = new Set(sm.authorized === true ? sm.samples.filter((x) => x.authorization).map((x) => 'assets/samples/' + x.file) : []); // 只有逐張註明授權的公開範例照片可例外
+  const authorized = new Set(sm.authorized === true ? sm.samples.filter((x) => x.authorization).flatMap((x) => ['assets/samples/' + x.file, 'assets/samples/' + (x.thumb || x.file)]) : []); // 只有逐張註明授權的公開範例照片可例外
   const bad = files.filter((f) => img.test(f) && !allowed.some((re) => re.test(f)) && !authorized.has(f)); assert.deepEqual(bad, [], '不允許的影像檔');
   assert.ok(!files.some((f) => /\.(pt|pth|h5|keras|ckpt|safetensors)$/i.test(f) || /parrot_resnet18_best/.test(f)), '不得提交 PyTorch 原始權重');
   assert.deepEqual(files.filter((f) => /\.onnx$/i.test(f)), ['models/parrot_resnet18.onnx'], '只允許公開經授權的 ONNX'); assert.deepEqual(files.filter((f) => /\.zip$/i.test(f)), [], '離線 ZIP 是本機產物，不納入 Git');

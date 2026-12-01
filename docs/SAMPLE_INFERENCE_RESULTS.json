@@ -1,0 +1,212 @@
+[
+ {
+  "id": "himmel-01",
+  "category": "himmel",
+  "label": "Himmel 在藍色鳥籠內",
+  "himmel": 100,
+  "mochi": 0,
+  "predicted": "Himmel",
+  "pytorch_himmel": 99.997,
+  "pytorch_pred": "Himmel"
+ },
+ {
+  "id": "himmel-02",
+  "category": "himmel",
+  "label": "Himmel 站在飼料盒邊緣",
+  "himmel": 99.9,
+  "mochi": 0.1,
+  "predicted": "Himmel",
+  "pytorch_himmel": 99.923,
+  "pytorch_pred": "Himmel"
+ },
+ {
+  "id": "himmel-03",
+  "category": "himmel",
+  "label": "Himmel 正面近照",
+  "himmel": 97.3,
+  "mochi": 2.7,
+  "predicted": "Himmel",
+  "pytorch_himmel": 97.324,
+  "pytorch_pred": "Himmel"
+ },
+ {
+  "id": "himmel-04",
+  "category": "himmel",
+  "label": "Himmel 側面，白色及藍色羽毛",
+  "himmel": 99.7,
+  "mochi": 0.3,
+  "predicted": "Himmel",
+  "pytorch_himmel": 99.717,
+  "pytorch_pred": "Himmel"
+ },
+ {
+  "id": "himmel-05",
+  "category": "himmel",
+  "label": "Himmel 低頭的近照",
+  "himmel": 99.9,
+  "mochi": 0.1,
+  "predicted": "Himmel",
+  "pytorch_himmel": 99.894,
+  "pytorch_pred": "Himmel"
+ },
+ {
+  "id": "mochi-01",
+  "category": "mochi",
+  "label": "Mochi 在藍色鳥籠內",
+  "himmel": 0.7,
+  "mochi": 99.3,
+  "predicted": "Mochi",
+  "pytorch_himmel": 0.726,
+  "pytorch_pred": "Mochi"
+ },
+ {
+  "id": "mochi-02",
+  "category": "mochi",
+  "label": "Mochi 站在藍色鳥籠上",
+  "himmel": 0.1,
+  "mochi": 99.9,
+  "predicted": "Mochi",
+  "pytorch_himmel": 0.07,
+  "pytorch_pred": "Mochi"
+ },
+ {
+  "id": "mochi-03",
+  "category": "mochi",
+  "label": "Mochi 攀在藍色籠網上",
+  "himmel": 0.4,
+  "mochi": 99.6,
+  "predicted": "Mochi",
+  "pytorch_himmel": 0.38,
+  "pytorch_pred": "Mochi"
+ },
+ {
+  "id": "mochi-04",
+  "category": "mochi",
+  "label": "Mochi 側面全身",
+  "himmel": 0,
+  "mochi": 100,
+  "predicted": "Mochi",
+  "pytorch_himmel": 0.043,
+  "pytorch_pred": "Mochi"
+ },
+ {
+  "id": "mochi-05",
+  "category": "mochi",
+  "label": "Mochi 正面近照",
+  "himmel": 0,
+  "mochi": 100,
+  "predicted": "Mochi",
+  "pytorch_himmel": 0.004,
+  "pytorch_pred": "Mochi"
+ },
+ {
+  "id": "both-01",
+  "category": "both",
+  "label": "Himmel 與 Mochi 同框，兩隻都在畫面內",
+  "himmel": 12,
+  "mochi": 88,
+  "predicted": "Mochi",
+  "pytorch_himmel": 11.965,
+  "pytorch_pred": "Mochi"
+ },
+ {
+  "id": "both-02",
+  "category": "both",
+  "label": "Himmel 與 Mochi 同框，Mochi 在左側部分入鏡",
+  "himmel": 99.7,
+  "mochi": 0.3,
+  "predicted": "Himmel",
+  "pytorch_himmel": 99.654,
+  "pytorch_pred": "Himmel"
+ },
+ {
+  "id": "other-bird-01",
+  "category": "other-bird",
+  "label": "兩隻鴿子，非 Himmel 或 Mochi",
+  "himmel": 92.7,
+  "mochi": 7.3,
+  "predicted": "Himmel",
+  "pytorch_himmel": 92.663,
+  "pytorch_pred": "Himmel"
+ },
+ {
+  "id": "other-bird-02",
+  "category": "other-bird",
+  "label": "灰色紅尾鸚鵡背面，非虎皮鸚鵡",
+  "himmel": 91.6,
+  "mochi": 8.4,
+  "predicted": "Himmel",
+  "pytorch_himmel": 91.564,
+  "pytorch_pred": "Himmel"
+ },
+ {
+  "id": "empty-cage-01",
+  "category": "empty-cage",
+  "label": "空鳥籠，內有棲木與玩具",
+  "himmel": 99.6,
+  "mochi": 0.4,
+  "predicted": "Himmel",
+  "pytorch_himmel": 99.641,
+  "pytorch_pred": "Himmel"
+ },
+ {
+  "id": "non-bird-01",
+  "category": "non-bird",
+  "label": "貓咪，非鳥類動物",
+  "himmel": 97.8,
+  "mochi": 2.2,
+  "predicted": "Himmel",
+  "pytorch_himmel": 97.781,
+  "pytorch_pred": "Himmel"
+ },
+ {
+  "id": "non-bird-02",
+  "category": "non-bird",
+  "label": "月亮，非鳥類物品",
+  "himmel": 88.4,
+  "mochi": 11.6,
+  "predicted": "Himmel",
+  "pytorch_himmel": 88.353,
+  "pytorch_pred": "Himmel"
+ },
+ {
+  "id": "non-bird-03",
+  "category": "non-bird",
+  "label": "岩石，非鳥類物品",
+  "himmel": 96.7,
+  "mochi": 3.3,
+  "predicted": "Himmel",
+  "pytorch_himmel": 96.663,
+  "pytorch_pred": "Himmel"
+ },
+ {
+  "id": "non-bird-04",
+  "category": "non-bird",
+  "label": "積木鳥及鳥類公仔，非真實鳥類",
+  "himmel": 3.8,
+  "mochi": 96.2,
+  "predicted": "Mochi",
+  "pytorch_himmel": 3.811,
+  "pytorch_pred": "Mochi"
+ },
+ {
+  "id": "non-bird-05",
+  "category": "non-bird",
+  "label": "黃色羊毛氈鳥，仿生物品，不是真鳥",
+  "himmel": 0,
+  "mochi": 100,
+  "predicted": "Mochi",
+  "pytorch_himmel": 0.001,
+  "pytorch_pred": "Mochi"
+ },
+ {
+  "id": "non-bird-06",
+  "category": "non-bird",
+  "label": "白色羊毛氈鳥，仿生物品，不是真鳥",
+  "himmel": 99.9,
+  "mochi": 0.1,
+  "predicted": "Himmel",
+  "pytorch_himmel": 99.915,
+  "pytorch_pred": "Himmel"
+ }
+]
