@@ -129,7 +129,7 @@
       if (stale()) return;
       specBox.append(el('section', { class: 'card' }, PG.ui.details('模型資訊與限制', el('ul', { class: 'plain' },
         el('li', {}, '模型：' + sp.architecture), el('li', {}, '前處理：Resize(' + sp.preprocess.resizeShortSide + ') → CenterCrop(' + sp.preprocess.centerCrop + ') → ToTensor → Normalize（與訓練時相同；縮放演算法與 PIL 逐位元一致）'),
-        el('li', {}, '類別順序：' + sp.classes.map(function (c, i) { return 'Index ' + i + '＝' + c; }).join('、') + '（暫定，尚待原始訓練資料核實）'),
+        el('li', {}, '類別順序：' + sp.classes.map(function (c, i) { return 'Index ' + i + '＝' + c; }).join('、') + (sp.classMapping.status === 'verified' ? '（已依原始訓練資料的 class_to_idx 核實）' : '（暫定，尚待原始訓練資料核實）')),
         sp.limitations.map(function (t) { return el('li', {}, t); })))));
     }, function () { /* 規格檔無法載入時略過說明 */ });
     idle();

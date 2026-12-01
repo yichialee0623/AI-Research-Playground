@@ -63,8 +63,12 @@ test('前處理：RGBA → RGB 直接捨棄 alpha（與 PIL convert("RGB") 相�
   assert.deepEqual([...P.rgbaToRgb(new Uint8Array([1, 2, 3, 0, 4, 5, 6, 255]), 2, 1)], [1, 2, 3, 4, 5, 6]);
   const p = P.softmax([0.3, -1.2]); assert.ok(Math.abs(p[0] + p[1] - 1) < 1e-12); assert.ok(p[0] > p[1]);
 });
-test('規格檔：類別對應集中管理、標示尚待核實；ONNX 檔案與 SHA-256 一致', () => {
-  assert.deepEqual(spec.classes, ['Himmel', 'Mochi']); assert.equal(spec.classMapping.status, 'unverified'); assert.match(spec.classMapping.note, /尚待原始訓練資料的 class_to_idx 核實/);
+test('規格檔：類別對應已依 ImageFolder class_to_idx 核實；ONNX 檔案與 SHA-256 一致', () => {
+  const cm = spec.classMapping; assert.equal(cm.status, 'verified'); assert.deepEqual(cm.class_to_idx, { '1a_Himmel': 0, '1b_Mochi': 1 }); assert.equal(cm.totalImages, 248);
+  // 依訓練程式的規則（資料夾排序 → 索引；split('_', 1)[-1] 去前綴）重新推導，必須與 classes 完全一致
+  const derived = Object.entries(cm.class_to_idx).sort((a, b) => a[1] - b[1]).map(([k]) => k.split('_').slice(1).join('_') || k); assert.deepEqual(derived, spec.classes);
+  assert.deepEqual(Object.keys(cm.class_to_idx), [...Object.keys(cm.class_to_idx)].sort(), 'ImageFolder 以資料夾名稱排序'); assert.match(cm.verifiedBy, /Windows 個人電腦/);
+  assert.deepEqual(spec.classes, ['Himmel', 'Mochi']);
   const f = path.join(__dirname, '../models', spec.onnx.file); const buf = fs.readFileSync(f);
   assert.equal(buf.length, spec.onnx.bytes); assert.equal(sha(buf), spec.onnx.sha256);
   assert.equal(spec.preprocess.resizeShortSide, 256); assert.equal(spec.preprocess.centerCrop, 224); assert.deepEqual(spec.preprocess.mean, [0.485, 0.456, 0.406]); assert.deepEqual(spec.preprocess.std, [0.229, 0.224, 0.225]);

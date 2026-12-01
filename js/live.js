@@ -4,7 +4,7 @@
  *   - 影像只在記憶體中解碼、前處理、推論；不會傳送到任何伺服器（沒有任何帶影像的網路請求）。
  *   - 不寫入 localStorage／sessionStorage／IndexedDB／Cache Storage；不保存 Base64、縮圖或任何可還原影像的資料。
  *   - 唯一被快取的是「公開的模型檔與 onnxruntime-web 檔」（由 Service Worker 快取，離線可用），與使用者影像無關。
- * 類別順序只來自 models/parrot_spec.json 的 classes（暫定 0=Himmel、1=Mochi，尚待原始訓練資料 class_to_idx 核實）。
+ * 類別順序只來自 models/parrot_spec.json 的 classes（0=Himmel、1=Mochi，已依原始訓練資料的 ImageFolder class_to_idx 核實：{'1a_Himmel': 0, '1b_Mochi': 1}）。
  */
 window.PG = window.PG || {};
 (function () {

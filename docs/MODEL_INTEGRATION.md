@@ -36,7 +36,7 @@ UI 只透過 `PG.Inference.predict(modelId, input)`（`js/inference.js`）取得
 ## V2.3 已實作：Himmel／Mochi ResNet18（瀏覽器端 ONNX）
 - 檔案：`models/parrot_resnet18.onnx`（44.7 MB）、`models/parrot_spec.json`（類別順序、前處理、SHA-256、限制）、`vendor/ort/`（onnxruntime-web 1.31.1 WASM）、`js/lib/preprocess.js`、`js/live.js`。
 - 介面：`PG.Inference.predict('binary', {type:'upload', file})` 自動走 Live；其他模型與預設影像走教學模擬。
-- 類別順序只讀 `parrot_spec.json` 的 `classes`；`classMapping.status` 為 `unverified` 時介面顯示「類別對應暫定」。
+- 類別順序只讀 `parrot_spec.json` 的 `classes`；`classMapping.status` 目前為 `verified`（已依研究者在個人 Windows 電腦上的 ImageFolder class_to_idx 核實）；若改為 `unverified`，介面會顯示「類別對應暫定」提示。
 - 前處理逐位元等價於訓練時的 PIL＋torchvision（原始碼規則、EXIF 還原、驗證方式見 TEST_REPORT）。
 - Service Worker：模型與 WASM 不預先快取，首次使用後以 `live-assets-v1` 快取（改版不清除）。
 - 隱私：影像不外傳、不儲存；由 `tests/live.cjs` 與 `tests/unit.v23.test.cjs` 自動檢查。

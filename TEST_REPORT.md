@@ -1,7 +1,7 @@
 # 測試報告（V2.3：真實模型整合）
 
-- 日期：2026-12-01T11:04:33.036Z
-- 建置版本（Service Worker 快取版本）：`68ec7373fe`
+- 日期：2026-12-01T12:57:14.771Z
+- 建置版本（Service Worker 快取版本）：`d3dad4e2a9`
 - 單元測試：**40/40 通過**（`tests/unit.test.cjs` 9 項＋`tests/unit.v2.test.cjs`）
 - 端對端測試（Playwright + Chromium，測試 `dist/` Production Build）：**68/68 通過**
 
@@ -33,7 +33,7 @@
 - **JPEG 解碼**：Chromium 解碼 4:2:0 與 4:4:4 JPEG 的像素與 PIL 逐像素相同（程序化合成 JPEG 實測）。
 - 所有測試影像皆為**程序化合成**（公式產生），不含任何真實照片或私人資料。
 ### 瀏覽器端真實推論（tests/live.cjs）
-- 結果：**15/15 通過**（Chromium、onnxruntime-web 1.31.1 WASM）。
+- 結果：**16/16 通過**（Chromium、onnxruntime-web 1.31.1 WASM）。
 - 與 PyTorch 參考機率一致（誤差 < 1e-4）：PNG、JPEG 4:2:0、4:4:4、EXIF 方向 1–8 共 14 張合成影像。
 - **隱私**：整個流程所有請求皆為同源 GET、無請求本文、網址不含影像資訊；推論後 localStorage／sessionStorage／IndexedDB／Cache Storage／DOM 都沒有影像資料（Cache Storage 只有公開的模型與網站檔案）。以「突變測試」驗證：暫時加入送出檔名的程式碼或關閉 EXIF 還原，測試都會失敗。
 - **類別對應集中管理**：只改 models/parrot_spec.json 的 classes 順序，介面標籤與機率對應同步交換。
@@ -48,7 +48,7 @@
 - 規劃：由研究者提供有明確標記、最好未參與訓練的 Himmel／Mochi 照片，並核實 ImageFolder 的 class_to_idx。照片只作暫時測試，**不得進入 Git、公開網站、測試報告截圖或離線 ZIP**；比對工具（validate_real_photos.py、compare_browser.cjs）放在 repository 之外，會拒絕位於 repository 內的資料夾，輸出只有彙總數字。
 - 即使完成，幾張照片的結果也**不是 Test Accuracy**，網站與報告不得如此稱呼。
 ### 限制（誠實揭露）
-- **沒有真實鸚鵡照片的測試，沒有 Test Accuracy 數據**；類別對應 Index 0＝Himmel、1＝Mochi 為暫定，**尚待原始訓練資料 class_to_idx 核實**（網站畫面已標示）。
+- **沒有真實鸚鵡照片的測試，沒有 Test Accuracy 數據**；類別對應 Index 0＝Himmel、1＝Mochi **已核實**（研究者在自己的 Windows 個人電腦執行 ImageFolder：{“1a_Himmel”: 0, “1b_Mochi”: 1}，248 張）；但仍**沒有用真實標記照片比對模型輸出**。
 - 手機實機效能（推論時間、記憶體）未量測；本 VM 桌面級 CPU 單張約 170 ms（WASM 單執行緒）。首次下載約 45 MB。
 - 色彩：已設定 colorSpaceConversion:"none"，但未以非 sRGB 的 ICC 描述檔（如 Display P3）實測；含 alpha 的 PNG 以捨棄 alpha 處理（與 PIL convert("RGB") 相同），半透明像素可能與 PIL 有差異。HEIC 僅在瀏覽器能解碼時可用。
 - file://（離線 ZIP 直接開啟 index.html）無法載入模型；請使用「啟動-本機伺服器」或公開網址。

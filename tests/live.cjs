@@ -75,7 +75,8 @@ const upload = (page, name) => page.locator('.upload-btn input').setInputFiles(p
     ok(!log.slice(n0).some((r) => /\.onnx$|\.wasm$/.test(r.path)), '同意之前不應下載模型或 WASM'); ok((await p.locator('#live-binary').innerText()).includes('不會上傳到任何伺服器'), '隱私說明');
     await p.screenshot({ path: path.join(SHOT, '26-live-consent.png'), fullPage: true });
     await p.click('#live-run'); await p.waitForSelector('#live-final', { timeout: 120000 });
-    const txt = await p.locator('#live-binary').innerText(); for (const k of ['Himmel', 'Mochi', '最終預測', '封閉集合二分類', '尚無準確率數據', '類別對應暫定', '真實推論', 'EXIF'.slice(0, 0)]) ok(txt.includes(k), '缺少 ' + k);
+    const txt = await p.locator('#live-binary').innerText(); for (const k of ['Himmel', 'Mochi', '最終預測', '封閉集合二分類', '尚無準確率數據', '真實推論', 'EXIF'.slice(0, 0)]) ok(txt.includes(k), '缺少 ' + k);
+    ok(!txt.includes('類別對應暫定') && await p.locator('#live-mapping').count() === 0, '類別對應已核實，不應再顯示「暫定」提示'); ok((await p.locator('#live-binary').innerText()).includes('已依原始訓練資料的 class_to_idx 核實'), '模型資訊應註明已核實');
     const pcts = (await p.locator('#live-binary .prog b').allInnerTexts()).map(parseFloat); ok(Math.abs(pcts[0] + pcts[1] - 100) < 0.11, '機率總和 ' + pcts);
     const e = ref.images['synth_landscape.png']; ok(Math.abs(pcts[0] - e.probabilities.Himmel * 100) < 0.06 && Math.abs(pcts[1] - e.probabilities.Mochi * 100) < 0.06, `畫面機率 ${pcts} vs PyTorch ${JSON.stringify(e.probabilities)}`);
     ok(!(await p.locator('.panel').innerText()).includes('教學模擬結果'), '真實推論不應標示為教學模擬結果'); await p.screenshot({ path: path.join(SHOT, '27-live-result.png'), fullPage: true });
@@ -111,6 +112,10 @@ const upload = (page, name) => page.locator('.upload-btn input').setInputFiles(p
     const a = await run(['Himmel', 'Mochi']), b = await run(['Mochi', 'Himmel']);
     const pct = (x) => x.split(' ').pop(); eq(a.rows[0].split(' ')[0], 'Himmel'); eq(b.rows[0].split(' ')[0], 'Mochi', '交換後第一列標籤'); eq(pct(a.rows[0]), pct(b.rows[0]), '索引 0 的機率不變，只有名稱改變'); eq(pct(a.rows[1]), pct(b.rows[1]));
     ok(a.final !== b.final || pct(a.rows[0]) === pct(a.rows[1]), '預測名稱隨對應交換');
+  });
+  await t('類別對應狀態：已核實時不顯示「暫定」；規格檔改為 unverified 時才顯示提示（保留機制）', async () => {
+    const { ctx, p } = await newPage(); await p.route('**/models/parrot_spec.json', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ...spec, classMapping: { ...spec.classMapping, status: 'unverified' } }) }));
+    await p.goto(base + '#/model/binary'); await upload(p, 'synth_square.png'); await p.click('#live-run'); await p.waitForSelector('#live-final', { timeout: 120000 }); ok(await p.locator('#live-mapping').count() === 1 && (await p.locator('#live-mapping').innerText()).includes('類別對應暫定'), 'unverified 時應顯示提示'); await ctx.close();
   });
   await t('模型完整性：模型檔被竄改（改 1 byte）時，SHA-256 檢查拒絕載入，不產生任何預測', async () => {
     const { ctx, p } = await newPage(); const bytes = Buffer.from(fs.readFileSync(path.join(ROOT, 'models/parrot_resnet18.onnx'))); bytes[123456] ^= 1;

@@ -40,7 +40,7 @@ const v23 = ['## V2.3 真實模型（Himmel／Mochi ResNet18，ONNX Runtime Web�
   '- 規劃：由研究者提供有明確標記、最好未參與訓練的 Himmel／Mochi 照片，並核實 ImageFolder 的 class_to_idx。照片只作暫時測試，**不得進入 Git、公開網站、測試報告截圖或離線 ZIP**；比對工具（validate_real_photos.py、compare_browser.cjs）放在 repository 之外，會拒絕位於 repository 內的資料夾，輸出只有彙總數字。',
   '- 即使完成，幾張照片的結果也**不是 Test Accuracy**，網站與報告不得如此稱呼。',
   '### 限制（誠實揭露）',
-  '- **沒有真實鸚鵡照片的測試，沒有 Test Accuracy 數據**；類別對應 Index 0＝Himmel、1＝Mochi 為暫定，**尚待原始訓練資料 class_to_idx 核實**（網站畫面已標示）。',
+  '- **沒有真實鸚鵡照片的測試，沒有 Test Accuracy 數據**；類別對應 Index 0＝Himmel、1＝Mochi **已核實**（研究者在自己的 Windows 個人電腦執行 ImageFolder：{“1a_Himmel”: 0, “1b_Mochi”: 1}，248 張）；但仍**沒有用真實標記照片比對模型輸出**。',
   '- 手機實機效能（推論時間、記憶體）未量測；本 VM 桌面級 CPU 單張約 170 ms（WASM 單執行緒）。首次下載約 45 MB。',
   '- 色彩：已設定 colorSpaceConversion:"none"，但未以非 sRGB 的 ICC 描述檔（如 Display P3）實測；含 alpha 的 PNG 以捨棄 alpha 處理（與 PIL convert("RGB") 相同），半透明像素可能與 PIL 有差異。HEIC 僅在瀏覽器能解碼時可用。',
   '- file://（離線 ZIP 直接開啟 index.html）無法載入模型；請使用「啟動-本機伺服器」或公開網址。'].filter(Boolean).join('\n');

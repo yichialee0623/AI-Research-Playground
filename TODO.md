@@ -17,7 +17,7 @@
 - [x] 單元測試 25 項、E2E 61 項、Service Worker 快取版本更新、離線 ZIP
 
 ## V2.3 待辦（真實模型）
-- [ ] **核實類別索引**：在 研究室伺服器 執行 `datasets.ImageFolder(DATA_DIR).class_to_idx`，或提供有明確標記的 Himmel／Mochi 照片；若順序相反，交換 `models/parrot_spec.json` 的 classes。核實後把 `classMapping.status` 改為 `verified`，網站的「類別對應暫定」提示會自動消失。
+- [x] **類別索引已核實**（研究者於自己的 Windows 個人電腦執行 ImageFolder：`{'1a_Himmel': 0, '1b_Mochi': 1}`，248 張）；`models/parrot_spec.json` 的 `classMapping.status` 已改為 `verified`。（注意：個人電腦、研究室伺服器、Cloud Linux VM 是三個不同的環境。）
 - [ ] 用有標記的真實照片驗證（照片不進 Git／網站／截圖／ZIP）：`/home/user/parrot_model_import/` 內的 `validate_real_photos.py` 與 `compare_browser.cjs`（只輸出彙總數字；幾張照片的結果不是 Test Accuracy）。取得原訓練程式印出的 Test accuracy 後，才可在網站上說明準確率。
 - [ ] 研究者確認類別索引、同意公開 ONNX 後，才正式推送 GitHub Pages（維持原網址與 QR Code）。
 - [ ] 實體手機（Samsung／Chrome）量測推論時間、記憶體、首次下載體驗。

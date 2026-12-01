@@ -29,7 +29,7 @@
 - Part 2「① 二元分類」：上傳自己的鸚鵡照片 → 在**您的瀏覽器內**以 ONNX Runtime Web 執行真實 ResNet18 推論 → 顯示 Himmel／Mochi 機率與預測。其他模型仍為教學模擬。
 - **隱私**：影像只在記憶體中處理，不上傳、不儲存（沒有 localStorage／IndexedDB／Cache 寫入，沒有 Base64 或縮圖）；repository、離線 ZIP、README、截圖與測試中**沒有任何私人照片**（測試影像皆由公式程序化合成）。建置腳本與單元測試會擋下任何照片或未授權的權重。
 - **公開的只有轉換後的 ONNX 模型**（`models/parrot_resnet18.onnx`，已獲研究者同意）；PyTorch 原始權重與訓練照片不在 repository。
-- **類別對應集中在 `models/parrot_spec.json` 的 `classes`**（暫定 Index 0＝Himmel、1＝Mochi，**尚待原始訓練資料的 class_to_idx 核實**）。若核實後相反，只需交換該檔案中的兩個名稱。
+- **類別對應集中在 `models/parrot_spec.json` 的 `classes`**（Index 0＝Himmel、1＝Mochi，**已核實**：研究者在自己的 Windows 個人電腦上、於原始訓練程式所在資料夾執行 torchvision `ImageFolder`，`class_to_idx = {'1a_Himmel': 0, '1b_Mochi': 1}`，共 248 張）。若未來模型重新訓練，只需更新該檔案。
 - 前處理與訓練時的 PIL＋torchvision `eval_tf` **逐位元一致**（`js/lib/preprocess.js`，依 Pillow 原始碼實作，含縮放順序規則與 EXIF 處理）；請勿改用 Canvas 縮放，否則預測可能翻轉。
 - 首次使用需下載約 45 MB 模型（使用者按下「執行真實推論」後才下載，之後由 Service Worker 快取，離線可用）。
 - 限制：封閉集合二分類（任何輸入都只會輸出 Himmel 或 Mochi）、**沒有獨立測試集準確率數據**、不是三分類。需透過網址（http／https）開啟，直接開啟 `index.html`（file://）無法載入模型。

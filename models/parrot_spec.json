@@ -16,17 +16,38 @@
     "sha256": "be170d23072fbbaab7081fd6ebe0a2237861eaf7f75fb321a4c14a24ecf8370f",
     "note": "PyTorch 原始權重不在本 repository；僅公開轉換後的 ONNX（已獲研究者同意）。"
   },
-  "classes": ["Himmel", "Mochi"],
+  "classes": [
+    "Himmel",
+    "Mochi"
+  ],
   "classMapping": {
-    "status": "unverified",
-    "note": "Index 0 = Himmel、Index 1 = Mochi 為暫定對應，依 ImageFolder 的資料夾名稱排序推得，尚待原始訓練資料的 class_to_idx 核實。若核實後順序相反，只需交換上方 classes 兩個名稱（不需重新訓練或修改權重）。"
+    "status": "verified",
+    "note": "Index 0 = Himmel、Index 1 = Mochi 已依原始訓練資料集的 torchvision ImageFolder class_to_idx 核實（資料夾 1a_Himmel → 0、1b_Mochi → 1；訓練程式以 split('_', 1)[-1] 去掉前綴）。",
+    "verifiedBy": "研究者本人在自己的 Windows 個人電腦上、於原始訓練程式所在資料夾執行 ImageFolder（不是 研究室伺服器，也不是本網站的 Cloud Linux VM）。",
+    "class_to_idx": {
+      "1a_Himmel": 0,
+      "1b_Mochi": 1
+    },
+    "folderClasses": [
+      "1a_Himmel",
+      "1b_Mochi"
+    ],
+    "totalImages": 248
   },
   "preprocess": {
     "color": "RGB",
     "resizeShortSide": 256,
     "centerCrop": 224,
-    "mean": [0.485, 0.456, 0.406],
-    "std": [0.229, 0.224, 0.225],
+    "mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "std": [
+      0.229,
+      0.224,
+      0.225
+    ],
     "interpolation": "bilinear（PIL，縮小時含抗鋸齒）",
     "exifOrientation": "ignore",
     "note": "與訓練程式的 eval_tf 相同：Resize(256) → CenterCrop(224) → ToTensor → Normalize。與訓練時的 PIL 讀取一致，不套用 EXIF 旋轉。"
