@@ -10,7 +10,7 @@ const server = http.createServer((q, r) => { const u = new URL(q.url, 'http://x'
 const results = []; async function t(name, fn) { const t0 = Date.now(); try { await fn(); results.push({ name, ok: true }); console.log('✔', name, `(${((Date.now() - t0) / 1000).toFixed(1)}s)`); } catch (e) { results.push({ name, ok: false, err: String(e.message).split('\n')[0] }); console.log('✖', name, '→', String(e.message).split('\n')[0]); } }
 const ok = (c, m) => { if (!c) throw new Error(m); }; const eq = (a, b, m) => { if (a !== b) throw new Error(`${m || ''} 期望 ${JSON.stringify(b)}，實際 ${JSON.stringify(a)}`); };
 const fx = (n) => fs.readFileSync(path.join(FX, n));
-const upload = (page, name) => page.locator('.upload-btn input').setInputFiles(path.join(FX, name));
+const upload = (page, name) => page.locator('.upload-btn input:visible').setInputFiles(path.join(FX, name));
 
 (async () => {
   await new Promise((r) => server.listen(0, r)); const base = `http://localhost:${server.address().port}/index.html`, origin = `http://localhost:${server.address().port}`;
@@ -70,9 +70,9 @@ const upload = (page, name) => page.locator('.upload-btn input').setInputFiles(p
   });
 
   await t('介面流程：上傳 → 顯示「執行真實推論」按鈕（未同意前不下載模型）→ 同意後顯示機率與最終預測、限制說明', async () => {
-    const { ctx, p } = await newPage(); await p.goto(base + '#/model/binary'); await p.waitForSelector('.upload-btn'); const n0 = log.length;
+    const { ctx, p } = await newPage(); await p.goto(base + '#/model/binary'); await p.waitForSelector('#live-file', { state: 'attached' }); const n0 = log.length;
     await upload(p, 'synth_landscape.png'); await p.waitForSelector('#live-binary'); await p.waitForSelector('#live-run');
-    ok(!log.slice(n0).some((r) => /\.onnx$|\.wasm$/.test(r.path)), '同意之前不應下載模型或 WASM'); ok((await p.locator('#live-binary').innerText()).includes('不會上傳到任何伺服器'), '隱私說明');
+    ok(!log.slice(n0).some((r) => /\.onnx$|\.wasm$/.test(r.path)), '同意之前不應下載模型或 WASM'); ok((await p.locator('.panel').innerText()).includes('不會上傳到任何伺服器'), '隱私說明');
     await p.screenshot({ path: path.join(SHOT, '26-live-consent.png'), fullPage: true });
     await p.click('#live-run'); await p.waitForSelector('#live-final', { timeout: 120000 });
     const txt = await p.locator('#live-binary').innerText(); for (const k of ['Himmel', 'Mochi', '最終預測', '封閉集合二分類', '尚無準確率數據', '真實推論', 'EXIF'.slice(0, 0)]) ok(txt.includes(k), '缺少 ' + k);
@@ -95,7 +95,7 @@ const upload = (page, name) => page.locator('.upload-btn input').setInputFiles(p
     await ctx.close();
   });
   await t('隱私：推論後沒有任何儲存——localStorage／sessionStorage／IndexedDB／Cache Storage／DOM 中都沒有影像資料', async () => {
-    const { ctx, p } = await newPage({ serviceWorkers: 'allow' }); await p.goto(base + '#/model/binary'); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await p.waitForSelector('.upload-btn');
+    const { ctx, p } = await newPage({ serviceWorkers: 'allow' }); await p.goto(base + '#/model/binary'); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await p.waitForSelector('#live-file', { state: 'attached' });
     await upload(p, 'synth_square.png'); await p.click('#live-run'); await p.waitForSelector('#live-final', { timeout: 120000 }); await upload(p, 'synth_exif6.jpg'); await p.waitForSelector('#live-final'); await p.waitForTimeout(500);
     const s = await p.evaluate(async () => { const out = { ls: Object.keys(localStorage), ss: Object.keys(sessionStorage), idb: indexedDB.databases ? (await indexedDB.databases()).map((d) => d.name) : [], caches: {}, dataImgs: document.querySelectorAll('img[src^="data:"]').length, canvases: document.querySelectorAll('canvas').length, bigStrings: 0 };
       for (const k of await caches.keys()) out.caches[k] = (await (await caches.open(k)).keys()).map((r) => new URL(r.url).pathname);
@@ -125,24 +125,35 @@ const upload = (page, name) => page.locator('.upload-btn input').setInputFiles(p
   });
   await t('錯誤處理：損毀／零位元組的圖片檔顯示清楚錯誤並可繼續使用（不當機）', async () => {
     const { ctx, p } = await newPage(); await p.goto(base + '#/model/binary'); await upload(p, 'synth_square.png'); await p.click('#live-run'); await p.waitForSelector('#live-final', { timeout: 120000 });
-    await p.locator('.upload-btn input').setInputFiles({ name: 'bad.png', mimeType: 'image/png', buffer: Buffer.from('this is not an image') }); await p.waitForSelector('.callout.bad[role=alert]'); ok((await p.locator('#live-binary').innerText()).includes('無法執行推論'), '錯誤訊息');
-    await p.locator('.upload-btn input').setInputFiles({ name: 'empty.jpg', mimeType: 'image/jpeg', buffer: Buffer.alloc(0) }); await p.waitForSelector('.callout.bad[role=alert]');
+    await p.locator('.upload-btn input:visible').setInputFiles({ name: 'bad.png', mimeType: 'image/png', buffer: Buffer.from('this is not an image') }); await p.waitForSelector('.callout.bad[role=alert]'); ok((await p.locator('#live-binary').innerText()).includes('無法執行推論'), '錯誤訊息');
+    await p.locator('.upload-btn input:visible').setInputFiles({ name: 'empty.jpg', mimeType: 'image/jpeg', buffer: Buffer.alloc(0) }); await p.waitForSelector('.callout.bad[role=alert]');
     await upload(p, 'synth_portrait.png'); await p.waitForSelector('#live-final', { timeout: 60000 }); ok(errors.length === 0, '頁面 JS 錯誤：' + errors.join('|')); await ctx.close();
   });
   await t('離線：模型與 WASM 首次使用後由 Service Worker 快取，斷網重新整理後仍可上傳並真實推論', async () => {
-    const { ctx, p } = await newPage({ serviceWorkers: 'allow' }); await p.goto(base + '#/model/binary'); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await p.waitForSelector('.upload-btn');
+    const { ctx, p } = await newPage({ serviceWorkers: 'allow' }); await p.goto(base + '#/model/binary'); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await p.waitForSelector('#live-file', { state: 'attached' });
     await upload(p, 'synth_landscape.png'); await p.click('#live-run'); await p.waitForSelector('#live-final', { timeout: 120000 });
-    await ctx.setOffline(true); await p.reload(); await p.waitForSelector('.upload-btn'); await upload(p, 'synth_portrait.png'); await p.click('#live-run'); await p.waitForSelector('#live-final', { timeout: 120000 });
+    await ctx.setOffline(true); await p.reload(); await p.waitForSelector('#live-file', { state: 'attached' }); await upload(p, 'synth_portrait.png'); await p.click('#live-run'); await p.waitForSelector('#live-final', { timeout: 120000 });
     const e = ref.images['synth_portrait.png']; const p1 = parseFloat((await p.locator('#live-binary .prog b').first().innerText())); ok(Math.abs(p1 - e.probabilities.Himmel * 100) < 0.06, '離線結果機率'); await ctx.close();
   });
   await t('手機尺寸（375px）：上傳、下載模型、推論可操作且版面無橫向溢出', async () => {
     const { ctx, p } = await newPage({ viewport: { width: 375, height: 780 }, isMobile: true, hasTouch: true }); await p.goto(base + '#/model/binary'); await upload(p, 'synth_portrait.png'); await p.locator('#live-run').tap(); await p.waitForSelector('#live-final', { timeout: 120000 });
     eq(await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth <= 1), true, '橫向溢出'); await p.screenshot({ path: path.join(SHOT, '28-live-phone.png'), fullPage: true }); await ctx.close();
   });
-  await t('其他模型（多類別、YOLO、階層式）上傳後仍不產生假機率；二元分類預設影像仍為教學模擬', async () => {
+  await t('其他模型（多類別、YOLO、階層式）上傳後仍不產生假機率；二元分類預設為真實推論，切換到教學模擬才使用示範影像', async () => {
     const { ctx, p } = await newPage(); await p.goto(base + '#/model/multi'); await upload(p, 'synth_square.png'); await p.waitForSelector('.callout.warn'); ok((await p.locator('.panel').innerText()).includes('無法執行真實辨識'), 'multi'); eq(await p.locator('.prog').count(), 0);
     await p.click('#t2-tab-yolo'); await p.waitForSelector('.callout.warn'); ok((await p.locator('.panel').innerText()).includes('無法執行真實辨識'), 'yolo');
-    await p.locator('.thumb', { hasText: 'Himmel' }).first().click(); await p.click('#t2-tab-binary'); await p.waitForSelector('.badge.sim'); eq(await p.locator('#live-binary').count(), 0, '預設影像不使用真實推論'); ok((await p.locator('.panel').innerText()).includes('教學模擬'), '預設影像為教學模擬'); await ctx.close();
+    await p.locator('.thumb', { hasText: 'Himmel' }).first().click(); await p.click('#t2-tab-binary'); await p.waitForSelector('#live-binary'); eq(await p.locator('.prog').count(), 0, '預設為真實推論，沒有預設機率'); eq(await p.locator('.badge.sim').count(), 0);
+    await p.click('#bin-mode-sim'); await p.waitForSelector('.badge.sim'); eq(await p.locator('#live-binary').count(), 0, '教學模擬不使用真實推論'); ok((await p.locator('.panel').innerText()).includes('教學模擬'), '示範影像為教學模擬'); await ctx.close();
+  });
+  await t('公開範例照片（以合成影像模擬已授權清單）：點選即直接推論，不需上傳；結果與 PyTorch 參考一致', async () => {
+    const { ctx, p } = await newPage(); const man = { version: 1, authorized: true, samples: [{ id: 's1', label: '合成範例', file: 'synth_landscape.png', truth: 'Himmel', authorization: '測試用合成影像' }] };
+    await p.route('**/assets/samples/manifest.json', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(man) }));
+    await p.route('**/assets/samples/synth_landscape.png', (r) => r.fulfill({ contentType: 'image/png', body: fs.readFileSync(path.join(FX, 'synth_landscape.png')) }));
+    await p.goto(base + '#/model/binary'); await p.waitForSelector('[data-sample="s1"]'); eq(await p.locator('#live-final').count(), 0, '點選前沒有結果'); const n0 = log.length;
+    await p.click('[data-sample="s1"]'); await p.waitForSelector('#live-final', { timeout: 120000 });
+    const e = ref.images['synth_landscape.png'], pc = (await p.locator('#live-binary .prog b').allInnerTexts()).map(parseFloat); ok(Math.abs(pc[0] - e.probabilities.Himmel * 100) < 0.06, `範例照片機率 ${pc}`);
+    ok((await p.locator('#live-truth').innerText()).includes('不代表模型準確率'), '標記說明'); ok((await p.locator('.imgbox').innerText()).includes('公開範例照片'), '標示為公開範例');
+    ok(log.slice(n0).every((r) => r.method === 'GET'), '只有 GET'); await p.screenshot({ path: path.join(SHOT, '29-live-sample.png'), fullPage: true }); await ctx.close();
   });
   await t('頁面無 JavaScript 錯誤', async () => eq(errors.length, 0, errors.join(' | ')));
 

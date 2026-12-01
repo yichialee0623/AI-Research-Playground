@@ -76,5 +76,17 @@ window.PG = window.PG || {};
   function pct(x, d) { return Metrics.fmtPct(x, d); }
   function simBadge() { return el('span', { class: 'badge sim', title: PG.TEXT.simNote }, '◇ ', PG.TEXT.simBadge); }
 
-  PG.ui = { compactIntros: compactIntros, details: details, el: el, esc: esc, tabs: tabs, toast: toast, pct: pct, simBadge: simBadge };
+  /** 標題列狀態標籤：依目前畫面的內容性質切換（真實模型推論／教學模擬／正式研究成果） */
+  var MODES = {
+    live: { en: 'Live Inference｜', zh: '真實模型推論', title: '真實模型推論：Himmel／Mochi ResNet18 模型在您的瀏覽器內執行，影像不會上傳或儲存' },
+    sim: { en: 'Simulation Mode｜', zh: '教學模擬', title: '互動教學模擬模式：本區的數值是預先設定的示範資料，不是模型推論結果' },
+    research: { en: 'Research Results｜', zh: '正式研究成果', title: '正式研究成果：本區的數據來自本研究的正式成果報告' }
+  };
+  function setMode(m) {
+    var p = document.getElementById('modePill'), d = MODES[m]; if (!p || !d) return;
+    p.setAttribute('data-mode', m); p.title = d.title;
+    document.getElementById('modeEn').textContent = d.en; document.getElementById('modeZh').textContent = d.zh;
+  }
+
+  PG.ui = { setMode: setMode, compactIntros: compactIntros, details: details, el: el, esc: esc, tabs: tabs, toast: toast, pct: pct, simBadge: simBadge };
 })();

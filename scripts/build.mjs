@@ -24,7 +24,7 @@ for (const f of files.sort()) hash.update(f).update(readFileSync(join(dist, f)))
 const build = hash.digest('hex').slice(0, 10);
 
 // 模型與推論引擎（vendor/ort）完全不預先快取：使用者按下「執行真實推論」才下載，由 Service Worker 於執行期快取
-const assets = ['./', ...files.filter((f) => !/\.(onnx|wasm)$/.test(f) && !/^vendor\//.test(f)).map((f) => './' + f)];
+const assets = ['./', ...files.filter((f) => !/\.(onnx|wasm)$/.test(f) && !/^vendor\//.test(f) && !/^assets\/samples\/(?!manifest\.json$)/.test(f)).map((f) => './' + f)];
 const sw = readFileSync(join(root, 'sw.js'), 'utf8').replaceAll('__BUILD__', build).replaceAll('__ASSETS__', JSON.stringify(assets, null, 2));
 writeFileSync(join(dist, 'sw.js'), sw);
 
@@ -35,7 +35,13 @@ const ALLOWED_MODEL = 'models/' + spec.onnx.file;
 const badModel = files.filter((f) => /\.(pt|pth|h5|keras|onnx|ckpt|safetensors|env|pem|key)$/i.test(f) && f !== ALLOWED_MODEL);
 const modelSha = _h('sha256').update(readFileSync(join(dist, ALLOWED_MODEL))).digest('hex');
 // 影像白名單：只允許網站圖示與 QR Code；任何照片（jpg/png/heic…）都會使建置失敗
-const badImg = files.filter((f) => /\.(jpe?g|png|gif|webp|heic|heif|bmp|tiff?)$/i.test(f) && !/^assets\/qr\//.test(f));
+// 例外：assets/samples/ 的公開範例照片——只有 manifest.authorized === true、且清單逐張註明授權時才允許（目前清單為空＝沒有任何照片）
+const sm = JSON.parse(readFileSync(join(dist, 'assets/samples/manifest.json'), 'utf8'));
+const sampleList = sm.samples || [];
+const sampleOK = new Set(sm.authorized === true ? sampleList.filter((x) => x.authorization && /^[\w.-]+$/.test(x.file || '')).map((x) => 'assets/samples/' + x.file) : []);
+if (sampleList.length && sm.authorized !== true) { console.error('✖ assets/samples/manifest.json 列出照片但 authorized 不是 true'); process.exit(1); }
+const badImg = files.filter((f) => /\.(jpe?g|png|gif|webp|heic|heif|bmp|tiff?)$/i.test(f) && !/^assets\/qr\//.test(f) && !sampleOK.has(f));
+for (const f of sampleOK) if (!files.includes(f)) { console.error('✖ 範例清單的檔案不存在：', f); process.exit(1); }
 if (badModel.length || badImg.length || modelSha !== spec.onnx.sha256) {
   if (badModel.length) console.error('✖ 發現不應公開的檔案：', badModel);
   if (badImg.length) console.error('✖ 發現不允許的影像檔（隱私保護：網站不得包含任何照片）：', badImg);

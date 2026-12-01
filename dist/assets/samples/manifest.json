@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "authorized": false,
+  "note": "公開範例照片清單（預留）。只有研究者明確指定並授權公開的 Himmel／Mochi 照片才可加入；目前沒有任何範例照片。加入時請把 authorized 設為 true，並為每張照片填寫 id、label、file、truth（人工標記）與 authorization（授權說明）。不得使用訓練資料或功能驗證用的私人照片。",
+  "samples": []
+}

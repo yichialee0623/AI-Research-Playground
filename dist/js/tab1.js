@@ -315,7 +315,7 @@
 
       function showSec(id) { cur.sec = id; panel.innerHTML = ''; panel.setAttribute('aria-labelledby', 't1-tab-' + id); panel.append(BUILDERS[id]()); PG.ui.compactIntros(panel); }
       function showRegion(r, secId) {
-        cur.region = r; regionTabs.select(r.id, false);
+        cur.region = r; regionTabs.select(r.id, false); PG.ui.setMode(r.id === 'research' ? 'research' : 'sim');
         secHost.innerHTML = '';
         if (r.secs.length > 1) {
           var t = PG.ui.tabs(r.secs, { prefix: 't1', panelId: 't1-panel', label: r.label + '的內容', onSelect: function (id) { showSec(id); onSub(id); } });

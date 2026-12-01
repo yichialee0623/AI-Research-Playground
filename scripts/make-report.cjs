@@ -7,6 +7,14 @@ const g = (k) => Number((out.match(new RegExp('# ' + k + ' (\\d+)')) || [0, 0])[
 const vis = fs.existsSync(path.join(ROOT, 'visual-results.json')) ? JSON.parse(fs.readFileSync(path.join(ROOT, 'visual-results.json'), 'utf8')) : null;
 const live = fs.existsSync(path.join(ROOT, 'live-results.json')) ? JSON.parse(fs.readFileSync(path.join(ROOT, 'live-results.json'), 'utf8')) : null;
 const build = fs.readFileSync(path.join(ROOT, 'dist', 'sw.js'), 'utf8').match(/const BUILD = '(\w+)'/)[1];
+const v301 = ['## V3.0.1 二元分類預設為真實模型推論（小幅 UI 修正）',
+  '- 修正：V3.0 公開版的二元分類一進入仍預設顯示教學模擬。V3.0.1 預設為「真實模型推論 Live Inference」，並可切換「教學模擬 Simulation」（兩者都保留）。',
+  '- 驗證（E2E，Chromium）：預設進入即為真實推論；未選影像時顯示 ResNet18／Himmel／Mochi 模型資訊、上傳說明、20/20 額外照片功能驗證與限制、載入／執行按鈕，且**沒有任何預測機率**；進入頁面**不請求** .onnx／.wasm／vendor/ort（延遲載入不變）；教學模擬明確標示預設機率不是推論結果；教學模擬模式下上傳的影像不會產生假機率。',
+  '- 標題列標籤動態切換（Live Inference｜真實模型推論 ／ Simulation Mode｜教學模擬 ／ Research Results｜正式研究成果）依 Part 1 區域、Part 2 子分頁與模式即時更新；手機版只顯示中文。',
+  '- 公開範例照片（預留）：`assets/samples/manifest.json` 目前為空（`authorized: false`）。單元測試強制清單為空且資料夾只有清單；建置腳本只在清單 `authorized: true` 且逐張註明授權時才允許範例影像進入 dist，並排除於 Service Worker 預先快取。E2E 驗證未授權／缺授權說明／路徑穿越的清單一律不顯示；Live 測試以**合成影像**模擬已授權清單，驗證點選即推論、不需上傳、機率與 PyTorch 參考一致。**未使用任何私人照片。**',
+  '- 版面：新增 model/binary（真實推論與教學模擬兩種狀態）至視覺檢查；修正兩個大字體溢出問題（模式切換按鈕、機率長條標籤欄寬）。',
+  '- 前後比較截圖：docs/screenshots/v301/（before-* 為 V3.0，after-* 為 V3.0.1；只含介面，不含任何真實照片）。',
+  ''].join('\n');
 const published = ['## V3.0 發布後驗證（公開網址，實際連線）',
   '- GitHub Actions（commit 9e06be6）：雲端單元測試 40 項、建置（含 ONNX 與規格檔 SHA-256 比對）、部署全部成功。',
   '- 公開網站所有資源 HTTP 200：首頁、models/parrot_spec.json、vendor/ort/ort.wasm.min.mjs（text/javascript）、ort-wasm-simd-threaded.wasm（**application/wasm**，14,848,852 bytes）、models/parrot_resnet18.onnx（44,700,658 bytes）；**下載的 ONNX SHA-256 與規格檔一致**；公開 sw.js 快取版本與本機建置相同；預先快取清單 25 個檔案，不含模型與引擎。',
@@ -58,7 +66,9 @@ const v23 = ['## V2.3 真實模型（Himmel／Mochi ResNet18，ONNX Runtime Web�
   '- 手機實機效能（推論時間、記憶體）未量測（本 VM 上 20 張的瀏覽器合計耗時中位 228 ms，不代表手機）；本 VM 桌面級 CPU 單張約 170 ms（WASM 單執行緒）。首次下載約 45 MB。',
   '- 色彩：已設定 colorSpaceConversion:"none"，但未以非 sRGB 的 ICC 描述檔（如 Display P3）實測；含 alpha 的 PNG 以捨棄 alpha 處理（與 PIL convert("RGB") 相同），半透明像素可能與 PIL 有差異。HEIC 僅在瀏覽器能解碼時可用。',
   '- file://（離線 ZIP 直接開啟 index.html）無法載入模型；請使用「啟動-本機伺服器」或公開網址。'].filter(Boolean).join('\n');
-let md = `# 測試報告（V3.0 — Live AI Inference）\n\n- 日期：${r.date}\n- 建置版本（Service Worker 快取版本）：\`${build}\`\n- 單元測試：**${g('pass')}/${g('tests')} 通過**（\`tests/unit.test.cjs\` 9 項＋\`tests/unit.v2.test.cjs\`）\n- 端對端測試（Playwright + Chromium，測試 \`dist/\` Production Build）：**${r.pass}/${r.total} 通過**\n\n## 單元測試涵蓋\n- 二元：七個指標（手算對照）、經典模型 A／B、分母為 0 → N/A、非法輸入驗證、人群方格比例化、階層式路徑機率（9,261 組組合總和恆為 1）。\n- **多類別**：3×3 手算對照（One-vs-Rest 的 TP／FN／FP／TN、Precision／Recall／Specificity／F1）、Macro／Micro／Weighted 與獨立公式對照（2–5 類 × 150 組隨機矩陣）、Micro＝Accuracy、Weighted Recall＝Accuracy、**Macro F1 ≠ Macro P 與 Macro R 的調和平均**、缺少類別／分母為 0 的排除規則。\n- **高風險合併**：四類口腔情境手算（TP 93／FN 7／FP 9／TN 91；四類錯 36 人其中 20 人不影響篩檢）、任意矩陣與任意分組的守恆性質（200 組）。\n- **ROC／AUROC／Threshold**：相同分數（ties）手算 0.875（梯形法＝配對法）、完美／反向／隨機端點、單一類別 → null、5 組固定種子資料（可重現、AUROC 隨能力遞增、兩種算法一致）、只改 Threshold 不改曲線與 AUROC、操作點必在曲線上。\n- **測驗題庫**：每區 ≥15 題（各 20 題，初階／進階各 10 題）；**每題 × 300 組種子**（共 12,000 個題目實例）驗證結構正確，並以**獨立公式**重新計算答案與程式答案比對；批改容許誤差、百分比／小數提示、非法輸入。\n\n- **V2.1 正式研究內容**：研究成果已確認與來源說明；正式架構三個 Head 的任務／輸出／訓練資料、四類風險層級與公式；設定檔不得含「待確認／暫定／尚未訓練」；正式模型比較表與成果報告逐格一致，並驗證衍生結論（Accuracy 最高者為本研究模型、AUROC 最高者為 DenseNet161、只有 ResNet18 顯著、不含 YOLO 數據）。
+let md = `# 測試報告（V3.0.1 — Live AI Inference）\n\n- 日期：${r.date}\n- 建置版本（Service Worker 快取版本）：\`${build}\`\n- 單元測試：**${g('pass')}/${g('tests')} 通過**（\`tests/unit.test.cjs\` 9 項＋\`tests/unit.v2.test.cjs\`）\n- 端對端測試（Playwright + Chromium，測試 \`dist/\` Production Build）：**${r.pass}/${r.total} 通過**\n\n## 單元測試涵蓋\n- 二元：七個指標（手算對照）、經典模型 A／B、分母為 0 → N/A、非法輸入驗證、人群方格比例化、階層式路徑機率（9,261 組組合總和恆為 1）。\n- **多類別**：3×3 手算對照（One-vs-Rest 的 TP／FN／FP／TN、Precision／Recall／Specificity／F1）、Macro／Micro／Weighted 與獨立公式對照（2–5 類 × 150 組隨機矩陣）、Micro＝Accuracy、Weighted Recall＝Accuracy、**Macro F1 ≠ Macro P 與 Macro R 的調和平均**、缺少類別／分母為 0 的排除規則。\n- **高風險合併**：四類口腔情境手算（TP 93／FN 7／FP 9／TN 91；四類錯 36 人其中 20 人不影響篩檢）、任意矩陣與任意分組的守恆性質（200 組）。\n- **ROC／AUROC／Threshold**：相同分數（ties）手算 0.875（梯形法＝配對法）、完美／反向／隨機端點、單一類別 → null、5 組固定種子資料（可重現、AUROC 隨能力遞增、兩種算法一致）、只改 Threshold 不改曲線與 AUROC、操作點必在曲線上。\n- **測驗題庫**：每區 ≥15 題（各 20 題，初階／進階各 10 題）；**每題 × 300 組種子**（共 12,000 個題目實例）驗證結構正確，並以**獨立公式**重新計算答案與程式答案比對；批改容許誤差、百分比／小數提示、非法輸入。\n\n- **V2.1 正式研究內容**：研究成果已確認與來源說明；正式架構三個 Head 的任務／輸出／訓練資料、四類風險層級與公式；設定檔不得含「待確認／暫定／尚未訓練」；正式模型比較表與成果報告逐格一致，並驗證衍生結論（Accuracy 最高者為本研究模型、AUROC 最高者為 DenseNet161、只有 ResNet18 顯著、不含 YOLO 數據）。
+
+${v301}
 
 ${audit}
 
@@ -71,5 +81,5 @@ ${v23}
 ## 端對端測試結果\n| 狀態 | 項目 |\n|---|---|\n`;
 for (const x of r.results) md += `| ${x.ok ? '✔ 通過' : '✖ 失敗'} | ${x.name}${x.err ? '（' + x.err + '）' : ''} |\n`;
 md += `\n## 尚未測試／限制（誠實揭露）\n- **GitHub Pages 的線上版本**：以部署流程（Actions）成功與 GitHub 部署狀態為準；我的環境無法連到 github.io，**尚未實際開啟公開網址**，也**尚未用實體手機掃描 QR Code**（網址：${URL}）。\n- **真實裝置**：使用者已在實體 Samsung Android／Chrome 發現並回報問題（V2.2 已修正）；修正後的版本**尚未在實體手機驗證**。其餘裝置（iPhone Safari 等）僅以 Chromium 模擬；iOS 不支援網頁全螢幕 API。\n- **螢幕閱讀器**：僅做基本 ARIA／鍵盤測試，未以 NVDA／VoiceOver 實測，也未做完整 WCAG 稽核。\n- **正式研究數據**：本網站的研究數據僅依研究團隊提供的成果報告內容輸入，未自行補充。
-- **測驗題目的教學內容**（解析文字的醫療說法、題目難度分級）由程式驗算「數字正確」，但文字內容尚待研究者審閱。\n- **真實模型推論**：尚無模型，Live Inference Mode 僅預留介面。\n\n## 截圖\n見 \`docs/screenshots/\`（01–11 為 V1；12–17 為 V2：ROC、多類別、合併、測驗、簡潔模式；v22/ 為 V2.2 手機版修正前後；18–22 為 V2.1 手機版：階層式架構圖、Head 任務表、互動滑桿、正式模型比較、研究成果；23–25 為最終校正後的 YOLO 示範、正式比較表與研究成果桌面版）。\n`;
+- **測驗題目的教學內容**（解析文字的醫療說法、題目難度分級）由程式驗算「數字正確」，但文字內容尚待研究者審閱。\n- **真實模型推論**：已於 V3.0 實作（見上）；實體手機上的效能、非 sRGB 照片與 EXIF 還原的真實照片驗證仍未做。\n\n## 截圖\n見 \`docs/screenshots/\`（01–11 為 V1；12–17 為 V2：ROC、多類別、合併、測驗、簡潔模式；v22/ 為 V2.2 手機版修正前後；18–22 為 V2.1 手機版：階層式架構圖、Head 任務表、互動滑桿、正式模型比較、研究成果；23–25 為最終校正後的 YOLO 示範、正式比較表與研究成果桌面版）。\n`;
 fs.writeFileSync(path.join(ROOT, 'TEST_REPORT.md'), md); console.log('TEST_REPORT.md 已更新：單元', g('pass') + '/' + g('tests'), 'E2E', r.pass + '/' + r.total);
