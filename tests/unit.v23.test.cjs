@@ -107,7 +107,7 @@ test('隱私：repository 與建置輸出只含允許的影像（QR、程序化�
   try { files = execSync('git ls-files', { cwd: path.join(__dirname, '..'), stdio: ['ignore', 'pipe', 'ignore'] }).toString().split('\n').filter(Boolean); } catch (e) { return; } // 無 git 時略過
   const img = /\.(jpe?g|png|gif|webp|heic|heif|bmp|tiff?)$/i, allowed = [/^assets\/qr\//, /^dist\/assets\/qr\//, /^tests\/fixtures\/(synth_[a-z0-9_]+|exif_o[1-8])\.(png|jpg)$/, /^docs\/screenshots\//];
   const sm = JSON.parse(fs.readFileSync(path.join(__dirname, '../assets/samples/manifest.json'), 'utf8'));
-  const authorized = new Set(sm.authorized === true ? sm.samples.filter((x) => x.authorization).flatMap((x) => ['assets/samples/' + x.file, 'assets/samples/' + (x.thumb || x.file)]) : []); // 只有逐張註明授權的公開範例照片可例外
+  const authorized = new Set(sm.authorized === true ? sm.samples.filter((x) => x.authorization).flatMap((x) => ['assets/samples/' + x.file, 'assets/samples/' + (x.thumb || x.file)].flatMap((f) => [f, 'dist/' + f])) : []); // 含建置輸出 dist/ 的對應檔案 // 只有逐張註明授權的公開範例照片可例外
   const bad = files.filter((f) => img.test(f) && !allowed.some((re) => re.test(f)) && !authorized.has(f)); assert.deepEqual(bad, [], '不允許的影像檔');
   assert.ok(!files.some((f) => /\.(pt|pth|h5|keras|ckpt|safetensors)$/i.test(f) || /parrot_resnet18_best/.test(f)), '不得提交 PyTorch 原始權重');
   assert.deepEqual(files.filter((f) => /\.onnx$/i.test(f)), ['models/parrot_resnet18.onnx'], '只允許公開經授權的 ONNX'); assert.deepEqual(files.filter((f) => /\.zip$/i.test(f)), [], '離線 ZIP 是本機產物，不納入 Git');
