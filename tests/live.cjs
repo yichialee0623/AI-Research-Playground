@@ -17,6 +17,37 @@ const upload = (page, name) => page.locator('.upload-btn input').setInputFiles(p
   const browser = await chromium.launch(); const errors = [];
   const newPage = async (opts = {}) => { const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block', ...opts }); const p = await ctx.newPage(); p.on('pageerror', (e) => errors.push(e.message)); return { ctx, p }; };
 
+
+  await t('首次載入：完全不下載模型與推論引擎（約 60 MB）；瀏覽 Part 1、Part 2 所有分頁與教學功能時也不會下載', async () => {
+    const { ctx, p } = await newPage({ serviceWorkers: 'allow' }); const n0 = log.length; let bytes = 0; p.on('response', (r) => { bytes += Number(r.headers()['content-length'] || 0); });
+    await p.goto(base); await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForTimeout(800);
+    await p.click('#main-tab-model'); for (const id of ['binary', 'multi', 'yolo', 'hier', 'compare']) { await p.click('#t2-tab-' + id); await p.waitForTimeout(80); } await p.locator('.thumb', { hasText: '貓咪' }).click(); await p.click('#t2-tab-binary');
+    await p.click('#main-tab-metrics'); await p.locator('.cell.tp input.num').fill('20'); await p.click('#t1r-tab-multi'); await p.click('#t1r-tab-research'); await p.waitForTimeout(500);
+    const seen = log.slice(n0).map((r) => r.path); ok(!seen.some((x) => /\.onnx$|\.wasm$|ort\.wasm\.min\.mjs|ort-wasm/.test(x)), '不應請求模型或推論引擎：' + seen.filter((x) => /onnx|wasm|ort/.test(x)));
+    const cs = await p.evaluate(async () => { const o = {}; for (const k of await caches.keys()) o[k] = (await (await caches.open(k)).keys()).map((r) => new URL(r.url).pathname); return o; });
+    ok(!Object.values(cs).flat().some((u) => /\.onnx$|\.wasm$|ort-wasm|ort\.wasm/.test(u)), 'Service Worker 預先快取不得包含模型或 WASM：' + JSON.stringify(Object.values(cs).flat().filter((u) => /onnx|wasm|ort/.test(u))));
+    ok(bytes < 3 * 1024 * 1024, '首次載入與瀏覽傳輸量應小於 3 MB，實際 ' + (bytes / 1024).toFixed(0) + ' KB'); console.log('   首次載入並瀏覽所有分頁的傳輸量 ≈ ' + (bytes / 1024).toFixed(0) + ' KB（模型 44.7 MB 與推論引擎 14.8 MB 均未下載）');
+    await ctx.close();
+  });
+  await t('載入體驗：按下按鈕後顯示進度條、百分比與 MB、分階段提示（下載 → 驗證 → 初始化）；進度單調遞增', async () => {
+    const { ctx, p } = await newPage(); const cdp = await ctx.newCDPSession(p); await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 30, downloadThroughput: 6 * 1024 * 1024, uploadThroughput: 1024 * 1024 });
+    await p.goto(base + '#/model/binary'); await upload(p, 'synth_landscape.png'); await p.click('#live-run'); const vals = [], stages = new Set(), pcts = [];
+    for (let i = 0; i < 120; i++) { const v = await p.evaluate(() => ({ n: document.querySelector('[role=progressbar]')?.getAttribute('aria-valuenow'), s: document.querySelector('#live-stage')?.textContent, p: document.querySelector('#live-pct')?.textContent, done: !!document.querySelector('#live-final') }));
+      if (v.n != null) vals.push(Number(v.n)); if (v.s) stages.add(v.s); if (v.p) pcts.push(v.p); if (v.done) break; await p.waitForTimeout(150); }
+    await p.waitForSelector('#live-final', { timeout: 60000 }); const mid = [...new Set(vals)].filter((x) => x > 0 && x < 100);
+    ok(mid.length >= 4, '應看到多個中間進度值：' + [...new Set(vals)].join(',')); for (let i = 1; i < vals.length; i++) ok(vals[i] >= vals[i - 1], '進度不得倒退'); ok([...stages].some((x) => x.includes('下載模型中')), '下載提示：' + [...stages]);
+    ok(pcts.some((x) => /\d+%（\d+\.\d \/ 44\.\d MB）/.test(x)), '百分比與 MB 顯示：' + pcts.slice(-3)); await p.screenshot({ path: path.join(SHOT, '29-live-progress.png') }).catch(() => {}); await ctx.close();
+  });
+  await t('錯誤處理與重試：HTTP 500、下載中斷、斷網都顯示清楚訊息，按「重試」即可恢復（不需重新整理）', async () => {
+    const { ctx, p } = await newPage(); let mode = 'http500';
+    await p.route('**/models/parrot_resnet18.onnx', (r) => mode === 'http500' ? r.fulfill({ status: 500, body: 'x' }) : mode === 'abort' ? r.abort('failed') : r.continue());
+    await p.goto(base + '#/model/binary'); await upload(p, 'synth_square.png'); await p.click('#live-run'); await p.waitForSelector('.callout.bad[role=alert]'); let tx = await p.locator('#live-binary').innerText(); ok(tx.includes('HTTP 500') && tx.includes('重試'), 'HTTP 500 訊息：' + tx.slice(0, 120)); eq(await p.locator('#live-final').count(), 0);
+    mode = 'abort'; await p.click('#live-retry'); await p.waitForSelector('.callout.bad[role=alert]'); tx = await p.locator('#live-binary').innerText(); ok(tx.includes('網路連線失敗') && !/Failed to fetch/.test(tx), '中斷訊息應友善：' + tx.slice(0, 120));
+    mode = 'ok'; await p.click('#live-retry'); await p.waitForSelector('#live-final', { timeout: 120000 }); await p.click('#main-tab-metrics'); await p.locator('.cell.tp input.num').fill('9'); await ctx.close();
+    const c2 = await newPage(); await c2.p.goto(base + '#/model/binary'); await upload(c2.p, 'synth_portrait.png'); await c2.ctx.setOffline(true); await c2.p.click('#live-run'); await c2.p.waitForSelector('.callout.bad[role=alert]'); ok((await c2.p.locator('#live-binary').innerText()).includes('網路連線失敗'), '斷網訊息');
+    await c2.ctx.setOffline(false); await c2.p.click('#live-retry'); await c2.p.waitForSelector('#live-final', { timeout: 120000 }); await c2.ctx.close();
+  });
+
   await t('API：6 張合成影像（PNG／JPEG 4:2:0／4:4:4／EXIF 6）的瀏覽器推論與 PyTorch 參考機率一致（誤差 < 1e-4）', async () => {
     const { ctx, p } = await newPage(); await p.goto(base); await p.evaluate(() => PG.Live.load());
     for (const name of ['synth_landscape.png', 'synth_portrait.png', 'synth_square.png', 'synth_noexif_420.jpg', 'synth_444.jpg', 'synth_exif6.jpg']) {

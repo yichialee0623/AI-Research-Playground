@@ -18,7 +18,8 @@
 
 ## V2.3 待辦（真實模型）
 - [ ] **核實類別索引**：在 研究室伺服器 執行 `datasets.ImageFolder(DATA_DIR).class_to_idx`，或提供有明確標記的 Himmel／Mochi 照片；若順序相反，交換 `models/parrot_spec.json` 的 classes。核實後把 `classMapping.status` 改為 `verified`，網站的「類別對應暫定」提示會自動消失。
-- [ ] 用有標記的真實照片驗證（不要放進 repository）；取得原訓練程式印出的 Test accuracy 後，才可在網站上說明準確率。
+- [ ] 用有標記的真實照片驗證（照片不進 Git／網站／截圖／ZIP）：`/home/user/parrot_model_import/` 內的 `validate_real_photos.py` 與 `compare_browser.cjs`（只輸出彙總數字；幾張照片的結果不是 Test Accuracy）。取得原訓練程式印出的 Test accuracy 後，才可在網站上說明準確率。
+- [ ] 研究者確認類別索引、同意公開 ONNX 後，才正式推送 GitHub Pages（維持原網址與 QR Code）。
 - [ ] 實體手機（Samsung／Chrome）量測推論時間、記憶體、首次下載體驗。
 - [ ] 以非 sRGB ICC（如 Display P3）的真實手機照片驗證色彩處理；HEIC 照片的處理。
 - [ ] 評估 INT8 量化（11 MB）：需要真實照片驗證預測一致率。

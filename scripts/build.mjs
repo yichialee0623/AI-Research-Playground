@@ -23,8 +23,8 @@ const hash = createHash('sha256');
 for (const f of files.sort()) hash.update(f).update(readFileSync(join(dist, f)));
 const build = hash.digest('hex').slice(0, 10);
 
-// 大型模型與 WASM 不預先快取（首次使用才下載；由 Service Worker 於執行期快取）
-const assets = ['./', ...files.filter((f) => !/\.(onnx|wasm)$/.test(f)).map((f) => './' + f)];
+// 模型與推論引擎（vendor/ort）完全不預先快取：使用者按下「執行真實推論」才下載，由 Service Worker 於執行期快取
+const assets = ['./', ...files.filter((f) => !/\.(onnx|wasm)$/.test(f) && !/^vendor\//.test(f)).map((f) => './' + f)];
 const sw = readFileSync(join(root, 'sw.js'), 'utf8').replaceAll('__BUILD__', build).replaceAll('__ASSETS__', JSON.stringify(assets, null, 2));
 writeFileSync(join(dist, 'sw.js'), sw);
 

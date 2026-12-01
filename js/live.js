@@ -43,23 +43,31 @@ window.PG = window.PG || {};
   }
 
   /** 載入規格、onnxruntime-web 與模型（只執行一次；之後直接回傳同一個 Promise） */
-  function load(onProgress) {
+  function load(onProgress, onStage) {
+    var stage = function (n) { if (onStage) try { onStage(n); } catch (e) { /* UI 提示失敗不影響載入 */ } };
     if (S.promise) return S.promise;
     var sp = support(); if (!sp.ok) return Promise.reject(new Error(sp.reason));
     S.status = 'loading';
     S.promise = fetch(url('models/parrot_spec.json')).then(function (r) { if (!r.ok) throw new Error('找不到模型規格檔'); return r.json(); }).then(function (spec) {
       S.spec = spec;
       return import(url('vendor/ort/ort.wasm.min.mjs')).then(function (ort) {
-        ort.env.wasm.wasmPaths = url('vendor/ort/'); ort.env.wasm.numThreads = 1; S.ort = ort;
+        ort.env.wasm.wasmPaths = url('vendor/ort/'); ort.env.wasm.numThreads = 1; S.ort = ort; stage('download');
         return download(url('models/' + spec.onnx.file), spec.onnx.bytes, onProgress);
       }).then(function (bytes) {
         if (bytes.length !== spec.onnx.bytes) throw new Error('模型檔案大小不符，已拒絕載入。');
+        stage('verify');
         return sha256Hex(bytes).then(function (h) {
           if (h !== spec.onnx.sha256) throw new Error('模型完整性檢查（SHA-256）失敗，已拒絕載入。');
+          stage('init');
           return S.ort.InferenceSession.create(bytes, { executionProviders: ['wasm'] });
         });
       });
-    }).then(function (sess) { S.session = sess; S.status = 'ready'; return S; }, function (e) { S.status = 'error'; S.error = e; S.promise = null; throw e; });
+    }).then(function (sess) { S.session = sess; S.status = 'ready'; return S; }, function (e) {
+      // 網路類錯誤改成使用者看得懂的訊息；本程式自己丟出的錯誤（HTTP 狀態、大小、SHA-256）原樣保留
+      var net = e && (e.name === 'TypeError' || /Failed to fetch|NetworkError|Load failed|dynamically imported|network/i.test(String(e.message)));
+      var err = net ? new Error('網路連線失敗，無法下載推論引擎或模型。請確認網路連線後按「重試」。') : e;
+      S.status = 'error'; S.error = err; S.promise = null; throw err;
+    });
     return S.promise;
   }
 

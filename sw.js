@@ -5,7 +5,7 @@ const ASSETS = __ASSETS__;
 const CACHE = 'pg-' + BUILD;
 // 公開的模型檔與 onnxruntime-web 檔：首次使用才下載，之後快取（離線可用）。與使用者影像完全無關；改版時不會被清除。
 const LIVE_CACHE = 'live-assets-v1';
-const isLiveAsset = (u) => /\/models\/[^/]+\.onnx$/.test(u.pathname) || /\/vendor\/ort\/[^/]+\.wasm$/.test(u.pathname);
+const isLiveAsset = (u) => /\/models\/[^/]+\.onnx$/.test(u.pathname) || /\/vendor\/ort\//.test(u.pathname);
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));

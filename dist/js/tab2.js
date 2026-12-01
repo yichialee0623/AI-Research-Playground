@@ -97,7 +97,7 @@
           el('h4', { style: 'margin-top:12px' }, '預測結果'), out)),
       specBox);
     function stale() { return mine !== tok; }
-    function fail(e) { if (stale()) return; out.innerHTML = ''; out.append(el('div', { class: 'callout bad', role: 'alert' }, el('b', {}, '無法執行推論：'), e.message || String(e), ' ', el('button', { type: 'button', class: 'btn sm', onclick: idle }, '重試'))); }
+    function fail(e) { if (stale()) return; out.innerHTML = ''; out.append(el('div', { class: 'callout bad', role: 'alert' }, el('b', {}, '無法執行推論：'), e.message || String(e), ' ', el('button', { type: 'button', class: 'btn sm', id: 'live-retry', onclick: retry }, '重試'))); }
     function render(r) {
       if (stale()) return; var d = r.data; out.innerHTML = '';
       out.append(bars(d.labels, d.probs, d.labels.map(function (l) { return LIVE_COLORS[l] || '#64748b'; })),
@@ -107,6 +107,7 @@
         el('div', { class: 'callout warn' }, el('b', {}, '尚無準確率數據：'), '目前沒有此模型在獨立測試集上的準確率，這個結果不代表模型的辨識準確度。'),
         d.classMappingStatus !== 'verified' ? el('div', { class: 'callout warn', id: 'live-mapping' }, el('b', {}, '類別對應暫定：'), 'Himmel／Mochi 與模型輸出索引的對應（Index 0＝Himmel、1＝Mochi）尚待原始訓練資料核實。') : null);
     }
+    function retry() { if (PG.Live.isReady()) { out.innerHTML = ''; out.append(el('p', { class: 'muted' }, '推論中…')); infer(); } else run(); }
     function infer() { return PG.Inference.predict('binary', curInput()).then(render, fail); }
     function idle() {
       out.innerHTML = '';
@@ -116,9 +117,13 @@
       out.append(el('button', { type: 'button', class: 'btn primary', id: 'live-run', onclick: run }, '▶ 執行真實推論'), el('p', { class: 'muted', style: 'margin-top:8px' }, '首次使用需下載約 45 MB 的模型檔（之後會快取，離線也能使用）。使用行動網路請留意流量。'));
     }
     function run() {
-      var bar = el('div', { class: 'track', role: 'progressbar', 'aria-label': '模型下載進度', 'aria-valuemin': 0, 'aria-valuemax': 100 }, el('div', { class: 'fill', id: 'live-bar', style: 'width:0%' }));
-      out.innerHTML = ''; out.append(el('p', {}, '正在下載並驗證模型（SHA-256）…'), bar);
-      PG.Live.load(function (f) { var b = out.querySelector('#live-bar'); if (b) { b.style.width = Math.round(f * 100) + '%'; bar.setAttribute('aria-valuenow', Math.round(f * 100)); } }).then(function () { if (stale()) return; out.innerHTML = ''; out.append(el('p', { class: 'muted' }, '推論中…')); return infer(); }, fail);
+      var MB = (PG.Live.spec ? PG.Live.spec.onnx.bytes : 44700658) / 1e6;
+      var bar = el('div', { class: 'track', role: 'progressbar', 'aria-label': '模型下載進度', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': 0 }, el('div', { class: 'fill', id: 'live-bar', style: 'width:0%' }));
+      var msg = el('p', { id: 'live-stage', role: 'status' }, '正在準備推論引擎…'), pct = el('p', { class: 'muted', id: 'live-pct' }, '0%（0.0 / ' + MB.toFixed(1) + ' MB）');
+      out.innerHTML = ''; out.append(msg, bar, pct);
+      var names = { download: '下載模型中…（首次需要，之後會快取）', verify: '驗證模型完整性（SHA-256）…', init: '初始化推論引擎…' };
+      PG.Live.load(function (f) { var b = out.querySelector('#live-bar'); if (b) { b.style.width = Math.round(f * 100) + '%'; bar.setAttribute('aria-valuenow', Math.round(f * 100)); pct.textContent = Math.round(f * 100) + '%（' + (f * MB).toFixed(1) + ' / ' + MB.toFixed(1) + ' MB）'; } },
+        function (name) { if (!stale()) msg.textContent = names[name] || ''; }).then(function () { if (stale()) return; out.innerHTML = ''; out.append(el('p', { class: 'muted' }, '推論中…')); return infer(); }, fail);
     }
     PG.Live.loadSpec().then(function (sp) {
       if (stale()) return;

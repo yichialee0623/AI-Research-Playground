@@ -1,7 +1,7 @@
 # 測試報告（V2.3：真實模型整合）
 
-- 日期：2026-12-01T09:20:01.109Z
-- 建置版本（Service Worker 快取版本）：`176613971b`
+- 日期：2026-12-01T11:04:33.036Z
+- 建置版本（Service Worker 快取版本）：`68ec7373fe`
 - 單元測試：**40/40 通過**（`tests/unit.test.cjs` 9 項＋`tests/unit.v2.test.cjs`）
 - 端對端測試（Playwright + Chromium，測試 `dist/` Production Build）：**68/68 通過**
 
@@ -33,12 +33,20 @@
 - **JPEG 解碼**：Chromium 解碼 4:2:0 與 4:4:4 JPEG 的像素與 PIL 逐像素相同（程序化合成 JPEG 實測）。
 - 所有測試影像皆為**程序化合成**（公式產生），不含任何真實照片或私人資料。
 ### 瀏覽器端真實推論（tests/live.cjs）
-- 結果：**12/12 通過**（Chromium、onnxruntime-web 1.31.1 WASM）。
+- 結果：**15/15 通過**（Chromium、onnxruntime-web 1.31.1 WASM）。
 - 與 PyTorch 參考機率一致（誤差 < 1e-4）：PNG、JPEG 4:2:0、4:4:4、EXIF 方向 1–8 共 14 張合成影像。
 - **隱私**：整個流程所有請求皆為同源 GET、無請求本文、網址不含影像資訊；推論後 localStorage／sessionStorage／IndexedDB／Cache Storage／DOM 都沒有影像資料（Cache Storage 只有公開的模型與網站檔案）。以「突變測試」驗證：暫時加入送出檔名的程式碼或關閉 EXIF 還原，測試都會失敗。
 - **類別對應集中管理**：只改 models/parrot_spec.json 的 classes 順序，介面標籤與機率對應同步交換。
 - 模型完整性：下載後驗證 SHA-256；改 1 byte 即拒絕載入。損毀／零位元組圖片顯示錯誤並可繼續。離線：首次使用後（Service Worker 快取模型與 WASM）斷網仍可真實推論。手機寬度（375px）可操作。
 - 單元測試另含：repository 隱私掃描（只允許 QR、合成測試影像、網站截圖；只允許公開經授權的 ONNX；不得含 PyTorch 權重）。
+### 載入體驗與「不強制下載」（tests/live.cjs）
+- **沒同意就不下載**：首次載入網站並瀏覽 Part 1／Part 2 所有分頁與教學功能，傳輸量約 244 KB；模型（44.7 MB）與推論引擎（14.8 MB WASM 等）完全不會被請求。Service Worker 預先快取共 25 個檔案、約 249 KB，其中沒有任何模型或推論引擎；模型與引擎只在使用者按下「執行真實推論」後才下載，並由 Service Worker 於執行期快取。
+- **進度與提示**：下載期間顯示進度條、百分比與 MB、分階段提示（下載 → 驗證 SHA-256 → 初始化引擎）；以網路節流實測進度單調遞增。
+- **錯誤處理與重試**：HTTP 500、下載中斷、斷網都顯示清楚（非技術性）訊息並提供「重試」，不需重新整理即可恢復。
+- 其他三種模型（多類別、YOLO、階層式）與預設影像仍為教學模擬，上傳影像不會產生假機率。
+### 真實照片驗收（尚未進行）
+- 規劃：由研究者提供有明確標記、最好未參與訓練的 Himmel／Mochi 照片，並核實 ImageFolder 的 class_to_idx。照片只作暫時測試，**不得進入 Git、公開網站、測試報告截圖或離線 ZIP**；比對工具（validate_real_photos.py、compare_browser.cjs）放在 repository 之外，會拒絕位於 repository 內的資料夾，輸出只有彙總數字。
+- 即使完成，幾張照片的結果也**不是 Test Accuracy**，網站與報告不得如此稱呼。
 ### 限制（誠實揭露）
 - **沒有真實鸚鵡照片的測試，沒有 Test Accuracy 數據**；類別對應 Index 0＝Himmel、1＝Mochi 為暫定，**尚待原始訓練資料 class_to_idx 核實**（網站畫面已標示）。
 - 手機實機效能（推論時間、記憶體）未量測；本 VM 桌面級 CPU 單張約 170 ms（WASM 單執行緒）。首次下載約 45 MB。
