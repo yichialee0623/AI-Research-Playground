@@ -90,3 +90,16 @@ test('公開範例素材：empty-cage-01 為裁切過的展示用副本（577×9
   assert.ok(/原始私人照片未被修改/.test(by['empty-cage-01'].processing)); assert.equal(by['himmel-01'].processing, null);
   assert.deepEqual(S.jpegSize(fs.readFileSync(path.join(dir, 'himmel-01.jpg'))), { w: 577, h: 1024 });
 });
+
+// 離線 ZIP：本機伺服器（scripts/serve.mjs，供「啟動-本機伺服器」使用）必須以正確的 MIME 提供 onnxruntime-web 的 .mjs／.wasm，否則真實推論在離線版無法載入引擎
+test('離線版本機伺服器 scripts/serve.mjs：.mjs 為 JavaScript、.wasm 為 application/wasm、.jpg 為 image/jpeg；離線 ZIP 包含 IMAGE_CREDITS.md', async () => {
+  const cp2 = require('node:child_process'), port = 20000 + Math.floor(Math.random() * 20000);
+  const srv = cp2.spawn(process.execPath, ['scripts/serve.mjs', '.', String(port)], { cwd: ROOT, stdio: 'ignore' });
+  try {
+    let ok = false; for (let i = 0; i < 50 && !ok; i++) { try { ok = (await fetch(`http://localhost:${port}/index.html`)).ok; } catch (e) { await new Promise((r) => setTimeout(r, 100)); } } assert.ok(ok, '伺服器未啟動');
+    const ct = async (p) => { const r = await fetch(`http://localhost:${port}${p}`); assert.equal(r.status, 200, p); return r.headers.get('content-type'); };
+    assert.match(await ct('/vendor/ort/ort.wasm.min.mjs'), /^text\/javascript/); assert.equal(await ct('/vendor/ort/ort-wasm-simd-threaded.wasm'), 'application/wasm');
+    assert.equal(await ct('/assets/samples/himmel-01.jpg'), 'image/jpeg'); assert.match(await ct('/models/parrot_spec.json'), /^application\/json/);
+  } finally { srv.kill(); }
+  assert.ok(/IMAGE_CREDITS\.md/.test(fs.readFileSync(path.join(ROOT, 'scripts/make-offline-zip.sh'), 'utf8')), '離線 ZIP 必須附 IMAGE_CREDITS.md');
+});

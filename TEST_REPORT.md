@@ -1,8 +1,8 @@
 # 測試報告（V3.0.4 — Live AI Inference）
 
-- 日期：2026-12-01T17:45:42.371Z
+- 日期：2026-12-01T18:08:59.474Z
 - 建置版本（Service Worker 快取版本）：`4d1c96e705`
-- 單元測試：**50/50 通過**（`tests/unit.test.cjs` 9 項＋`tests/unit.v2.test.cjs`）
+- 單元測試：**51/51 通過**（`tests/unit.test.cjs` 9 項＋`tests/unit.v2.test.cjs`）
 - 端對端測試（Playwright + Chromium，測試 `dist/` Production Build）：**77/77 通過**
 
 ## 單元測試涵蓋
