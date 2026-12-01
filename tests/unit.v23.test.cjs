@@ -122,3 +122,20 @@ test('隱私：repository 與建置輸出只含允許的影像（QR、程序化�
   // 合成影像必須由公式產生：確認測試夾具中沒有大型（可能是照片的）檔案
   for (const f of files.filter((x) => /^tests\/fixtures\/.*\.(png|jpg)$/.test(x))) assert.ok(fs.statSync(path.join(__dirname, '..', f)).size < 100 * 1024, f + ' 太大，疑似真實照片');
 });
+
+// V3.0.2：原生 Element.append／prepend 會把 null／undefined 轉成文字「null」顯示在畫面上。
+// 規則：js/ 內（ui.js 的安全包裝除外）直接呼叫 .append(／.prepend( 時，最外層參數不得含 null、undefined、三元運算子、&&、||；
+// 有條件式的子節點請改用 PG.ui.add(parent, …) 或 el(…)（兩者都會略過 null／undefined／false）。
+function topLevelArgs(body) { let depth = 0, top = '', q = null; for (let k = 0; k < body.length; k++) { const c = body[k]; if (q) { if (c === '\\') { k++; continue; } if (c === q) q = null; continue; } if (c === "'" || c === '"') { q = c; continue; } if ('([{'.includes(c)) depth++; else if (')]}'.includes(c)) depth--; else if (depth === 0) top += c; } return top; }
+function nativeAppendCalls(src) { const out = [], re = /\.(append|prepend)\(/g; let m; while ((m = re.exec(src))) { let i = m.index + m[0].length, d = 1, q = null; for (; i < src.length && d; i++) { const c = src[i]; if (q) { if (c === '\\') i++; else if (c === q) q = null; } else if (c === "'" || c === '"') q = c; else if (c === '(') d++; else if (c === ')') d--; } out.push({ line: src.slice(0, m.index).split('\n').length, args: topLevelArgs(src.slice(m.index + m[0].length, i - 1)) }); } return out; }
+test('V3.0.2 防止 append(null) 顯示「null」：原生 append／prepend 的最外層參數不得含條件式或 null', () => {
+  const dir = path.join(__dirname, '../js'); let scanned = 0;
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.js') && x !== 'ui.js')) {
+    for (const c of nativeAppendCalls(fs.readFileSync(path.join(dir, f), 'utf8'))) { scanned++; assert.ok(!/\bnull\b|\bundefined\b|\?|&&|\|\|/.test(c.args), `js/${f}:${c.line} 的 append 含可能為 null 的參數，請改用 PG.ui.add 或 el()：${c.args.trim().slice(0, 80)}`); }
+  }
+  assert.ok(scanned > 50, '掃描到的 append 呼叫數過少，檢查器可能失效：' + scanned);
+  // 檢查器本身的有效性（負向測試）：舊的錯誤寫法必須被抓到
+  const bad = "out.append(bars(d), cur && cur.truth ? el('p', {}, 'x') : null, el('div'));";
+  assert.ok(nativeAppendCalls(bad).some((c) => /\?|&&|\bnull\b/.test(c.args)), '檢查器未能抓到 append(…? el : null)');
+  assert.ok(!nativeAppendCalls("out.append(PG.ui.add(a), el('p', {}, x ? 1 : null));").some((c) => /\?|&&|\bnull\b/.test(c.args)), '巢狀 el(...) 內的條件式不應誤報');
+});

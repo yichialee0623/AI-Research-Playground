@@ -7,6 +7,12 @@ const g = (k) => Number((out.match(new RegExp('# ' + k + ' (\\d+)')) || [0, 0])[
 const vis = fs.existsSync(path.join(ROOT, 'visual-results.json')) ? JSON.parse(fs.readFileSync(path.join(ROOT, 'visual-results.json'), 'utf8')) : null;
 const live = fs.existsSync(path.join(ROOT, 'live-results.json')) ? JSON.parse(fs.readFileSync(path.join(ROOT, 'live-results.json'), 'utf8')) : null;
 const build = fs.readFileSync(path.join(ROOT, 'dist', 'sw.js'), 'utf8').match(/const BUILD = '(\w+)'/)[1];
+const v302 = ['## V3.0.2 修正：推論結果區出現「null」文字（UI Bug）',
+  '- 實體 Samsung Android 測試 V3.0.1 時回報：真實推論完成後結果區出現兩次「null」。原因：結果區以原生 `append()` 加入條件式子節點，條件不成立時傳入 null，DOM 會把它轉成文字。修正：新增 `PG.ui.add()`（略過 null／undefined／false）；紅色（封閉集合）與黃色（尚無準確率）警告完整保留。',
+  '- 全面檢查：`js/` 內所有原生 append／prepend 逐一掃描，只有這一處含條件式。',
+  '- 回歸測試：單元（靜態檢查＋檢查器負向測試）、E2E（12 個頁面與多種狀態掃描文字節點與屬性，並驗證能抓到注入的 append(null)）、真實推論 E2E（推論完成後、第二張／EXIF、類別對應暫定、公開範例含／不含標記、錯誤狀態）。修正前新測試能重現兩個 null。',
+  '- 不變：模型權重、前處理、研究數據。',
+  ''].join('\n');
 const v301 = ['## V3.0.1 二元分類預設為真實模型推論（小幅 UI 修正）',
   '- 修正：V3.0 公開版的二元分類一進入仍預設顯示教學模擬。V3.0.1 預設為「真實模型推論 Live Inference」，並可切換「教學模擬 Simulation」（兩者都保留）。',
   '- 驗證（E2E，Chromium）：預設進入即為真實推論；未選影像時顯示 ResNet18／Himmel／Mochi 模型資訊、上傳說明、20/20 額外照片功能驗證與限制、載入／執行按鈕，且**沒有任何預測機率**；進入頁面**不請求** .onnx／.wasm／vendor/ort（延遲載入不變）；教學模擬明確標示預設機率不是推論結果；教學模擬模式下上傳的影像不會產生假機率。',
@@ -66,7 +72,9 @@ const v23 = ['## V2.3 真實模型（Himmel／Mochi ResNet18，ONNX Runtime Web�
   '- 手機實機效能（推論時間、記憶體）未量測（本 VM 上 20 張的瀏覽器合計耗時中位 228 ms，不代表手機）；本 VM 桌面級 CPU 單張約 170 ms（WASM 單執行緒）。首次下載約 45 MB。',
   '- 色彩：已設定 colorSpaceConversion:"none"，但未以非 sRGB 的 ICC 描述檔（如 Display P3）實測；含 alpha 的 PNG 以捨棄 alpha 處理（與 PIL convert("RGB") 相同），半透明像素可能與 PIL 有差異。HEIC 僅在瀏覽器能解碼時可用。',
   '- file://（離線 ZIP 直接開啟 index.html）無法載入模型；請使用「啟動-本機伺服器」或公開網址。'].filter(Boolean).join('\n');
-let md = `# 測試報告（V3.0.1 — Live AI Inference）\n\n- 日期：${r.date}\n- 建置版本（Service Worker 快取版本）：\`${build}\`\n- 單元測試：**${g('pass')}/${g('tests')} 通過**（\`tests/unit.test.cjs\` 9 項＋\`tests/unit.v2.test.cjs\`）\n- 端對端測試（Playwright + Chromium，測試 \`dist/\` Production Build）：**${r.pass}/${r.total} 通過**\n\n## 單元測試涵蓋\n- 二元：七個指標（手算對照）、經典模型 A／B、分母為 0 → N/A、非法輸入驗證、人群方格比例化、階層式路徑機率（9,261 組組合總和恆為 1）。\n- **多類別**：3×3 手算對照（One-vs-Rest 的 TP／FN／FP／TN、Precision／Recall／Specificity／F1）、Macro／Micro／Weighted 與獨立公式對照（2–5 類 × 150 組隨機矩陣）、Micro＝Accuracy、Weighted Recall＝Accuracy、**Macro F1 ≠ Macro P 與 Macro R 的調和平均**、缺少類別／分母為 0 的排除規則。\n- **高風險合併**：四類口腔情境手算（TP 93／FN 7／FP 9／TN 91；四類錯 36 人其中 20 人不影響篩檢）、任意矩陣與任意分組的守恆性質（200 組）。\n- **ROC／AUROC／Threshold**：相同分數（ties）手算 0.875（梯形法＝配對法）、完美／反向／隨機端點、單一類別 → null、5 組固定種子資料（可重現、AUROC 隨能力遞增、兩種算法一致）、只改 Threshold 不改曲線與 AUROC、操作點必在曲線上。\n- **測驗題庫**：每區 ≥15 題（各 20 題，初階／進階各 10 題）；**每題 × 300 組種子**（共 12,000 個題目實例）驗證結構正確，並以**獨立公式**重新計算答案與程式答案比對；批改容許誤差、百分比／小數提示、非法輸入。\n\n- **V2.1 正式研究內容**：研究成果已確認與來源說明；正式架構三個 Head 的任務／輸出／訓練資料、四類風險層級與公式；設定檔不得含「待確認／暫定／尚未訓練」；正式模型比較表與成果報告逐格一致，並驗證衍生結論（Accuracy 最高者為本研究模型、AUROC 最高者為 DenseNet161、只有 ResNet18 顯著、不含 YOLO 數據）。
+let md = `# 測試報告（V3.0.2 — Live AI Inference）\n\n- 日期：${r.date}\n- 建置版本（Service Worker 快取版本）：\`${build}\`\n- 單元測試：**${g('pass')}/${g('tests')} 通過**（\`tests/unit.test.cjs\` 9 項＋\`tests/unit.v2.test.cjs\`）\n- 端對端測試（Playwright + Chromium，測試 \`dist/\` Production Build）：**${r.pass}/${r.total} 通過**\n\n## 單元測試涵蓋\n- 二元：七個指標（手算對照）、經典模型 A／B、分母為 0 → N/A、非法輸入驗證、人群方格比例化、階層式路徑機率（9,261 組組合總和恆為 1）。\n- **多類別**：3×3 手算對照（One-vs-Rest 的 TP／FN／FP／TN、Precision／Recall／Specificity／F1）、Macro／Micro／Weighted 與獨立公式對照（2–5 類 × 150 組隨機矩陣）、Micro＝Accuracy、Weighted Recall＝Accuracy、**Macro F1 ≠ Macro P 與 Macro R 的調和平均**、缺少類別／分母為 0 的排除規則。\n- **高風險合併**：四類口腔情境手算（TP 93／FN 7／FP 9／TN 91；四類錯 36 人其中 20 人不影響篩檢）、任意矩陣與任意分組的守恆性質（200 組）。\n- **ROC／AUROC／Threshold**：相同分數（ties）手算 0.875（梯形法＝配對法）、完美／反向／隨機端點、單一類別 → null、5 組固定種子資料（可重現、AUROC 隨能力遞增、兩種算法一致）、只改 Threshold 不改曲線與 AUROC、操作點必在曲線上。\n- **測驗題庫**：每區 ≥15 題（各 20 題，初階／進階各 10 題）；**每題 × 300 組種子**（共 12,000 個題目實例）驗證結構正確，並以**獨立公式**重新計算答案與程式答案比對；批改容許誤差、百分比／小數提示、非法輸入。\n\n- **V2.1 正式研究內容**：研究成果已確認與來源說明；正式架構三個 Head 的任務／輸出／訓練資料、四類風險層級與公式；設定檔不得含「待確認／暫定／尚未訓練」；正式模型比較表與成果報告逐格一致，並驗證衍生結論（Accuracy 最高者為本研究模型、AUROC 最高者為 DenseNet161、只有 ResNet18 顯著、不含 YOLO 數據）。
+
+${v302}
 
 ${v301}
 

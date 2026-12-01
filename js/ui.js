@@ -88,5 +88,9 @@ window.PG = window.PG || {};
     document.getElementById('modeEn').textContent = d.en; document.getElementById('modeZh').textContent = d.zh;
   }
 
-  PG.ui = { setMode: setMode, compactIntros: compactIntros, details: details, el: el, esc: esc, tabs: tabs, toast: toast, pct: pct, simBadge: simBadge };
+  /** 安全的 append：略過 null／undefined／false，並展開陣列。
+   * 原生 Element.append(null) 會把 null 轉成「null」文字顯示在畫面上，所以含有條件式（x ? el : null）的子節點一律用這個。 */
+  function add(parent) { for (var i = 1; i < arguments.length; i++) append(parent, arguments[i]); return parent; }
+
+  PG.ui = { add: add, setMode: setMode, compactIntros: compactIntros, details: details, el: el, esc: esc, tabs: tabs, toast: toast, pct: pct, simBadge: simBadge };
 })();

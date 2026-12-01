@@ -187,6 +187,26 @@ const overflow = async () => page.evaluate(() => document.documentElement.scroll
     }
     await page.goto(base + '#/model/binary'); await page.reload(); await page.waitForSelector('#live-binary'); eq(await page.locator('[data-sample]').count(), 0, '實際清單為空');
   });
+  await t('V3.0.2 回歸：所有頁面與狀態不得出現 null／undefined／NaN／[object]（文字節點與屬性；原生 append(null) 會顯示「null」）', async () => {
+    const junk = () => page.evaluate(() => {
+      const bad = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
+      while ((n = w.nextNode())) if (/\b(null|undefined)\b|NaN|\[object|Infinity/.test(n.nodeValue) && !(n.parentElement && n.parentElement.closest('script,style,noscript'))) bad.push('文字：' + n.nodeValue.trim().slice(0, 60));
+      document.querySelectorAll('*').forEach((e) => { for (const a of e.attributes) if (/^(null|undefined|NaN)$/.test(a.value) || /\[object/.test(a.value)) bad.push('屬性：' + e.tagName + '.' + a.name + '=' + a.value); });
+      return bad;
+    });
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+    for (const r of ['metrics/confusion', 'metrics/trap', 'metrics/roc', 'metrics/multi', 'metrics/merge', 'metrics/research', 'metrics/quiz-binary', 'model/binary', 'model/multi', 'model/yolo', 'model/hier', 'model/compare']) {
+      await page.goto(base + '#/' + r); await page.reload(); await page.waitForTimeout(250); const b = await junk(); ok(b.length === 0, r + '：' + JSON.stringify(b));
+    }
+    await page.goto(base + '#/model/binary'); await page.reload(); await page.waitForSelector('#live-binary');
+    await page.locator('#live-file').setInputFiles({ name: 'u.png', mimeType: 'image/png', buffer: png }); await page.waitForSelector('#live-binary img[alt^="使用者上傳"]'); let b = await junk(); ok(b.length === 0, '已選影像：' + JSON.stringify(b));
+    await page.click('#bin-mode-sim'); await page.waitForSelector('.final'); b = await junk(); ok(b.length === 0, '教學模擬（曾上傳）：' + JSON.stringify(b));
+    await page.locator('.upload-btn input:visible').setInputFiles({ name: 'u2.png', mimeType: 'image/png', buffer: png }); await page.waitForSelector('#bin-sim-upload'); b = await junk(); ok(b.length === 0, '教學模擬＋共用區上傳：' + JSON.stringify(b));
+    for (const sub of ['multi', 'yolo', 'hier']) { await page.click('#t2-tab-' + sub); await page.waitForTimeout(100); b = await junk(); ok(b.length === 0, sub + '＋上傳：' + JSON.stringify(b)); }
+    await page.locator('.seg button', { hasText: '鸚鵡教學類比' }).click(); b = await junk(); ok(b.length === 0, '階層式鸚鵡類比：' + JSON.stringify(b));
+    // 檢查器本身有效：注入原生 append(null) 必須被抓到
+    await page.evaluate(() => { document.querySelector('main').append(null, undefined); }); b = await junk(); ok(b.length >= 2, '檢查器必須能抓到原生 append(null)：' + JSON.stringify(b));
+  });
   await t('綜合比較：四個模型卡、所有比較項目、免責說明', async () => {
     await page.click('#t2-tab-compare'); eq(await page.locator('.compare .model-card').count(), 4); const txt = await page.locator('.compare').innerText();
     for (const k of ['是否支援非目標類別', '是否能定位物件', '是否具備階層式分類結構', '所需標註資料', '適合的應用情境']) ok(txt.includes(k), k);

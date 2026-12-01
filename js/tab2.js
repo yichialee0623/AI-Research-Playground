@@ -141,14 +141,14 @@
     samplesBox.append(el('p', { class: 'muted', id: 'live-samples-none', style: 'font-size:.88rem' }, '公開範例照片：目前尚未提供。（預留功能：研究者指定並授權公開的 Himmel／Mochi 照片後，點選即可直接推論，不需上傳。）'));
     fetch(SAMPLES_URL, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (m) {
       if (stale() || !m || m.authorized !== true || !Array.isArray(m.samples) || !m.samples.length) return;
-      var list = m.samples.filter(function (s) { return s && /^[\w.-]+$/.test(s.file || '') && s.authorization; });
+      var list = m.samples.filter(function (s) { return s && typeof s.id === 'string' && s.id && /^[\w.-]+$/.test(s.file || '') && s.authorization; });
       if (!list.length) return;
       samplesBox.innerHTML = '';
       var row = el('div', { class: 'picker', role: 'group', 'aria-label': '公開範例照片' });
       list.forEach(function (s) {
         var url = 'assets/samples/' + s.file;
         var t = el('button', { type: 'button', class: 'thumb', 'data-sample': s.id, 'aria-pressed': String(!!cur && cur.kind === 'sample' && cur.id === s.id), 'aria-label': '範例照片：' + (s.label || s.id), onclick: function () { pickSample(s, url); } });
-        t.append(el('img', { alt: '', src: url, loading: 'lazy' }), s.label || s.id); row.append(t);
+        t.append(el('img', { alt: '', src: url, loading: 'lazy' }), String(s.label || s.id)); row.append(t);
       });
       samplesBox.append(el('p', { class: 'muted', style: 'font-size:.88rem' }, '公開範例照片（點選即可直接推論，不需上傳）：'), row);
     }).catch(function () { /* 沒有範例清單：維持預留說明 */ });
@@ -175,7 +175,7 @@
     function fail(e) { if (stale()) return; out.innerHTML = ''; out.append(el('div', { class: 'callout bad', role: 'alert' }, el('b', {}, '無法執行推論：'), e.message || String(e), ' ', el('button', { type: 'button', class: 'btn sm', id: 'live-retry', onclick: retry }, '重試'))); renderCtl(); }
     function render(r) {
       if (stale()) return; var d = r.data; out.innerHTML = '';
-      out.append(bars(d.labels, d.probs, d.labels.map(function (l) { return LIVE_COLORS[l] || '#64748b'; })),
+      PG.ui.add(out, bars(d.labels, d.probs, d.labels.map(function (l) { return LIVE_COLORS[l] || '#64748b'; })), // 含條件式（可能為 null）的子節點：必須用 PG.ui.add，原生 append(null) 會顯示「null」文字
         el('div', { class: 'final', id: 'live-final' }, '最終預測：', el('b', {}, d.predicted), '（信心 ' + fmt1(d.confidence) + '）'),
         cur && cur.truth ? el('p', { class: 'muted', id: 'live-truth' }, '範例照片的人工標記：' + cur.truth + '（單張結果，不代表模型準確率）') : null,
         el('p', { class: 'muted', style: 'font-size:.85rem' }, '● 真實推論（ResNet18 ONNX，您的瀏覽器）・影像 ' + d.size.w + '×' + d.size.h + (d.exifOrientation > 1 ? '・EXIF 方向 ' + d.exifOrientation + ' 已依訓練時的讀取方式處理（不旋轉）' : '') + '・前處理 ' + Math.round(d.preprocessMs) + ' ms・推論 ' + Math.round(d.inferMs) + ' ms'),

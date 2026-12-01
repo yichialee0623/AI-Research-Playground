@@ -12,6 +12,16 @@ const ok = (c, m) => { if (!c) throw new Error(m); }; const eq = (a, b, m) => { 
 const fx = (n) => fs.readFileSync(path.join(FX, n));
 const upload = (page, name) => page.locator('.upload-btn input:visible').setInputFiles(path.join(FX, name));
 
+// V3.0.2：找出畫面上非預期的 null／undefined／NaN／[object …]（文字節點與屬性）。DOM append(null) 會把 null 轉成「null」文字。
+const junk = (page) => page.evaluate(() => {
+  const bad = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
+  while ((n = w.nextNode())) if (/\b(null|undefined)\b|NaN|\[object|Infinity/.test(n.nodeValue) && !(n.parentElement && n.parentElement.closest('script,style,noscript'))) bad.push('文字：' + n.nodeValue.trim().slice(0, 60));
+  document.querySelectorAll('*').forEach((e) => { for (const a of e.attributes) if (/^(null|undefined|NaN)$/.test(a.value) || /\[object/.test(a.value)) bad.push('屬性：' + e.tagName + '.' + a.name + '=' + a.value); });
+  return bad;
+});
+
+const clean = async (page, where) => { const b = await junk(page); if (b.length) throw new Error(where + '：出現非預期文字 ' + JSON.stringify(b)); };
+
 (async () => {
   await new Promise((r) => server.listen(0, r)); const base = `http://localhost:${server.address().port}/index.html`, origin = `http://localhost:${server.address().port}`;
   const browser = await chromium.launch(); const errors = [];
@@ -87,6 +97,29 @@ const upload = (page, name) => page.locator('.upload-btn input:visible').setInpu
     await ctx.close();
   });
 
+  await t('V3.0.2 回歸：真實推論完成後（各種狀態）畫面不得出現 null／undefined／NaN／[object]，且保留紅色與黃色的模型限制警告', async () => {
+    const { ctx, p } = await newPage(); await p.goto(base + '#/model/binary'); await clean(p, '尚未選影像'); await upload(p, 'synth_landscape.png'); await clean(p, '已選影像、尚未推論');
+    await p.click('#live-run'); await p.waitForSelector('#live-final', { timeout: 120000 }); await p.waitForTimeout(200);
+    await clean(p, '推論完成（類別對應已核實）');
+    ok(await p.locator('#live-out .callout.bad').count() === 1 && (await p.locator('#live-out .callout.bad').innerText()).includes('封閉集合二分類'), '紅色警告：封閉集合限制');
+    ok(await p.locator('#live-out .callout.warn').count() === 1 && (await p.locator('#live-out .callout.warn').innerText()).includes('尚無準確率數據'), '黃色警告：尚無準確率數據');
+    const kids = await p.locator('#live-out').evaluate((o) => [...o.children].map((c) => c.className.split(' ')[0] + (c.id ? '#' + c.id : '')).join(',')); ok(!/null|undefined/.test(kids), kids);
+    await upload(p, 'synth_portrait.png'); await p.waitForSelector('#live-final'); await clean(p, '第二張'); await upload(p, 'synth_exif6.jpg'); await p.waitForSelector('#live-final'); await clean(p, 'EXIF 影像（顯示 EXIF 說明）');
+    await p.click('#bin-mode-sim'); await p.waitForSelector('.final'); await clean(p, '切到教學模擬'); await p.click('#bin-mode-live'); await p.waitForSelector('#live-binary'); await p.waitForSelector('#live-final'); await clean(p, '切回真實推論（自動推論）');
+    for (const sub of ['multi', 'yolo', 'hier', 'compare']) { await p.click('#t2-tab-' + sub); await p.waitForTimeout(100); await clean(p, sub); }
+    await ctx.close();
+    // 類別對應未核實：會多出黃色的「類別對應暫定」提示，同樣不得有 null
+    const u = await newPage(); await u.p.route('**/models/parrot_spec.json', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ...spec, classMapping: { ...spec.classMapping, status: 'unverified' } }) }));
+    await u.p.goto(base + '#/model/binary'); await upload(u.p, 'synth_square.png'); await u.p.click('#live-run'); await u.p.waitForSelector('#live-final', { timeout: 120000 }); await clean(u.p, '類別對應暫定'); eq(await u.p.locator('#live-out .callout.warn').count(), 2, '兩個黃色警告'); await u.ctx.close();
+    // 公開範例照片（含人工標記）：合成影像模擬已授權清單
+    const v = await newPage(); const man = { version: 1, authorized: true, samples: [{ id: 's1', label: '合成範例', file: 'synth_landscape.png', truth: 'Himmel', authorization: '測試用合成影像' }, { id: 's2', file: 'synth_square.png', authorization: '測試用合成影像' }] };
+    await v.p.route('**/assets/samples/manifest.json', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(man) }));
+    await v.p.route('**/assets/samples/synth_*.png', (r) => r.fulfill({ contentType: 'image/png', body: fs.readFileSync(path.join(FX, r.request().url().split('/').pop())) }));
+    await v.p.goto(base + '#/model/binary'); await v.p.waitForSelector('[data-sample="s1"]'); await clean(v.p, '範例清單'); await v.p.click('[data-sample="s1"]'); await v.p.waitForSelector('#live-final', { timeout: 120000 }); await clean(v.p, '範例（有人工標記）');
+    await v.p.click('[data-sample="s2"]'); await v.p.waitForSelector('#live-final'); await clean(v.p, '範例（無標記、無 label）'); await v.ctx.close();
+    // 推論失敗狀態
+    const w = await newPage(); await w.p.route('**/models/parrot_resnet18.onnx', (r) => r.fulfill({ status: 500, body: 'x' })); await w.p.goto(base + '#/model/binary'); await upload(w.p, 'synth_square.png'); await w.p.click('#live-run'); await w.p.waitForSelector('.callout.bad[role=alert]'); await clean(w.p, '錯誤狀態'); await w.ctx.close();
+  });
   await t('隱私：整個流程沒有任何影像外傳——所有請求皆為同源 GET、無請求本文、網址不含影像名稱或 blob/data', async () => {
     const { ctx, p } = await newPage(); const reqs = []; p.on('request', (r) => reqs.push({ url: r.url(), method: r.method(), body: r.postData() }));
     await p.goto(base + '#/model/binary'); await upload(p, 'synth_exif6.jpg'); await p.click('#live-run'); await p.waitForSelector('#live-final', { timeout: 120000 });
