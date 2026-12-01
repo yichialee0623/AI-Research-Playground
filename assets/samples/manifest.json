@@ -121,7 +121,8 @@
       "file": "empty-cage-01.jpg",
       "thumb": "empty-cage-01-thumb.jpg",
       "alt": "空鳥籠，內有棲木與玩具",
-      "authorization": "研究者另外提供並指定供本站公開示範（公開範例素材包，2026-12-01）；已移除 EXIF／GPS／ICC／XMP／註解。"
+      "authorization": "研究者另外提供並指定供本站公開示範（公開範例素材包，2026-12-01）；已移除 EXIF／GPS／ICC／XMP／註解。",
+      "processing": "研究者提供的圖檔（577×1024）由本站依研究者指示裁切下緣的地板（577×950，保留完整鳥籠主體）後，經 prepare-sample.py 重新編碼並移除所有中繼資料；原始私人照片未被修改。"
     },
     {
       "id": "non-bird-01",
@@ -161,7 +162,8 @@
       "file": "non-bird-05.jpg",
       "thumb": "non-bird-05-thumb.jpg",
       "alt": "黃色羊毛氈鳥，仿生物品，不是真鳥",
-      "authorization": "研究者另外提供並指定供本站公開示範（公開範例素材包，2026-12-01）；已移除 EXIF／GPS／ICC／XMP／註解。"
+      "authorization": "研究者另外提供並指定供本站公開示範（公開範例素材包，2026-12-01）；已移除 EXIF／GPS／ICC／XMP／註解。",
+      "processing": "研究者提供前已裁切（避開罐身及背景文字）；本站經 prepare-sample.py 重新編碼並移除所有中繼資料，未再裁切。"
     },
     {
       "id": "non-bird-06",
@@ -169,7 +171,8 @@
       "file": "non-bird-06.jpg",
       "thumb": "non-bird-06-thumb.jpg",
       "alt": "白色羊毛氈鳥，仿生物品，不是真鳥",
-      "authorization": "研究者另外提供並指定供本站公開示範（公開範例素材包，2026-12-01）；已移除 EXIF／GPS／ICC／XMP／註解。"
+      "authorization": "研究者另外提供並指定供本站公開示範（公開範例素材包，2026-12-01）；已移除 EXIF／GPS／ICC／XMP／註解。",
+      "processing": "研究者提供前已裁切（避開罐身及背景文字）；本站經 prepare-sample.py 重新編碼並移除所有中繼資料，未再裁切。"
     }
   ]
 }

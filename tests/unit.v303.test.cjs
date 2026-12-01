@@ -82,3 +82,11 @@ test('IMAGE_CREDITS.md 與清單同步（scripts/make-credits.cjs 產生），�
   assert.equal(md, require('../scripts/make-credits.cjs').render(m), 'IMAGE_CREDITS.md 與清單不同步，請執行 node scripts/make-credits.cjs');
   for (const s of m.samples) { assert.ok(md.includes(s.id)); if (s.credit) assert.ok(md.includes(s.credit.author) && md.includes(s.credit.licenseUrl) && md.includes(s.credit.source), s.id); }
 });
+
+test('公開範例素材：empty-cage-01 為裁切過的展示用副本（577×950），修改紀錄逐張註明；裁切不影響其他照片', () => {
+  const dir = path.join(ROOT, 'assets/samples'), n = S.normalize(JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'))), by = Object.fromEntries(n.items.map((i) => [i.id, i]));
+  assert.deepEqual(S.jpegSize(fs.readFileSync(path.join(dir, 'empty-cage-01.jpg'))), { w: 577, h: 950 });
+  for (const id of ['empty-cage-01', 'non-bird-05', 'non-bird-06']) assert.ok(by[id].processing && /裁切/.test(by[id].processing) && /中繼資料/.test(by[id].processing), id + ' 需有裁切的修改紀錄');
+  assert.ok(/原始私人照片未被修改/.test(by['empty-cage-01'].processing)); assert.equal(by['himmel-01'].processing, null);
+  assert.deepEqual(S.jpegSize(fs.readFileSync(path.join(dir, 'himmel-01.jpg'))), { w: 577, h: 1024 });
+});

@@ -55,7 +55,7 @@
       var credit = creditOf(s.credit, bad);
       if (!label) bad.push('缺少 label');
       if (bad.length) { problems.push(tag + '：' + bad.join('；')); return; }
-      items.push({ id: s.id, file: s.file, thumb: s.thumb || s.file, label: label, truth: truth, category: cat ? cat.id : null, kind: cat ? cat.kind : 'target', note: cat ? cat.note : '', alt: typeof s.alt === 'string' && s.alt.trim() ? s.alt.trim() : label, authorization: s.authorization.trim(), credit: credit });
+      items.push({ id: s.id, file: s.file, thumb: s.thumb || s.file, label: label, truth: truth, category: cat ? cat.id : null, kind: cat ? cat.kind : 'target', note: cat ? cat.note : '', alt: typeof s.alt === 'string' && s.alt.trim() ? s.alt.trim() : label, authorization: s.authorization.trim(), processing: str(s.processing), credit: credit });
     });
     return { ok: problems.length === 0, items: items, problems: problems };
   }

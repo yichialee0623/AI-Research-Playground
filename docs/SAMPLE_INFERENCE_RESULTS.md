@@ -20,7 +20,7 @@
 | both-02 | Himmel 與 Mochi 同框 | 99.7% | 0.3% | Himmel | Himmel 與 Mochi 同框，Mochi 在左側部分入鏡 |
 | other-bird-01 | 其他鳥類 | 92.7% | 7.3% | Himmel | 兩隻鴿子，非 Himmel 或 Mochi |
 | other-bird-02 | 其他鳥類 | 91.6% | 8.4% | Himmel | 灰色紅尾鸚鵡背面，非虎皮鸚鵡 |
-| empty-cage-01 | 空鳥籠 | 99.6% | 0.4% | Himmel | 空鳥籠，內有棲木與玩具 |
+| empty-cage-01 | 空鳥籠 | 99.7% | 0.3% | Himmel | 空鳥籠，內有棲木與玩具 |
 | non-bird-01 | 非鳥類物品 | 97.8% | 2.2% | Himmel | 貓咪，非鳥類動物 |
 | non-bird-02 | 非鳥類物品 | 88.4% | 11.6% | Himmel | 月亮，非鳥類物品 |
 | non-bird-03 | 非鳥類物品 | 96.7% | 3.3% | Himmel | 岩石，非鳥類物品 |
@@ -28,4 +28,4 @@
 | non-bird-05 | 非鳥類物品 | 0.0% | 100.0% | Mochi | 黃色羊毛氈鳥，仿生物品，不是真鳥 |
 | non-bird-06 | 非鳥類物品 | 99.9% | 0.1% | Himmel | 白色羊毛氈鳥，仿生物品，不是真鳥 |
 
-重新產生：`npm run build && node scripts/sample-results.cjs`（瀏覽器結果）；PyTorch 比對欄位 `pytorch_himmel`／`pytorch_pred` 見 `docs/SAMPLE_INFERENCE_RESULTS.json`。
+重新產生：`npm run build && node scripts/sample-results.cjs`（瀏覽器結果），再以 `python3 scripts/make-sample-results.py <PyTorch 結果>` 合併 PyTorch 比對並產生本檔。

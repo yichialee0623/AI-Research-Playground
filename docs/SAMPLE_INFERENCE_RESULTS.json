@@ -143,10 +143,10 @@
   "id": "empty-cage-01",
   "category": "empty-cage",
   "label": "空鳥籠，內有棲木與玩具",
-  "himmel": 99.6,
-  "mochi": 0.4,
+  "himmel": 99.7,
+  "mochi": 0.3,
   "predicted": "Himmel",
-  "pytorch_himmel": 99.641,
+  "pytorch_himmel": 99.692,
   "pytorch_pred": "Himmel"
  },
  {
