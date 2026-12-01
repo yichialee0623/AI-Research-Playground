@@ -104,7 +104,7 @@
         el('div', { class: 'final', id: 'live-final' }, '最終預測：', el('b', {}, d.predicted), '（信心 ' + fmt1(d.confidence) + '）'),
         el('p', { class: 'muted', style: 'font-size:.85rem' }, '● 真實推論（ResNet18 ONNX，您的瀏覽器）・影像 ' + d.size.w + '×' + d.size.h + (d.exifOrientation > 1 ? '・EXIF 方向 ' + d.exifOrientation + ' 已依訓練時的讀取方式處理（不旋轉）' : '') + '・前處理 ' + Math.round(d.preprocessMs) + ' ms・推論 ' + Math.round(d.inferMs) + ' ms'),
         el('div', { class: 'callout bad' }, el('b', {}, '封閉集合二分類：'), '這個模型只認得 Himmel 與 Mochi。如果照片是其他鸚鵡、其他動物或空鳥籠，它仍然只會在兩者中選一個，而且信心可能很高。信心高不等於一定正確。'),
-        el('div', { class: 'callout warn' }, el('b', {}, '尚無準確率數據：'), '目前沒有此模型在獨立測試集上的準確率，這個結果不代表模型的辨識準確度。'),
+        el('div', { class: 'callout warn' }, el('b', {}, '尚無準確率數據：'), '目前沒有此模型在原始獨立測試集上的準確率，這個結果不代表模型的辨識準確度。（「模型資訊與限制」中的 20 張照片功能驗證不是正式準確率。）'),
         d.classMappingStatus !== 'verified' ? el('div', { class: 'callout warn', id: 'live-mapping' }, el('b', {}, '類別對應暫定：'), 'Himmel／Mochi 與模型輸出索引的對應（Index 0＝Himmel、1＝Mochi）尚待原始訓練資料核實。') : null);
     }
     function retry() { if (PG.Live.isReady()) { out.innerHTML = ''; out.append(el('p', { class: 'muted' }, '推論中…')); infer(); } else run(); }
@@ -130,6 +130,7 @@
       specBox.append(el('section', { class: 'card' }, PG.ui.details('模型資訊與限制', el('ul', { class: 'plain' },
         el('li', {}, '模型：' + sp.architecture), el('li', {}, '前處理：Resize(' + sp.preprocess.resizeShortSide + ') → CenterCrop(' + sp.preprocess.centerCrop + ') → ToTensor → Normalize（與訓練時相同；縮放演算法與 PIL 逐位元一致）'),
         el('li', {}, '類別順序：' + sp.classes.map(function (c, i) { return 'Index ' + i + '＝' + c; }).join('、') + (sp.classMapping.status === 'verified' ? '（已依原始訓練資料的 class_to_idx 核實）' : '（暫定，尚待原始訓練資料核實）')),
+        sp.extraValidation ? el('li', { id: 'live-extra' }, el('b', {}, sp.extraValidation.name + '：'), sp.extraValidation.correct + '/' + sp.extraValidation.photos + ' 張辨識正確（Himmel ' + sp.extraValidation.himmel.photos + ' 張、Mochi ' + sp.extraValidation.mochi.photos + ' 張）。', el('b', {}, '這不是原始獨立測試集的正式準確率。')) : null,
         sp.limitations.map(function (t) { return el('li', {}, t); })))));
     }, function () { /* 規格檔無法載入時略過說明 */ });
     idle();

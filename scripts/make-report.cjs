@@ -14,6 +14,13 @@ const v22 = ['## V2.2 視覺版面檢查（tests/visual.cjs）',
   '- 空間使用（手機，淺色）：頁首底部由約 250–260px 降到 160px（320px 窄螢幕為 212px）；Part 1 二元分類的第一個可輸入欄位由 1,290–1,570px 降到 810–930px。',
   '- **限制**：系統字體放大以「html 字級 × 倍率」模擬（網站以 rem 為單位），是對 Android Chrome 字體縮放的近似，不等於在實體 Samsung 手機上測試，請以實機確認。',
   '- 修正前後比較截圖：docs/screenshots/v22/compare-*.png。'].join('\n');
+const audit = ['## V3.0 發布前稽核',
+  '- 檢查範圍：所有未推送的 commit、完整 Git 歷史、被追蹤的檔案、建置成果（dist）與離線 ZIP。',
+  '- **公開的模型檔只有經授權的 `models/parrot_resnet18.onnx`**（SHA-256 與規格檔一致）；歷史中沒有 PyTorch 權重（.pt／.pth）、分割權重、環境檔或金鑰。',
+  '- 歷史與被追蹤檔案中**沒有任何照片**（影像只有 QR Code、網站截圖、程序化合成的測試影像）；沒有照片檔名、影像雜湊、前處理張量或 EXIF；掃描憑證與金鑰樣式（GitHub Token、API Key、私鑰）：未發現。',
+  '- 發現並處理：(1) 離線 ZIP 曾被追蹤並在歷史累積多份 45 MB 檔案 → 在**未推送的 commit** 中移除並改為本機產物（不納入 Git）；(2) 研究室伺服器名稱出現在文件／規格檔 → 改為泛稱。已公開的歷史未被改動。',
+  '- 自動檢查（單元測試）：repository 只允許 QR、合成測試影像、網站截圖；只允許該 ONNX；不得追蹤 ZIP；文字檔不得含研究室伺服器名稱、個人信箱或憑證樣式。建置腳本在 dist 含其他權重或任何照片時會中止。',
+  ''].join('\n');
 const v23 = ['## V2.3 真實模型（Himmel／Mochi ResNet18，ONNX Runtime Web）',
   '### 前處理與 PIL 逐位元一致（單元測試，純 Node）',
   '- 縮放演算法直接依 **Pillow 13.0.0 原始碼**（src/libImaging/Resample.c）實作：浮點權重 → 22 位元定點係數 → 兩次通過之間以 uint8 四捨五入。',
@@ -45,7 +52,9 @@ const v23 = ['## V2.3 真實模型（Himmel／Mochi ResNet18，ONNX Runtime Web�
   '- 手機實機效能（推論時間、記憶體）未量測（本 VM 上 20 張的瀏覽器合計耗時中位 228 ms，不代表手機）；本 VM 桌面級 CPU 單張約 170 ms（WASM 單執行緒）。首次下載約 45 MB。',
   '- 色彩：已設定 colorSpaceConversion:"none"，但未以非 sRGB 的 ICC 描述檔（如 Display P3）實測；含 alpha 的 PNG 以捨棄 alpha 處理（與 PIL convert("RGB") 相同），半透明像素可能與 PIL 有差異。HEIC 僅在瀏覽器能解碼時可用。',
   '- file://（離線 ZIP 直接開啟 index.html）無法載入模型；請使用「啟動-本機伺服器」或公開網址。'].filter(Boolean).join('\n');
-let md = `# 測試報告（V2.3：真實模型整合）\n\n- 日期：${r.date}\n- 建置版本（Service Worker 快取版本）：\`${build}\`\n- 單元測試：**${g('pass')}/${g('tests')} 通過**（\`tests/unit.test.cjs\` 9 項＋\`tests/unit.v2.test.cjs\`）\n- 端對端測試（Playwright + Chromium，測試 \`dist/\` Production Build）：**${r.pass}/${r.total} 通過**\n\n## 單元測試涵蓋\n- 二元：七個指標（手算對照）、經典模型 A／B、分母為 0 → N/A、非法輸入驗證、人群方格比例化、階層式路徑機率（9,261 組組合總和恆為 1）。\n- **多類別**：3×3 手算對照（One-vs-Rest 的 TP／FN／FP／TN、Precision／Recall／Specificity／F1）、Macro／Micro／Weighted 與獨立公式對照（2–5 類 × 150 組隨機矩陣）、Micro＝Accuracy、Weighted Recall＝Accuracy、**Macro F1 ≠ Macro P 與 Macro R 的調和平均**、缺少類別／分母為 0 的排除規則。\n- **高風險合併**：四類口腔情境手算（TP 93／FN 7／FP 9／TN 91；四類錯 36 人其中 20 人不影響篩檢）、任意矩陣與任意分組的守恆性質（200 組）。\n- **ROC／AUROC／Threshold**：相同分數（ties）手算 0.875（梯形法＝配對法）、完美／反向／隨機端點、單一類別 → null、5 組固定種子資料（可重現、AUROC 隨能力遞增、兩種算法一致）、只改 Threshold 不改曲線與 AUROC、操作點必在曲線上。\n- **測驗題庫**：每區 ≥15 題（各 20 題，初階／進階各 10 題）；**每題 × 300 組種子**（共 12,000 個題目實例）驗證結構正確，並以**獨立公式**重新計算答案與程式答案比對；批改容許誤差、百分比／小數提示、非法輸入。\n\n- **V2.1 正式研究內容**：研究成果已確認與來源說明；正式架構三個 Head 的任務／輸出／訓練資料、四類風險層級與公式；設定檔不得含「待確認／暫定／尚未訓練」；正式模型比較表與成果報告逐格一致，並驗證衍生結論（Accuracy 最高者為本研究模型、AUROC 最高者為 DenseNet161、只有 ResNet18 顯著、不含 YOLO 數據）。
+let md = `# 測試報告（V3.0 — Live AI Inference）\n\n- 日期：${r.date}\n- 建置版本（Service Worker 快取版本）：\`${build}\`\n- 單元測試：**${g('pass')}/${g('tests')} 通過**（\`tests/unit.test.cjs\` 9 項＋\`tests/unit.v2.test.cjs\`）\n- 端對端測試（Playwright + Chromium，測試 \`dist/\` Production Build）：**${r.pass}/${r.total} 通過**\n\n## 單元測試涵蓋\n- 二元：七個指標（手算對照）、經典模型 A／B、分母為 0 → N/A、非法輸入驗證、人群方格比例化、階層式路徑機率（9,261 組組合總和恆為 1）。\n- **多類別**：3×3 手算對照（One-vs-Rest 的 TP／FN／FP／TN、Precision／Recall／Specificity／F1）、Macro／Micro／Weighted 與獨立公式對照（2–5 類 × 150 組隨機矩陣）、Micro＝Accuracy、Weighted Recall＝Accuracy、**Macro F1 ≠ Macro P 與 Macro R 的調和平均**、缺少類別／分母為 0 的排除規則。\n- **高風險合併**：四類口腔情境手算（TP 93／FN 7／FP 9／TN 91；四類錯 36 人其中 20 人不影響篩檢）、任意矩陣與任意分組的守恆性質（200 組）。\n- **ROC／AUROC／Threshold**：相同分數（ties）手算 0.875（梯形法＝配對法）、完美／反向／隨機端點、單一類別 → null、5 組固定種子資料（可重現、AUROC 隨能力遞增、兩種算法一致）、只改 Threshold 不改曲線與 AUROC、操作點必在曲線上。\n- **測驗題庫**：每區 ≥15 題（各 20 題，初階／進階各 10 題）；**每題 × 300 組種子**（共 12,000 個題目實例）驗證結構正確，並以**獨立公式**重新計算答案與程式答案比對；批改容許誤差、百分比／小數提示、非法輸入。\n\n- **V2.1 正式研究內容**：研究成果已確認與來源說明；正式架構三個 Head 的任務／輸出／訓練資料、四類風險層級與公式；設定檔不得含「待確認／暫定／尚未訓練」；正式模型比較表與成果報告逐格一致，並驗證衍生結論（Accuracy 最高者為本研究模型、AUROC 最高者為 DenseNet161、只有 ResNet18 顯著、不含 YOLO 數據）。
+
+${audit}
 
 ${v22}
 

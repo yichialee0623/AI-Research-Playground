@@ -445,3 +445,5 @@ details.intro > :last-child { margin-bottom: 12px; }
 @container app (max-width: 26rem) { .cm { grid-template-columns: minmax(0, .6fr) minmax(0, 1fr) minmax(0, 1fr); } }
 
 details.intro { padding: 0; }
+
+.site-footer .ver { margin-top: 6px; font-weight: 700; }

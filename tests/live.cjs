@@ -76,7 +76,8 @@ const upload = (page, name) => page.locator('.upload-btn input').setInputFiles(p
     await p.screenshot({ path: path.join(SHOT, '26-live-consent.png'), fullPage: true });
     await p.click('#live-run'); await p.waitForSelector('#live-final', { timeout: 120000 });
     const txt = await p.locator('#live-binary').innerText(); for (const k of ['Himmel', 'Mochi', '最終預測', '封閉集合二分類', '尚無準確率數據', '真實推論', 'EXIF'.slice(0, 0)]) ok(txt.includes(k), '缺少 ' + k);
-    ok(!txt.includes('類別對應暫定') && await p.locator('#live-mapping').count() === 0, '類別對應已核實，不應再顯示「暫定」提示'); ok((await p.locator('#live-binary').innerText()).includes('已依原始訓練資料的 class_to_idx 核實'), '模型資訊應註明已核實');
+    ok(!txt.includes('類別對應暫定') && await p.locator('#live-mapping').count() === 0, '類別對應已核實，不應再顯示「暫定」提示'); ok((await p.locator('#live-binary').innerText()).includes('已依原始訓練資料的 class_to_idx 核實'), '模型資訊應註明已核實'); ok(await p.locator('#live-extra').count() === 1, '模型資訊應有額外照片功能驗證'); const ex = await p.locator('#live-extra').innerText(); ok(ex.includes('20/20 張辨識正確') && ex.includes('Himmel 10 張、Mochi 10 張') && ex.includes('這不是原始獨立測試集的正式準確率'), '額外照片驗證說明：' + ex);
+    ok((await p.locator('#live-binary').innerText()).includes('原始獨立測試集'), '準確率說明');
     const pcts = (await p.locator('#live-binary .prog b').allInnerTexts()).map(parseFloat); ok(Math.abs(pcts[0] + pcts[1] - 100) < 0.11, '機率總和 ' + pcts);
     const e = ref.images['synth_landscape.png']; ok(Math.abs(pcts[0] - e.probabilities.Himmel * 100) < 0.06 && Math.abs(pcts[1] - e.probabilities.Mochi * 100) < 0.06, `畫面機率 ${pcts} vs PyTorch ${JSON.stringify(e.probabilities)}`);
     ok(!(await p.locator('.panel').innerText()).includes('教學模擬結果'), '真實推論不應標示為教學模擬結果'); await p.screenshot({ path: path.join(SHOT, '27-live-result.png'), fullPage: true });

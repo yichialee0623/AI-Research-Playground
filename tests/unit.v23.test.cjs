@@ -68,7 +68,8 @@ test('規格檔：類別對應已依 ImageFolder class_to_idx 核實；ONNX 檔�
   // 依訓練程式的規則（資料夾排序 → 索引；split('_', 1)[-1] 去前綴）重新推導，必須與 classes 完全一致
   const derived = Object.entries(cm.class_to_idx).sort((a, b) => a[1] - b[1]).map(([k]) => k.split('_').slice(1).join('_') || k); assert.deepEqual(derived, spec.classes);
   assert.deepEqual(Object.keys(cm.class_to_idx), [...Object.keys(cm.class_to_idx)].sort(), 'ImageFolder 以資料夾名稱排序'); assert.match(cm.verifiedBy, /Windows 個人電腦/);
-  assert.deepEqual(spec.classes, ['Himmel', 'Mochi']);
+  assert.deepEqual(spec.classes, ['Himmel', 'Mochi']); assert.deepEqual(cm.history.map((h) => h.status), ['unverified', 'verified', 'supported'], '保留類別對應的完整歷程');
+  const ev = spec.extraValidation; assert.deepEqual([ev.photos, ev.correct, ev.himmel.photos, ev.mochi.photos], [20, 20, 10, 10]); assert.equal(ev.isTestAccuracy, false); assert.match(ev.note, /不是原始獨立測試集的正式準確率/);
   const f = path.join(__dirname, '../models', spec.onnx.file); const buf = fs.readFileSync(f);
   assert.equal(buf.length, spec.onnx.bytes); assert.equal(sha(buf), spec.onnx.sha256);
   assert.equal(spec.preprocess.resizeShortSide, 256); assert.equal(spec.preprocess.centerCrop, 224); assert.deepEqual(spec.preprocess.mean, [0.485, 0.456, 0.406]); assert.deepEqual(spec.preprocess.std, [0.229, 0.224, 0.225]);
@@ -98,13 +99,18 @@ test('EXIF 方向：讀取 JPEG 標記（含無 EXIF、非 JPEG、損毀與截�
   assert.deepEqual(P.undoExifOrientation(new Uint8ClampedArray(8), 2, 1, 1).w, 2);
 });
 
+// 比對樣式以拼接方式組成，避免測試程式本身把名稱寫進公開 repository
+const FORBIDDEN = new RegExp([['IE', ' Lab'].join(''), ['Server', ' 3'].join(''), ['ie', 'lab'].join('')].join('|'), 'i');
+const SECRETS = new RegExp('ghp_[A-Za-z0-9]{20,}|github' + '_pat_|BEGIN (RSA |OPENSSH )?PRIVATE' + ' KEY');
 test('隱私：repository 與建置輸出只含允許的影像（QR、程序化合成測試影像、網站截圖）；沒有任何照片或私人檔案', () => {
   const { execSync } = require('node:child_process'); let files;
   try { files = execSync('git ls-files', { cwd: path.join(__dirname, '..'), stdio: ['ignore', 'pipe', 'ignore'] }).toString().split('\n').filter(Boolean); } catch (e) { return; } // 無 git 時略過
   const img = /\.(jpe?g|png|gif|webp|heic|heif|bmp|tiff?)$/i, allowed = [/^assets\/qr\//, /^dist\/assets\/qr\//, /^tests\/fixtures\/(synth_[a-z0-9_]+|exif_o[1-8])\.(png|jpg)$/, /^docs\/screenshots\//];
   const bad = files.filter((f) => img.test(f) && !allowed.some((re) => re.test(f))); assert.deepEqual(bad, [], '不允許的影像檔');
   assert.ok(!files.some((f) => /\.(pt|pth|h5|keras|ckpt|safetensors)$/i.test(f) || /parrot_resnet18_best/.test(f)), '不得提交 PyTorch 原始權重');
-  assert.deepEqual(files.filter((f) => /\.onnx$/i.test(f)), ['models/parrot_resnet18.onnx'], '只允許公開經授權的 ONNX');
+  assert.deepEqual(files.filter((f) => /\.onnx$/i.test(f)), ['models/parrot_resnet18.onnx'], '只允許公開經授權的 ONNX'); assert.deepEqual(files.filter((f) => /\.zip$/i.test(f)), [], '離線 ZIP 是本機產物，不納入 Git');
+  const textFiles = files.filter((f) => /\.(md|json|js|cjs|mjs|html|css|yml|sh|bat|command|py|webmanifest)$/.test(f) && !/^(dist\/|vendor\/)/.test(f));
+  for (const f of textFiles) { const t = fs.readFileSync(path.join(__dirname, '..', f), 'utf8'); assert.ok(!FORBIDDEN.test(t), f + ' 含研究室伺服器名稱或個人信箱'); assert.ok(!SECRETS.test(t), f + ' 疑似含憑證'); }
   // 合成影像必須由公式產生：確認測試夾具中沒有大型（可能是照片的）檔案
   for (const f of files.filter((x) => /^tests\/fixtures\/.*\.(png|jpg)$/.test(x))) assert.ok(fs.statSync(path.join(__dirname, '..', f)).size < 100 * 1024, f + ' 太大，疑似真實照片');
 });

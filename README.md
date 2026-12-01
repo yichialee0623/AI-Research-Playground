@@ -1,5 +1,7 @@
 # AI Research Playground｜人工智慧互動實驗室
 
+**版本：V3.0 — Live AI Inference**（版本紀錄見 [CHANGELOG.md](CHANGELOG.md)）。Part 2「① 二元分類」可上傳照片，在您的瀏覽器內以真實 ResNet18（ONNX）推論；影像不上傳、不儲存。
+
 2026/12/02 工業工程與工程管理學系專題展 — 口腔病灶 AI 影像辨識研究的互動教學網站。
 純前端（HTML／CSS／JavaScript，**零相依套件、無需建置工具即可執行**），不需要資料庫、登入或任何付費服務。
 

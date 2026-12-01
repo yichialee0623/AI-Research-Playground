@@ -1,14 +1,15 @@
 {
   "name": "ai-research-playground",
-  "version": "0.1.0",
+  "version": "3.0.0",
   "private": true,
-  "description": "2026/12/02 工業工程專題展｜AI Research Playground 人工智慧互動實驗室（純前端，無相依套件）",
+  "description": "AI Research Playground V3.0 — Live AI Inference｜2026 工業工程專題展（純前端，無相依套件）",
   "scripts": {
     "build": "node scripts/build.mjs",
     "serve": "node scripts/serve.mjs dist 8080",
     "dev": "node scripts/serve.mjs . 8080",
     "test:unit": "node --test tests/unit.test.cjs tests/unit.v2.test.cjs tests/unit.v21.test.cjs tests/unit.v23.test.cjs",
     "test:e2e": "node tests/e2e.cjs",
+    "package": "bash scripts/make-offline-zip.sh",
     "test:visual": "node tests/visual.cjs",
     "test:live": "node tests/live.cjs",
     "test": "npm run test:unit && npm run build && npm run test:e2e"

@@ -32,7 +32,21 @@
       "1a_Himmel",
       "1b_Mochi"
     ],
-    "totalImages": 248
+    "totalImages": 248,
+    "history": [
+      {
+        "status": "unverified",
+        "note": "初版依 ImageFolder 的資料夾排序規則與訓練程式註解推得（暫定），尚無原始 class_to_idx。"
+      },
+      {
+        "status": "verified",
+        "note": "研究者回報其個人 Windows 電腦上的 ImageFolder 輸出：class_to_idx = {'1a_Himmel': 0, '1b_Mochi': 1}，共 248 張。"
+      },
+      {
+        "status": "supported",
+        "note": "20 張有人工標記的照片功能驗證支持此對應（Himmel 10/10、Mochi 10/10）；見 extraValidation。"
+      }
+    ]
   },
   "preprocess": {
     "color": "RGB",
@@ -56,5 +70,22 @@
     "封閉集合二分類：任何輸入都只會輸出 Himmel 或 Mochi，Confidence 高不代表一定正確。",
     "目前沒有獨立測試集的準確率數據；Validation Accuracy 不等於 Test Accuracy。",
     "不是三分類模型，沒有「其他鸚鵡」類別。"
-  ]
+  ],
+  "extraValidation": {
+    "name": "額外照片功能驗證",
+    "photos": 20,
+    "correct": 20,
+    "himmel": {
+      "photos": 10,
+      "correct": 10
+    },
+    "mochi": {
+      "photos": 10,
+      "correct": 10
+    },
+    "isTestAccuracy": false,
+    "note": "這是研究者提供的 20 張有人工標記照片的功能驗證，用來確認瀏覽器端推論與原始 PyTorch 模型一致；不是原始獨立測試集的正式準確率。",
+    "details": "docs/EXTRA_PHOTO_VALIDATION.md"
+  },
+  "version": "V3.0 — Live AI Inference"
 }

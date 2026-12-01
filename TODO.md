@@ -16,7 +16,10 @@
 - [x] 簡潔模式、公式展開／收合、區域導覽、舊網址相容
 - [x] 單元測試 25 項、E2E 61 項、Service Worker 快取版本更新、離線 ZIP
 
-## V2.3 待辦（真實模型）
+## V3.0 發布後待辦（真實模型）
+- [ ] **手機實機驗證**（Samsung／Chrome 等）：首次下載 44.7 MB 的體驗、推論時間與記憶體、進度與重試、字體放大。
+- [ ] 有 EXIF 旋轉標記與非 sRGB（如 Display P3）的真實手機照片驗證（目前只有合成影像驗證）。
+- [ ] 取得原始獨立測試集的準確率後，才可在網站上說明模型準確率（目前的 20 張照片驗證不是正式準確率）。
 - [x] **類別索引已核實**（研究者於自己的 Windows 個人電腦執行 ImageFolder：`{'1a_Himmel': 0, '1b_Mochi': 1}`，248 張）；`models/parrot_spec.json` 的 `classMapping.status` 已改為 `verified`。（注意：個人電腦、研究室伺服器、Cloud Linux VM 是三個不同的環境。）
 - [x] 20 張有標記照片的**額外功能驗證**已完成（瀏覽器 ONNX 與 PyTorch 逐位元／數值一致；數值見 `docs/EXTRA_PHOTO_VALIDATION.md`）。照片不進 Git／網站／截圖／ZIP。**這不是 Test Accuracy**；原始獨立測試集的準確率仍待提供，才可在網站上說明準確率。
 - [ ] 這批照片沒有 EXIF 旋轉標記、ICC 皆為 sRGB：EXIF 還原與非 sRGB 色彩仍只有合成影像測試，尚無真實照片驗證。
