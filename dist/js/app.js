@@ -2,8 +2,8 @@
 (function () {
   var el = PG.ui.el;
   var TABS = [
-    { id: 'metrics', label: 'Part 1　AI Metrics Lab', sub: 'AI 評估指標實驗室', mod: 'tab1', def: 'confusion' },
-    { id: 'model', label: 'Part 2　AI Model Playground', sub: 'AI 模型比較實驗室', mod: 'tab2', def: 'binary' }
+    { id: 'metrics', label: 'Part 1　AI Metrics Lab', sub: 'AI 評估指標實驗室', mLabel: 'Part 1', mSub: '評估指標', mod: 'tab1', def: 'confusion' },
+    { id: 'model', label: 'Part 2　AI Model Playground', sub: 'AI 模型比較實驗室', mLabel: 'Part 2', mSub: '模型比較', mod: 'tab2', def: 'binary' }
   ];
   var app = document.getElementById('app'), cur = TABS[0], curSub = null;
 
@@ -16,7 +16,7 @@
   }
   function setHash(tab, sub) { try { history.replaceState(null, '', '#/' + tab.id + '/' + sub); } catch (e) { /* file:// 某些瀏覽器不允許 */ } }
 
-  var mainTabs = PG.ui.tabs(TABS.map(function (t) { return { id: t.id, label: t.label, sub: t.sub }; }),
+  var mainTabs = PG.ui.tabs(TABS.map(function (t) { return { id: t.id, label: t.label, sub: t.sub, mLabel: t.mLabel, mSub: t.mSub }; }),
     { class: 'main-tabs', label: '主要分頁', prefix: 'main', panelId: 'app', onSelect: function (id) { go(id, null); } });
   var bar = document.getElementById('mainTabs'); bar.replaceWith(mainTabs.el); mainTabs.el.id = 'mainTabs';
 
@@ -27,11 +27,13 @@
     setHash(cur, curSub);
   }
 
+  function setLbl(btn, long, short) { btn.querySelector('.lbl').textContent = long; btn.querySelector('.lbl-s').textContent = short; }
+
   /* 簡潔模式：收合公式、隱藏說明、放大數字（適合專題展現場） */
   var btnConcise = document.getElementById('btnConcise');
   function applyConcise(on) {
     PG.concise = on; document.body.classList.toggle('concise', on); btnConcise.setAttribute('aria-pressed', on);
-    btnConcise.querySelector('.lbl').textContent = on ? '完整模式' : '簡潔模式';
+    setLbl(btnConcise, on ? '完整模式' : '簡潔模式', on ? '完整' : '簡潔');
     document.querySelectorAll('details.formula').forEach(function (d) { d.open = !on; });
   }
   applyConcise(store('pg-concise') === '1');
@@ -42,7 +44,7 @@
   function applyTheme(t) {
     document.documentElement.setAttribute('data-theme', t);
     btnTheme.setAttribute('aria-pressed', t === 'dark');
-    btnTheme.querySelector('.lbl').textContent = t === 'dark' ? '淺色模式' : '深色模式';
+    setLbl(btnTheme, t === 'dark' ? '淺色模式' : '深色模式', t === 'dark' ? '淺色' : '深色');
     var mc = document.querySelector('meta[name="theme-color"]'); if (mc) mc.content = t === 'dark' ? '#0b1220' : '#2f55d4';
   }
   var saved = store('pg-theme');
@@ -54,7 +56,7 @@
   /* 全螢幕展示模式 */
   var btnFs = document.getElementById('btnFs');
   function fsOn() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
-  function syncFs() { btnFs.setAttribute('aria-pressed', fsOn()); btnFs.querySelector('.lbl').textContent = fsOn() ? '離開全螢幕' : '全螢幕'; document.body.classList.toggle('presentation', fsOn()); }
+  function syncFs() { btnFs.setAttribute('aria-pressed', fsOn()); setLbl(btnFs, fsOn() ? '離開全螢幕' : '全螢幕', fsOn() ? '離開' : '全螢幕'); document.body.classList.toggle('presentation', fsOn()); }
   btnFs.addEventListener('click', function () {
     var d = document.documentElement;
     try {

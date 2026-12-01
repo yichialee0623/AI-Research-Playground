@@ -19,6 +19,12 @@
 - **新增題目**：編輯 `js/data/quiz.js`，在 `BINARY` 或 `MULTI` 陣列加一筆 `{ id, area, level, tag, gen(r) }`；`gen` 回傳題目與由程式計算的答案，並附 `verify` 資料。執行 `node --test tests/unit.v2.test.cjs` 會自動用獨立公式驗算每一題。
 - **多類別計算規則**（顯示於網頁，定義於 `js/lib/multi.js`）：分母為 0 → N/A；Macro／Weighted 只納入有定義的類別並標出被排除者；Macro F1 是各類別 F1 的平均，不是 Macro P 與 Macro R 的調和平均。
 
+## V2.2：手機版 UI 修正
+- 頁首精簡：手機版站名縮短為「AI 互動實驗室」（英文名為副標）、「教學模擬」縮短標籤、四個工具鈕等寬單列（極窄或字體放大時自動變 2×2，不落單）、Part 1／Part 2 並排、手機頁首不再 sticky。
+- 區域導覽（二元／多類別／研究成果）手機版為緊湊三欄；「怎麼玩？」說明在手機版收合；研究成果數字卡片手機版為 2×2（高風險 Recall 附 87/95），極窄或字體放大時自動改單欄。
+- 以 container query（rem 單位）依字體大小自動改排，支援 Android 系統字體放大。
+- `node tests/visual.cjs`：8 種寬度 × 淺色／深色 × 字體 100–200% 的版面檢查（文字超出容器、標題重疊、工具列落單、頁首佔比…）。
+
 ## 本機使用（離線）
 | 平台 | 方式 |
 |---|---|
@@ -34,6 +40,7 @@ node scripts/serve.mjs . 8080   # 直接伺服原始碼
 node --test tests/unit.test.cjs tests/unit.v2.test.cjs # 單元測試
 node scripts/make-report.cjs    # 由測試結果更新 TEST_REPORT.md
 node tests/e2e.cjs              # 端對端測試（需 Playwright + Chromium，先 build）
+node tests/visual.cjs           # 手機／平板／桌面視覺版面檢查
 ```
 ## 專案結構
 ```

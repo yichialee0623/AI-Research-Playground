@@ -308,7 +308,7 @@ const overflow = async () => page.evaluate(() => document.documentElement.scroll
   await t('研究成果頁：已確認、資料來源、四項成果；不得出現「待研究者確認」', async () => {
     await page.goto(base + '#/metrics/research'); await page.reload(); await page.waitForSelector('.real-zone');
     eq(await txt('#res-source'), '資料來源：115 年 11 月 22 日領航專題成果報告書，獨立測試集正式評估結果。');
-    const body = await page.locator('.panel').innerText(); for (const k of ['168', '82.7', '0.948', '91.6', '在 168 張獨立測試影像中，125 張異常影像皆未被模型判定為正常（0/125）。']) ok(body.includes(k), k);
+    const body = await page.locator('.panel').innerText(); for (const k of ['168', '82.7', '0.948', '91.6', '87/95', '在 168 張獨立測試影像中，125 張異常影像皆未被模型判定為正常（0/125）。']) ok(body.includes(k), k);
     ok(!body.includes('待研究者確認') && !body.includes('待確認') && !body.includes('公開前仍須'), '不應再有待確認'); eq(await page.locator('.badge.pending').count(), 0);
     eq(await txt('#cv-val'), '0.943 ± 0.018'); const cv = await page.locator('#h-cv').locator('xpath=ancestor::section').innerText(); ok(cv.includes('不同的實驗') && !cv.includes('0.948 ±'), '五折交叉驗證獨立呈現');
     const main = await page.locator('#h-res').locator('xpath=ancestor::section').innerText(); ok(!main.includes('0.943'), '獨立測試集區塊不含交叉驗證數字');

@@ -295,7 +295,7 @@
   var BUILD = { binary: buildBinary, multi: buildMulti, yolo: buildYolo, hier: buildHier, compare: buildCompare };
   var panel, tabsApi, curSub, onSubCb, pickerBtns = {}, noteBox;
 
-  function showPanel(id) { curSub = id; panel.innerHTML = ''; panel.setAttribute('aria-labelledby', 't2-tab-' + id); panel.append(BUILD[id]()); }
+  function showPanel(id) { curSub = id; panel.innerHTML = ''; panel.setAttribute('aria-labelledby', 't2-tab-' + id); panel.append(BUILD[id]()); PG.ui.compactIntros(panel); }
   function rerenderPanel() { showPanel(curSub); }
   function selectImage(id) {
     st.img = id; Object.keys(pickerBtns).forEach(function (k) { pickerBtns[k].setAttribute('aria-pressed', k === id); });
@@ -332,8 +332,8 @@
       panel = el('div', { class: 'panel', role: 'tabpanel', id: 't2-panel' });
       noteBox = el('div', { 'aria-live': 'polite' });
       tabsApi = PG.ui.tabs(SUBS, { prefix: 't2', panelId: 't2-panel', label: 'AI 模型比較實驗室子分頁', onSelect: function (id) { showPanel(id); onSub(id); } });
-      root.append(el('h2', {}, 'AI Model Playground｜AI 模型比較實驗室'),
-        el('p', { class: 'muted' }, '同一張影像，四種模型架構會怎麼看？主角是我飼養的兩隻虎皮鸚鵡：Himmel 與 Mochi。'),
+      root.append(el('h2', {}, el('span', { class: 't-d' }, 'AI Model Playground｜AI 模型比較實驗室'), el('span', { class: 't-m' }, 'AI 模型比較實驗室')),
+        el('p', { class: 'muted lead' }, '同一張影像，四種模型架構會怎麼看？主角是我飼養的兩隻虎皮鸚鵡：Himmel 與 Mochi。'),
         el('div', { class: 'callout warn' }, el('b', {}, '目前為互動教學模擬模式：'), '本頁不載入正式研究模型權重，也不執行即時影像推論。滑桿、示範影像與模型輸出均為教學用模擬資料。本頁的階層式 ConvNeXt-Tiny 架構則依據本研究實際使用的模型設計呈現；正式研究成果請見 Part 1 的 Our Research。'),
         el('section', { class: 'card', 'aria-label': '共用影像選擇區' }, el('h3', {}, '1. 選一張影像，四種模型共用'), buildPicker(), noteBox),
         tabsApi.el, panel);

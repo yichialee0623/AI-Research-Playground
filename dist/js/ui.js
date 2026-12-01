@@ -27,8 +27,10 @@ window.PG = window.PG || {};
     var bar = el('div', { class: opts.class || 'sub-tabs', role: 'tablist', 'aria-label': opts.label });
     var btns = {};
     items.forEach(function (it) {
+      // 手機版可使用較短的 mLabel／mSub（桌面顯示完整文字）
+      var dual = function (a, m) { return m === undefined ? a : [el('span', { class: 't-d' }, a), el('span', { class: 't-m' }, m)]; };
       var b = el('button', { type: 'button', role: 'tab', id: opts.prefix + '-tab-' + it.id, 'aria-selected': 'false', tabindex: '-1', 'aria-controls': opts.panelId },
-        it.sub ? [el('b', {}, it.label), el('span', {}, it.sub)] : it.label);
+        it.sub ? [el('b', {}, dual(it.label, it.mLabel)), el('span', {}, dual(it.sub, it.mSub))] : dual(it.label, it.mLabel));
       b.addEventListener('click', function () { select(it.id, true); });
       b.addEventListener('keydown', function (e) {
         var i = items.findIndex(function (x) { return x.id === it.id; }), j = -1;
@@ -62,8 +64,17 @@ window.PG = window.PG || {};
     return d;
   }
 
+  /** 手機版：把「怎麼玩？」說明收合成可展開的區塊，讓互動區更靠近畫面上方 */
+  function compactIntros(root) {
+    if (!window.matchMedia || !matchMedia('(max-width: 640px)').matches) return;
+    root.querySelectorAll('div.intro').forEach(function (d) {
+      var det = el('details', { class: 'intro' }), sum = el('summary', {}, '怎麼玩？（點開看步驟）');
+      det.append(sum); Array.prototype.slice.call(d.childNodes, 1).forEach(function (n) { det.append(n); }); d.replaceWith(det);
+    });
+  }
+
   function pct(x, d) { return Metrics.fmtPct(x, d); }
   function simBadge() { return el('span', { class: 'badge sim', title: PG.TEXT.simNote }, '◇ ', PG.TEXT.simBadge); }
 
-  PG.ui = { details: details, el: el, esc: esc, tabs: tabs, toast: toast, pct: pct, simBadge: simBadge };
+  PG.ui = { compactIntros: compactIntros, details: details, el: el, esc: esc, tabs: tabs, toast: toast, pct: pct, simBadge: simBadge };
 })();

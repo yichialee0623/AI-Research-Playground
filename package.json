@@ -9,6 +9,7 @@
     "dev": "node scripts/serve.mjs . 8080",
     "test:unit": "node --test tests/unit.test.cjs tests/unit.v2.test.cjs tests/unit.v21.test.cjs",
     "test:e2e": "node tests/e2e.cjs",
+    "test:visual": "node tests/visual.cjs",
     "test": "npm run test:unit && npm run build && npm run test:e2e"
   }
 }

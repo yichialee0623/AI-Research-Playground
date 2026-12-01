@@ -15,7 +15,7 @@ PG.RESEARCH = {
     { label: '測試集', en: 'Test set', value: '168', unit: '張影像' },
     { label: '整體準確率', en: 'Accuracy', value: '82.7', unit: '%' },
     { label: '宏平均 AUROC', en: 'Macro AUROC', value: '0.948', unit: '' },
-    { label: '高風險 Recall', en: 'High-risk Recall', value: '91.6', unit: '%' }
+    { label: '高風險 Recall', en: 'High-risk Recall', value: '91.6', unit: '%', detail: '87/95' }
   ],
   highlight: '在 168 張獨立測試影像中，125 張異常影像皆未被模型判定為正常（0/125）。',
   // 五折交叉驗證是與獨立測試集不同的實驗，必須分開呈現

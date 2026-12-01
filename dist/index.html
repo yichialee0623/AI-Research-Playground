@@ -17,17 +17,19 @@
     <div class="header-row">
       <div class="brand">
         <img class="brand-mark" src="assets/icon.svg" alt="" width="40" height="40">
-        <div>
-          <h1>AI Research Playground</h1>
-          <small>人工智慧互動實驗室｜2026 工業工程專題展</small>
+        <div class="brand-text">
+          <h1><span class="t-d">AI Research Playground</span><span class="t-m">AI 互動實驗室</span></h1>
+          <small><span class="t-d">人工智慧互動實驗室｜2026 工業工程專題展</span><span class="t-m">AI Research Playground</span></small>
         </div>
       </div>
       <div class="tools">
-        <span class="mode-pill" id="modePill" title="互動教學模擬模式：不載入正式研究模型權重，也不執行即時推論"><span class="dot"></span>Simulation Mode｜教學模擬</span>
-        <button class="btn sm" id="btnConcise" type="button" aria-pressed="false" title="簡潔模式：收合公式、隱藏說明、放大數字，適合展場展示"><span aria-hidden="true">☰</span><span class="lbl">簡潔模式</span></button>
-        <button class="btn sm" id="btnTheme" type="button" aria-pressed="false" title="切換淺色／深色模式"><span aria-hidden="true">◐</span><span class="lbl">深色模式</span></button>
-        <button class="btn sm" id="btnFs" type="button" aria-pressed="false" title="全螢幕展示模式"><span aria-hidden="true">⛶</span><span class="lbl">全螢幕</span></button>
-        <button class="btn sm" id="btnReset" type="button" title="將目前分頁的所有設定還原為預設值"><span aria-hidden="true">↺</span><span class="lbl">一鍵重設</span></button>
+        <span class="mode-pill" id="modePill" title="互動教學模擬模式：不載入正式研究模型權重，也不執行即時推論"><span class="dot"></span><span class="t-d">Simulation Mode｜</span>教學模擬</span>
+        <div class="tool-btns">
+          <button class="btn sm" id="btnConcise" type="button" aria-pressed="false" title="簡潔模式：收合公式、隱藏說明、放大數字，適合展場展示"><span aria-hidden="true" class="ico">☰</span><span class="lbl">簡潔模式</span><span class="lbl-s">簡潔</span></button>
+          <button class="btn sm" id="btnTheme" type="button" aria-pressed="false" title="切換淺色／深色模式"><span aria-hidden="true" class="ico">◐</span><span class="lbl">深色模式</span><span class="lbl-s">深色</span></button>
+          <button class="btn sm" id="btnFs" type="button" aria-pressed="false" title="全螢幕展示模式"><span aria-hidden="true" class="ico">⛶</span><span class="lbl">全螢幕</span><span class="lbl-s">全螢幕</span></button>
+          <button class="btn sm" id="btnReset" type="button" title="將目前分頁的所有設定還原為預設值"><span aria-hidden="true" class="ico">↺</span><span class="lbl">一鍵重設</span><span class="lbl-s">重設</span></button>
+        </div>
       </div>
     </div>
     <div class="main-tabs" role="tablist" aria-label="主要分頁" id="mainTabs"></div>

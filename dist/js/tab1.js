@@ -266,10 +266,10 @@
     var R = PG.RESEARCH;
     return el('div', { class: 'stack' },
       el('section', { class: 'card real-zone', 'aria-labelledby': 'h-res' },
-        el('h3', { id: 'h-res' }, R.title, ' ', el('span', { class: 'badge real' }, '● 真實研究數據')),
+        el('h3', { id: 'h-res' }, R.title.split('：').map(function (t, i) { return el('span', { class: 'nw' }, t + (i === 0 ? '：' : '')); }), ' ', el('span', { class: 'badge real' }, '● 真實研究數據')),
         el('p', { class: 'muted', id: 'res-source' }, R.source),
         el('div', { class: 'stats' }, R.items.map(function (it) {
-          return el('div', { class: 'stat' }, el('div', { class: 'lbl' }, it.label), el('div', { class: 'num-big' }, it.value, el('small', { style: 'font-size:1.1rem' }, it.unit ? ' ' + it.unit : '')), el('div', { class: 'en' }, it.en));
+          return el('div', { class: 'stat' }, el('div', { class: 'lbl' }, it.label), el('div', { class: 'num-big' }, it.value, el('small', {}, it.unit ? ' ' + it.unit : '')), el('div', { class: 'en' }, it.en + (it.detail ? '（' + it.detail + '）' : '')));
         })),
         el('div', { class: 'callout keep' }, R.highlight),
         el('ul', { class: 'plain' }, R.notes.map(function (n) { return el('li', {}, n); }))),
@@ -285,9 +285,9 @@
 
   /* ================= 組裝：三大區域（二元／多類別／我們的研究成果） ================= */
   var REGIONS = [
-    { id: 'binary', label: '二元分類', sub: 'Binary Classification', quiz: '二元分類', secs: [{ id: 'confusion', label: '混淆矩陣與指標' }, { id: 'trap', label: 'Accuracy 陷阱：A vs B' }, { id: 'roc', label: 'ROC 與 AUROC' }] },
-    { id: 'multi', label: '多類別分類', sub: 'Multi-class Classification', quiz: '多類別分類', secs: [{ id: 'multi', label: '混淆矩陣與指標' }, { id: 'merge', label: '合併為二元（高風險篩檢）' }] },
-    { id: 'research', label: '我們的研究成果', sub: 'Our Research', secs: [{ id: 'research', label: '研究成果' }] }
+    { id: 'binary', label: '二元分類', sub: 'Binary Classification', mLabel: '二元分類', mSub: '', quiz: '二元分類', secs: [{ id: 'confusion', label: '混淆矩陣與指標' }, { id: 'trap', label: 'Accuracy 陷阱：A vs B' }, { id: 'roc', label: 'ROC 與 AUROC' }] },
+    { id: 'multi', label: '多類別分類', sub: 'Multi-class Classification', mLabel: '多類別', mSub: '', quiz: '多類別分類', secs: [{ id: 'multi', label: '混淆矩陣與指標' }, { id: 'merge', label: '合併為二元（高風險篩檢）' }] },
+    { id: 'research', label: '我們的研究成果', sub: 'Our Research', mLabel: '研究成果', mSub: '', secs: [{ id: 'research', label: '研究成果' }] }
   ];
   var BUILDERS = {
     confusion: buildConfusion, trap: buildTrap, research: buildResearch,
@@ -310,10 +310,10 @@
       var loc = resolve(sub), cur = { region: loc.region, sec: loc.sec }, quizCache = {};
       var secHost = el('div', {}), panel = el('div', { class: 'panel', role: 'tabpanel', id: 't1-panel' }), quizHost = el('div', {}), navHost = el('div', {});
 
-      var regionTabs = PG.ui.tabs(REGIONS.map(function (r) { return { id: r.id, label: r.label, sub: r.sub }; }),
+      var regionTabs = PG.ui.tabs(REGIONS.map(function (r) { return { id: r.id, label: r.label, sub: r.sub, mLabel: r.mLabel, mSub: r.mSub }; }),
         { class: 'region-nav', prefix: 't1r', panelId: 't1-panel', label: 'Part 1 分區：二元分類、多類別分類、我們的研究成果', onSelect: function (id) { var r = REGIONS.filter(function (x) { return x.id === id; })[0]; showRegion(r, r.secs[0].id); onSub(cur.sec); } });
 
-      function showSec(id) { cur.sec = id; panel.innerHTML = ''; panel.setAttribute('aria-labelledby', 't1-tab-' + id); panel.append(BUILDERS[id]()); }
+      function showSec(id) { cur.sec = id; panel.innerHTML = ''; panel.setAttribute('aria-labelledby', 't1-tab-' + id); panel.append(BUILDERS[id]()); PG.ui.compactIntros(panel); }
       function showRegion(r, secId) {
         cur.region = r; regionTabs.select(r.id, false);
         secHost.innerHTML = '';
@@ -333,7 +333,7 @@
           prev ? el('button', { type: 'button', class: 'btn', onclick: go(prev) }, '← ' + prev.label) : null, next ? el('button', { type: 'button', class: 'btn primary', onclick: go(next) }, next.label + ' →') : null);
       }
 
-      root.append(el('h2', {}, 'AI Metrics Lab｜AI 評估指標實驗室'), el('p', { class: 'muted' }, '輸入數字、拖曳滑桿，親眼看看 AI 評估指標在說什麼。'), regionTabs.el, secHost, panel, quizHost, navHost);
+      root.append(el('h2', {}, el('span', { class: 't-d' }, 'AI Metrics Lab｜AI 評估指標實驗室'), el('span', { class: 't-m' }, 'AI 評估指標實驗室')), el('p', { class: 'muted lead' }, '輸入數字、拖曳滑桿，親眼看看 AI 評估指標在說什麼。'), regionTabs.el, secHost, panel, quizHost, navHost);
       showRegion(loc.region, loc.sec);
       if (loc.quiz) setTimeout(jumpQuiz, 60);
       return cur.sec;
