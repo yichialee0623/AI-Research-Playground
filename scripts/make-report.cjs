@@ -2,11 +2,17 @@
 const fs = require('fs'), cp = require('child_process'), path = require('path');
 const ROOT = path.join(__dirname, '..'), URL = 'https://yichialee0623.github.io/AI-Research-Playground/';
 const r = JSON.parse(fs.readFileSync(path.join(ROOT, 'test-results.json'), 'utf8'));
-const out = cp.spawnSync('node', ['--test', 'tests/unit.test.cjs', 'tests/unit.v2.test.cjs', 'tests/unit.v21.test.cjs', 'tests/unit.v23.test.cjs'], { cwd: ROOT, encoding: 'utf8' }).stdout;
+const out = cp.spawnSync('node', ['--test', 'tests/unit.test.cjs', 'tests/unit.v2.test.cjs', 'tests/unit.v21.test.cjs', 'tests/unit.v23.test.cjs', 'tests/unit.v303.test.cjs'], { cwd: ROOT, encoding: 'utf8' }).stdout;
 const g = (k) => Number((out.match(new RegExp('# ' + k + ' (\\d+)')) || [0, 0])[1]);
 const vis = fs.existsSync(path.join(ROOT, 'visual-results.json')) ? JSON.parse(fs.readFileSync(path.join(ROOT, 'visual-results.json'), 'utf8')) : null;
 const live = fs.existsSync(path.join(ROOT, 'live-results.json')) ? JSON.parse(fs.readFileSync(path.join(ROOT, 'live-results.json'), 'utf8')) : null;
 const build = fs.readFileSync(path.join(ROOT, 'dist', 'sw.js'), 'utf8').match(/const BUILD = '(\w+)'/)[1];
+const v303 = ['## V3.0.3 展場公開範例照片',
+  '- 功能：七種類別的緊湊縮圖格、點選後以真實 ResNet18 ONNX 推論；模型未載入時顯示「載入模型」與「執行」按鈕（不自動下載）；已載入時切換照片自動重新推論；保留自行上傳；人工標記與模型預測分開；非目標類別只展示封閉集合限制。',
+  '- 驗證（全部使用**程序化合成影像**模擬已授權清單；assets/samples 實際仍為空，沒有任何真實或私人照片）：單元測試（清單驗證、類別、JPEG 中繼資料偵測含 EXIF／XMP／ICC／註解注入、整理腳本移除 EXIF／GPS 並轉正方向且拒絕私人資料夾）；E2E（分組與順序、只載入縮圖、點選不下載模型、鍵盤操作、手機 320／360／390px 每列 ≥ 4 張且無橫向溢出）；真實推論 E2E（載入→推論→切換自動推論→七類逐一檢查標記／限制展示／紅黃警告、與自行上傳同一檔案的機率完全相同、只有同源 GET）。',
+  '- 建置檢查：含 EXIF 的照片、未列入清單的檔案都會使建置失敗（已用實例驗證後還原）。',
+  '- 限制：公開照片是否含可識別的人臉、地址等資訊，需由研究者確認；實體手機的縮圖操作尚未實測。',
+  ''].join('\n');
 const v302 = ['## V3.0.2 修正：推論結果區出現「null」文字（UI Bug）',
   '- 實體 Samsung Android 測試 V3.0.1 時回報：真實推論完成後結果區出現兩次「null」。原因：結果區以原生 `append()` 加入條件式子節點，條件不成立時傳入 null，DOM 會把它轉成文字。修正：新增 `PG.ui.add()`（略過 null／undefined／false）；紅色（封閉集合）與黃色（尚無準確率）警告完整保留。',
   '- 全面檢查：`js/` 內所有原生 append／prepend 逐一掃描，只有這一處含條件式。',
@@ -72,7 +78,9 @@ const v23 = ['## V2.3 真實模型（Himmel／Mochi ResNet18，ONNX Runtime Web�
   '- 手機實機效能（推論時間、記憶體）未量測（本 VM 上 20 張的瀏覽器合計耗時中位 228 ms，不代表手機）；本 VM 桌面級 CPU 單張約 170 ms（WASM 單執行緒）。首次下載約 45 MB。',
   '- 色彩：已設定 colorSpaceConversion:"none"，但未以非 sRGB 的 ICC 描述檔（如 Display P3）實測；含 alpha 的 PNG 以捨棄 alpha 處理（與 PIL convert("RGB") 相同），半透明像素可能與 PIL 有差異。HEIC 僅在瀏覽器能解碼時可用。',
   '- file://（離線 ZIP 直接開啟 index.html）無法載入模型；請使用「啟動-本機伺服器」或公開網址。'].filter(Boolean).join('\n');
-let md = `# 測試報告（V3.0.2 — Live AI Inference）\n\n- 日期：${r.date}\n- 建置版本（Service Worker 快取版本）：\`${build}\`\n- 單元測試：**${g('pass')}/${g('tests')} 通過**（\`tests/unit.test.cjs\` 9 項＋\`tests/unit.v2.test.cjs\`）\n- 端對端測試（Playwright + Chromium，測試 \`dist/\` Production Build）：**${r.pass}/${r.total} 通過**\n\n## 單元測試涵蓋\n- 二元：七個指標（手算對照）、經典模型 A／B、分母為 0 → N/A、非法輸入驗證、人群方格比例化、階層式路徑機率（9,261 組組合總和恆為 1）。\n- **多類別**：3×3 手算對照（One-vs-Rest 的 TP／FN／FP／TN、Precision／Recall／Specificity／F1）、Macro／Micro／Weighted 與獨立公式對照（2–5 類 × 150 組隨機矩陣）、Micro＝Accuracy、Weighted Recall＝Accuracy、**Macro F1 ≠ Macro P 與 Macro R 的調和平均**、缺少類別／分母為 0 的排除規則。\n- **高風險合併**：四類口腔情境手算（TP 93／FN 7／FP 9／TN 91；四類錯 36 人其中 20 人不影響篩檢）、任意矩陣與任意分組的守恆性質（200 組）。\n- **ROC／AUROC／Threshold**：相同分數（ties）手算 0.875（梯形法＝配對法）、完美／反向／隨機端點、單一類別 → null、5 組固定種子資料（可重現、AUROC 隨能力遞增、兩種算法一致）、只改 Threshold 不改曲線與 AUROC、操作點必在曲線上。\n- **測驗題庫**：每區 ≥15 題（各 20 題，初階／進階各 10 題）；**每題 × 300 組種子**（共 12,000 個題目實例）驗證結構正確，並以**獨立公式**重新計算答案與程式答案比對；批改容許誤差、百分比／小數提示、非法輸入。\n\n- **V2.1 正式研究內容**：研究成果已確認與來源說明；正式架構三個 Head 的任務／輸出／訓練資料、四類風險層級與公式；設定檔不得含「待確認／暫定／尚未訓練」；正式模型比較表與成果報告逐格一致，並驗證衍生結論（Accuracy 最高者為本研究模型、AUROC 最高者為 DenseNet161、只有 ResNet18 顯著、不含 YOLO 數據）。
+let md = `# 測試報告（V3.0.3 — Live AI Inference）\n\n- 日期：${r.date}\n- 建置版本（Service Worker 快取版本）：\`${build}\`\n- 單元測試：**${g('pass')}/${g('tests')} 通過**（\`tests/unit.test.cjs\` 9 項＋\`tests/unit.v2.test.cjs\`）\n- 端對端測試（Playwright + Chromium，測試 \`dist/\` Production Build）：**${r.pass}/${r.total} 通過**\n\n## 單元測試涵蓋\n- 二元：七個指標（手算對照）、經典模型 A／B、分母為 0 → N/A、非法輸入驗證、人群方格比例化、階層式路徑機率（9,261 組組合總和恆為 1）。\n- **多類別**：3×3 手算對照（One-vs-Rest 的 TP／FN／FP／TN、Precision／Recall／Specificity／F1）、Macro／Micro／Weighted 與獨立公式對照（2–5 類 × 150 組隨機矩陣）、Micro＝Accuracy、Weighted Recall＝Accuracy、**Macro F1 ≠ Macro P 與 Macro R 的調和平均**、缺少類別／分母為 0 的排除規則。\n- **高風險合併**：四類口腔情境手算（TP 93／FN 7／FP 9／TN 91；四類錯 36 人其中 20 人不影響篩檢）、任意矩陣與任意分組的守恆性質（200 組）。\n- **ROC／AUROC／Threshold**：相同分數（ties）手算 0.875（梯形法＝配對法）、完美／反向／隨機端點、單一類別 → null、5 組固定種子資料（可重現、AUROC 隨能力遞增、兩種算法一致）、只改 Threshold 不改曲線與 AUROC、操作點必在曲線上。\n- **測驗題庫**：每區 ≥15 題（各 20 題，初階／進階各 10 題）；**每題 × 300 組種子**（共 12,000 個題目實例）驗證結構正確，並以**獨立公式**重新計算答案與程式答案比對；批改容許誤差、百分比／小數提示、非法輸入。\n\n- **V2.1 正式研究內容**：研究成果已確認與來源說明；正式架構三個 Head 的任務／輸出／訓練資料、四類風險層級與公式；設定檔不得含「待確認／暫定／尚未訓練」；正式模型比較表與成果報告逐格一致，並驗證衍生結論（Accuracy 最高者為本研究模型、AUROC 最高者為 DenseNet161、只有 ResNet18 顯著、不含 YOLO 數據）。
+
+${v303}
 
 ${v302}
 

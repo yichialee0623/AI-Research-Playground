@@ -6,6 +6,14 @@ fs.mkdirSync(SHOT, { recursive: true });
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((q, r) => { let p = new URL(q.url, 'http://x').pathname; if (p.endsWith('/')) p += 'index.html'; try { const b = fs.readFileSync(path.join(DIST, p)); r.writeHead(200, { 'Content-Type': types[path.extname(p)] || 'application/octet-stream' }); r.end(b); } catch { r.writeHead(404); r.end(); } });
 
+const FXD = path.join(ROOT, 'tests/fixtures');
+// V3.0.3：以程序化合成影像模擬「已授權的公開範例照片」清單（assets/samples 實際仍為空；不使用任何真實照片）
+const SAMPLE_ITEMS = [['himmel-1', 'himmel', 'himmel'], ['himmel-2', 'himmel', 'mochi'], ['mochi-1', 'mochi', 'mochi'], ['both-1', 'both', 'both'], ['unknown-1', 'unknown-budgie', 'unknown_budgie'], ['bird-1', 'other-bird', 'other_bird'], ['cage-1', 'empty-cage', 'empty_cage'], ['object-1', 'non-bird', 'non_bird']];
+const SAMPLE_MAN = { version: 1, authorized: true, samples: SAMPLE_ITEMS.map(([id, category, fx]) => ({ id, category, file: id + '.jpg', thumb: id + '-thumb.jpg', alt: '合成範例 ' + id, authorization: '測試用合成影像', _fx: fx })) };
+async function routeSamples(pg, log) {
+  await pg.route('**/assets/samples/manifest.json', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(SAMPLE_MAN) }));
+  await pg.route('**/assets/samples/*.jpg', (r) => { const f = r.request().url().split('/').pop(), id = f.replace(/(-thumb)?\.jpg$/, ''), it = SAMPLE_MAN.samples.find((x) => x.id === id); if (log) log.push(f); r.fulfill({ contentType: 'image/jpeg', body: fs.readFileSync(path.join(FXD, 'synth_cat_' + it._fx + (/-thumb/.test(f) ? '_thumb' : '') + '.jpg')) }); });
+}
 const results = []; let page;
 async function t(name, fn) { try { await fn(); results.push({ name, ok: true }); console.log('✔', name); } catch (e) { results.push({ name, ok: false, err: String(e.message).split('\n')[0] }); console.log('✖', name, '→', String(e.message).split('\n')[0]); } }
 const eq = (a, b, m) => { if (a !== b) throw new Error(`${m || ''} 期望 ${JSON.stringify(b)}，實際 ${JSON.stringify(a)}`); };
@@ -206,6 +214,36 @@ const overflow = async () => page.evaluate(() => document.documentElement.scroll
     await page.locator('.seg button', { hasText: '鸚鵡教學類比' }).click(); b = await junk(); ok(b.length === 0, '階層式鸚鵡類比：' + JSON.stringify(b));
     // 檢查器本身有效：注入原生 append(null) 必須被抓到
     await page.evaluate(() => { document.querySelector('main').append(null, undefined); }); b = await junk(); ok(b.length >= 2, '檢查器必須能抓到原生 append(null)：' + JSON.stringify(b));
+  });
+  await t('V3.0.3 公開範例照片：依七種類別分組的縮圖、點選後只顯示該照片；模型未載入時提供「載入模型」與「執行」按鈕且不自動下載', async () => {
+    const ctx0 = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' }), page = await ctx0.newPage(); // 新的 context（無 Service Worker），page.route 才能攔截到範例請求
+    const reqs = [], files = []; const onReq = (r) => reqs.push(r.url()); page.on('request', onReq); await routeSamples(page, files);
+    await page.goto(base + '#/model/binary'); await page.reload(); await page.waitForSelector('.sthumb'); await page.waitForTimeout(300);
+    ok(await page.locator('.sgroups').evaluate((e) => getComputedStyle(e).gridTemplateColumns.split(' ').length) >= 3, '桌面版類別分欄排列（不是七列各佔一整行）'); eq(await page.locator('.sthumb').count(), 8); eq((await page.locator('.sgroup').evaluateAll((g) => g.map((x) => x.dataset.cat))).join(), 'himmel,mochi,both,unknown-budgie,other-bird,empty-cage,non-bird');
+    const heads = await page.locator('.sgroup h5').allInnerTexts(); for (const k of ['Himmel', 'Mochi', 'Himmel 與 Mochi 同框', '陌生虎皮鸚鵡', '其他鳥類', '空鳥籠', '非鳥類物品']) ok(heads.some((h) => h.includes(k)), '缺少類別 ' + k);
+    eq(await page.locator('.sgroup .badge', { hasText: '不是 Himmel／Mochi' }).count(), 4, '四個非目標類別有標示');
+    ok(files.every((f) => /-thumb\.jpg$|manifest/.test(f)), '選擇前只載入縮圖：' + files); ok(!(await page.locator('#live-samples-none').count()), '已有範例時不顯示預留說明');
+    ok(!reqs.some((u) => /\.onnx|vendor\/ort|\.wasm/.test(u)), '進入頁面不下載模型');
+    await page.locator('[data-sample="cage-1"]').click(); await page.waitForSelector('#live-input img[alt^="公開範例照片"]');
+    eq(await page.getAttribute('[data-sample="cage-1"]', 'aria-pressed'), 'true'); eq(await page.locator('.sthumb[aria-pressed="true"]').count(), 1);
+    ok(files.includes('cage-1.jpg'), '點選後才載入完整照片'); ok((await page.locator('#live-input .imgbox').innerText()).includes('公開範例照片'), '標示為公開範例');
+    ok(await page.locator('#live-load').isEnabled() && await page.locator('#live-run').isEnabled(), '載入與執行按鈕可按'); eq(await page.locator('#live-final, .prog').count(), 0, '模型未載入：不自動推論、沒有機率');
+    ok(!reqs.some((u) => /\.onnx|vendor\/ort|\.wasm/.test(u)), '點選照片不會自動下載模型：' + reqs.filter((u) => /onnx|ort|wasm/.test(u))); page.off('request', onReq);
+    await page.keyboard.press('Tab'); await page.locator('[data-sample="mochi-1"]').focus(); await page.keyboard.press('Enter'); await page.waitForSelector('[data-sample="mochi-1"][aria-pressed="true"]'); eq(await page.locator('.sthumb[aria-pressed="true"]').count(), 1, '鍵盤可選取、切換');
+    await page.locator('#live-file').setInputFiles(path.join(FXD, 'synth_square.png')); await page.waitForSelector('#live-input img[alt^="使用者上傳"]'); eq(await page.locator('.sthumb[aria-pressed="true"]').count(), 0, '自行上傳後不再選取範例'); ok(await page.locator('#live-file').count() === 1, '保留自行上傳');
+    await page.screenshot({ path: path.join(SHOT, '30-samples-desktop.png'), fullPage: true }); await ctx0.close();
+  });
+  await t('V3.0.3 手機版：範例縮圖緊湊排列（每列 ≥ 4 張）、點得到、無橫向捲動', async () => {
+    for (const w of [320, 360, 390]) {
+      const ctx = await browser.newContext({ viewport: { width: w, height: 800 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, serviceWorkers: 'block' }), p = await ctx.newPage(); await routeSamples(p);
+      await p.goto(base + '#/model/binary'); await p.waitForSelector('.sthumb'); await p.waitForTimeout(250);
+      const g = await p.evaluate(() => { const r = [...document.querySelectorAll('.sthumb')].map((b) => b.getBoundingClientRect()); const tops = [...new Set(r.map((x) => Math.round(x.top)))]; return { minW: Math.min(...r.map((x) => x.width)), minH: Math.min(...r.map((x) => x.height)), cols: document.querySelector('.sgrid') ? getComputedStyle(document.querySelector('.sgrid')).gridTemplateColumns.split(' ').length : 0, over: document.documentElement.scrollWidth - document.documentElement.clientWidth, rows: tops.length }; });
+      ok(g.cols >= 4, w + 'px 每列 ' + g.cols + ' 張'); ok(g.minW >= 44 && g.minH >= 44, w + 'px 縮圖太小 ' + g.minW + '×' + g.minH); ok(g.over <= 1, w + 'px 橫向溢出 ' + g.over);
+      await p.locator('[data-sample="both-1"]').tap(); await p.waitForSelector('#live-input img[alt^="公開範例照片"]'); ok(await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth <= 1), w + 'px 選取後溢出');
+      const vis = await p.locator('#live-input').evaluate((e) => { const r = e.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }); ok(vis, w + 'px 選取後應看得到所選照片');
+      if (w === 390) await p.screenshot({ path: path.join(SHOT, '31-samples-phone.png'), fullPage: true });
+      await ctx.close();
+    }
   });
   await t('綜合比較：四個模型卡、所有比較項目、免責說明', async () => {
     await page.click('#t2-tab-compare'); eq(await page.locator('.compare .model-card').count(), 4); const txt = await page.locator('.compare').innerText();

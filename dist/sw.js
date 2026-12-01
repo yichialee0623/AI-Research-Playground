@@ -1,6 +1,6 @@
 /* Service Worker：預先快取所有靜態檔案，讓網站在沒有網路時也能使用。
  * 建置時 scripts/build.mjs 會把下方兩個佔位符號換成實際內容。 */
-const BUILD = '303d8c76cb';
+const BUILD = 'ee23cb671a';
 const ASSETS = [
   "./",
   "./assets/icon.svg",
@@ -19,6 +19,7 @@ const ASSETS = [
   "./js/lib/preprocess.js",
   "./js/lib/quiz.js",
   "./js/lib/roc.js",
+  "./js/lib/samples.js",
   "./js/live.js",
   "./js/quiz-ui.js",
   "./js/tab1-multi.js",

@@ -457,3 +457,18 @@ details.intro > :last-child { margin-bottom: 12px; }
 details.intro { padding: 0; }
 
 .site-footer .ver { margin-top: 6px; font-weight: 700; }
+
+/* V3.0.3 公開範例照片：緊湊縮圖格；人工標記與模型預測分開顯示 */
+.sgroups { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 12px 20px; }
+.sgroup h5 { margin: 0 0 5px; font-size: .9rem; display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
+.sgroup h5 .badge { font-size: .68rem; padding: 1px 6px; }
+.sgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; }
+.sthumb { padding: 0; border: 2px solid var(--line); border-radius: 10px; background: var(--surface-2); overflow: hidden; aspect-ratio: 1 / 1; min-height: 44px; cursor: pointer; }
+.sthumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.sthumb[aria-pressed="true"] { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary); }
+.sthumb:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.truth-box { margin: 10px 0; padding: 8px 12px; border: 1px dashed var(--ink-2); border-radius: 10px; background: var(--surface-2); }
+@media (max-width: 640px) {
+  .sgroups { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .sgrid { grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 5px; }
+}

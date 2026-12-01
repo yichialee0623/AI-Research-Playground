@@ -115,10 +115,41 @@ const clean = async (page, where) => { const b = await junk(page); if (b.length)
     const v = await newPage(); const man = { version: 1, authorized: true, samples: [{ id: 's1', label: '合成範例', file: 'synth_landscape.png', truth: 'Himmel', authorization: '測試用合成影像' }, { id: 's2', file: 'synth_square.png', authorization: '測試用合成影像' }] };
     await v.p.route('**/assets/samples/manifest.json', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(man) }));
     await v.p.route('**/assets/samples/synth_*.png', (r) => r.fulfill({ contentType: 'image/png', body: fs.readFileSync(path.join(FX, r.request().url().split('/').pop())) }));
-    await v.p.goto(base + '#/model/binary'); await v.p.waitForSelector('[data-sample="s1"]'); await clean(v.p, '範例清單'); await v.p.click('[data-sample="s1"]'); await v.p.waitForSelector('#live-final', { timeout: 120000 }); await clean(v.p, '範例（有人工標記）');
+    await v.p.goto(base + '#/model/binary'); await v.p.waitForSelector('[data-sample="s1"]'); await clean(v.p, '範例清單'); await v.p.click('[data-sample="s1"]'); await v.p.click('#live-run'); await v.p.waitForSelector('#live-final', { timeout: 120000 }); await clean(v.p, '範例（有人工標記）');
     await v.p.click('[data-sample="s2"]'); await v.p.waitForSelector('#live-final'); await clean(v.p, '範例（無標記、無 label）'); await v.ctx.close();
     // 推論失敗狀態
     const w = await newPage(); await w.p.route('**/models/parrot_resnet18.onnx', (r) => r.fulfill({ status: 500, body: 'x' })); await w.p.goto(base + '#/model/binary'); await upload(w.p, 'synth_square.png'); await w.p.click('#live-run'); await w.p.waitForSelector('.callout.bad[role=alert]'); await clean(w.p, '錯誤狀態'); await w.ctx.close();
+  });
+  await t('V3.0.3 公開範例照片（合成影像模擬已授權清單）：載入模型→推論；之後切換照片自動重新推論；人工標記與模型預測分開；非目標類別只展示限制、不改變結果', async () => {
+    const IT = [['himmel-1', 'himmel', 'himmel'], ['mochi-1', 'mochi', 'mochi'], ['both-1', 'both', 'both'], ['unknown-1', 'unknown-budgie', 'unknown_budgie'], ['bird-1', 'other-bird', 'other_bird'], ['cage-1', 'empty-cage', 'empty_cage'], ['object-1', 'non-bird', 'non_bird']];
+    const man = { version: 1, authorized: true, samples: IT.map(([id, category]) => ({ id, category, file: id + '.jpg', thumb: id + '-thumb.jpg', alt: '合成範例 ' + id, authorization: '測試用合成影像' })) };
+    const { ctx, p } = await newPage(); const fxOf = (f) => IT.find((x) => f.startsWith(x[0] + '.') || f.startsWith(x[0] + '-thumb'))[2];
+    await p.route('**/assets/samples/manifest.json', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(man) }));
+    await p.route('**/assets/samples/*.jpg', (r) => { const f = r.request().url().split('/').pop(); r.fulfill({ contentType: 'image/jpeg', body: fs.readFileSync(path.join(FX, 'synth_cat_' + fxOf(f) + (/-thumb/.test(f) ? '_thumb' : '') + '.jpg')) }); });
+    const methods = []; p.on('request', (r) => methods.push(r.method() + ' ' + new URL(r.url()).origin));
+    await p.goto(base + '#/model/binary'); await p.waitForSelector('.sthumb'); const nOnnx = () => log.filter((r) => /\.onnx$/.test(r.path)).length, n0 = nOnnx();
+    // 1. 模型未載入：點選照片 → 顯示按鈕、不自動下載；按「載入模型」才下載並推論
+    await p.click('[data-sample="himmel-1"]'); await p.waitForSelector('#live-load'); eq(nOnnx(), n0, '點選照片不下載模型'); eq(await p.locator('#live-final').count(), 0);
+    await p.click('#live-load'); await p.waitForSelector('#live-final', { timeout: 120000 }); eq(nOnnx(), n0 + 1, '下載一次');
+    const read = async () => ({ pct: (await p.locator('#live-out .prog b').allInnerTexts()).join('|'), final: await p.locator('#live-final').innerText() });
+    // 2. 人工標記與模型預測分開
+    const truth = p.locator('#live-truth'); ok((await truth.innerText()).includes('人工標記') && (await truth.innerText()).includes('Himmel'), '人工標記 Himmel');
+    ok(await p.evaluate(() => { const f = document.getElementById('live-final'), t = document.getElementById('live-truth'); return !f.contains(t) && !t.contains(f); }), '人工標記與模型預測是不同區塊'); ok((await p.locator('#live-final').innerText()).startsWith('模型最終預測'), '預測區標示為模型預測'); eq(await p.locator('#live-closed-demo').count(), 0, '目標個體不顯示限制展示');
+    // 3. 逐一切換所有類別：模型已載入 → 自動重新推論（不再下載）；與「自行上傳同一個檔案」的結果逐字相同
+    const got = {};
+    for (const [id, cat, fx] of IT) {
+      await p.click(`[data-sample="${id}"]`); await p.waitForFunction((i) => document.querySelector(`[data-sample="${i}"]`).getAttribute('aria-pressed') === 'true' && document.querySelector('#live-final') && document.querySelector('#live-truth'), id, { timeout: 60000 }); await p.waitForTimeout(150);
+      got[id] = await read(); const names = { himmel: 'Himmel', mochi: 'Mochi', both: 'Himmel 與 Mochi 同框', 'unknown-budgie': '陌生虎皮鸚鵡', 'other-bird': '其他鳥類', 'empty-cage': '空鳥籠', 'non-bird': '非鳥類物品' };
+      ok((await truth.innerText()).includes(names[cat]), id + ' 人工標記應為 ' + names[cat] + '：' + (await truth.innerText()));
+      const demo = await p.locator('#live-closed-demo').count(); eq(demo, ['himmel', 'mochi'].includes(cat) ? 0 : 1, id + ' 限制展示');
+      if (cat !== 'himmel' && cat !== 'mochi') { const dt = await p.locator('#live-closed-demo').innerText(); ok(dt.includes('封閉集合限制展示') && dt.includes('沒有做任何修改'), dt); if (['unknown-budgie', 'other-bird', 'empty-cage', 'non-bird'].includes(cat)) ok(dt.includes('沒有「都不是」'), dt); }
+      const pc = got[id].pct.split('|').map(parseFloat); ok(Math.abs(pc[0] + pc[1] - 100) < 0.11, id + ' 機率總和'); ok(/Himmel|Mochi/.test(got[id].final), '只能二選一'); eq(await p.locator('#live-out .callout.bad').count(), 1, id + ' 紅色警告'); eq(await p.locator('#live-out .callout.warn').count(), 1, id + ' 黃色警告'); await clean(p, id);
+    }
+    eq(nOnnx(), n0 + 1, '切換照片不再下載模型');
+    for (const [id, , fx] of IT) { await p.locator('#live-file').setInputFiles(path.join(FX, 'synth_cat_' + fx + '.jpg')); await p.waitForFunction(() => !document.querySelector('#live-truth') && document.querySelector('#live-final')); await p.waitForTimeout(150); const u = await read(); eq(u.pct, got[id].pct, id + '：範例照片與自行上傳同一檔案的機率必須完全相同（網站不得修改推論結果）'); eq(await p.locator('#live-closed-demo').count(), 0, '上傳不顯示範例說明'); eq(await p.locator('.sthumb[aria-pressed="true"]').count(), 0); }
+    ok(methods.every((m) => m.startsWith('GET ') && m.endsWith(origin)), '只有同源 GET：' + [...new Set(methods)].join());
+    await p.click('[data-sample="mochi-1"]'); await p.waitForSelector('#live-truth'); await p.waitForTimeout(300); await p.screenshot({ path: path.join(SHOT, '32-sample-result.png'), fullPage: true }); await p.click('[data-sample="cage-1"]'); await p.waitForSelector('#live-closed-demo'); await p.waitForTimeout(300); await p.screenshot({ path: path.join(SHOT, '33-sample-closed-set.png'), fullPage: true });
+    await ctx.close();
   });
   await t('隱私：整個流程沒有任何影像外傳——所有請求皆為同源 GET、無請求本文、網址不含影像名稱或 blob/data', async () => {
     const { ctx, p } = await newPage(); const reqs = []; p.on('request', (r) => reqs.push({ url: r.url(), method: r.method(), body: r.postData() }));
@@ -183,7 +214,7 @@ const clean = async (page, where) => { const b = await junk(page); if (b.length)
     await p.route('**/assets/samples/manifest.json', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(man) }));
     await p.route('**/assets/samples/synth_landscape.png', (r) => r.fulfill({ contentType: 'image/png', body: fs.readFileSync(path.join(FX, 'synth_landscape.png')) }));
     await p.goto(base + '#/model/binary'); await p.waitForSelector('[data-sample="s1"]'); eq(await p.locator('#live-final').count(), 0, '點選前沒有結果'); const n0 = log.length;
-    await p.click('[data-sample="s1"]'); await p.waitForSelector('#live-final', { timeout: 120000 });
+    await p.click('[data-sample="s1"]'); await p.waitForSelector('#live-run:not([disabled])'); eq(await p.locator('#live-final').count(), 0, '模型未載入：點選照片不會自動下載或推論'); await p.click('#live-run'); await p.waitForSelector('#live-final', { timeout: 120000 });
     const e = ref.images['synth_landscape.png'], pc = (await p.locator('#live-binary .prog b').allInnerTexts()).map(parseFloat); ok(Math.abs(pc[0] - e.probabilities.Himmel * 100) < 0.06, `範例照片機率 ${pc}`);
     ok((await p.locator('#live-truth').innerText()).includes('不代表模型準確率'), '標記說明'); ok((await p.locator('.imgbox').innerText()).includes('公開範例照片'), '標示為公開範例');
     ok(log.slice(n0).every((r) => r.method === 'GET'), '只有 GET'); await p.screenshot({ path: path.join(SHOT, '29-live-sample.png'), fullPage: true }); await ctx.close();

@@ -35,13 +35,26 @@ const ALLOWED_MODEL = 'models/' + spec.onnx.file;
 const badModel = files.filter((f) => /\.(pt|pth|h5|keras|onnx|ckpt|safetensors|env|pem|key)$/i.test(f) && f !== ALLOWED_MODEL);
 const modelSha = _h('sha256').update(readFileSync(join(dist, ALLOWED_MODEL))).digest('hex');
 // 影像白名單：只允許網站圖示與 QR Code；任何照片（jpg/png/heic…）都會使建置失敗
-// 例外：assets/samples/ 的公開範例照片——只有 manifest.authorized === true、且清單逐張註明授權時才允許（目前清單為空＝沒有任何照片）
+// 例外：assets/samples/ 的公開範例照片——只有清單 authorized === true、逐張註明授權、且影像不含任何中繼資料時才允許（目前清單為空＝沒有任何照片）
+import { createRequire as _req } from 'node:module';
+const Samples = _req(import.meta.url)(join(root, 'js/lib/samples.js'));
 const sm = JSON.parse(readFileSync(join(dist, 'assets/samples/manifest.json'), 'utf8'));
-const sampleList = sm.samples || [];
-const sampleOK = new Set(sm.authorized === true ? sampleList.filter((x) => x.authorization && /^[\w.-]+$/.test(x.file || '')).map((x) => 'assets/samples/' + x.file) : []);
-if (sampleList.length && sm.authorized !== true) { console.error('✖ assets/samples/manifest.json 列出照片但 authorized 不是 true'); process.exit(1); }
+const sNorm = Samples.normalize(sm), sampleProblems = [...sNorm.problems];
+const sampleOK = new Set();
+for (const it of sNorm.items) {
+  for (const [kind, f] of [['照片', it.file], ['縮圖', it.thumb]]) {
+    const rel = 'assets/samples/' + f; sampleOK.add(rel);
+    if (!files.includes(rel)) { sampleProblems.push(it.id + ' 的' + kind + '不存在：' + rel); continue; }
+    if (!/\.jpe?g$/i.test(f)) { sampleProblems.push(rel + '：建置只接受 JPEG（以便檢查中繼資料）'); continue; }
+    const bytes = readFileSync(join(dist, rel)), meta = Samples.jpegMetadata(bytes), sz = Samples.jpegSize(bytes);
+    if (meta.length) sampleProblems.push(rel + ' 含中繼資料（隱私）：' + meta.join('、') + '。請用 scripts/prepare-sample.py 處理');
+    if (!sz || Math.max(sz.w, sz.h) > Samples.MAX_EDGE) sampleProblems.push(rel + ' 尺寸過大或無法讀取（上限 ' + Samples.MAX_EDGE + 'px）');
+    if (bytes.length > (kind === '縮圖' ? Samples.MAX_THUMB_BYTES : Samples.MAX_BYTES)) sampleProblems.push(rel + ' 檔案過大：' + bytes.length + ' bytes');
+  }
+}
+for (const f of files.filter((x) => /^assets\/samples\//.test(x) && x !== 'assets/samples/manifest.json')) if (!sampleOK.has(f)) sampleProblems.push(f + ' 沒有列在清單中（未授權的檔案不得進入網站）');
+if (sampleProblems.length) { console.error('✖ 公開範例照片檢查失敗：\n  - ' + sampleProblems.join('\n  - ')); process.exit(1); }
 const badImg = files.filter((f) => /\.(jpe?g|png|gif|webp|heic|heif|bmp|tiff?)$/i.test(f) && !/^assets\/qr\//.test(f) && !sampleOK.has(f));
-for (const f of sampleOK) if (!files.includes(f)) { console.error('✖ 範例清單的檔案不存在：', f); process.exit(1); }
 if (badModel.length || badImg.length || modelSha !== spec.onnx.sha256) {
   if (badModel.length) console.error('✖ 發現不應公開的檔案：', badModel);
   if (badImg.length) console.error('✖ 發現不允許的影像檔（隱私保護：網站不得包含任何照片）：', badImg);
