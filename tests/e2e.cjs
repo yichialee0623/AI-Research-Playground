@@ -308,7 +308,7 @@ const overflow = async () => page.evaluate(() => document.documentElement.scroll
   await t('研究成果頁：已確認、資料來源、四項成果；不得出現「待研究者確認」', async () => {
     await page.goto(base + '#/metrics/research'); await page.reload(); await page.waitForSelector('.real-zone');
     eq(await txt('#res-source'), '資料來源：115 年 11 月 22 日領航專題成果報告書，獨立測試集正式評估結果。');
-    const body = await page.locator('.panel').innerText(); for (const k of ['168', '82.7', '0.948', '91.6', '125 張異常影像沒有任何一張被判為正常']) ok(body.includes(k), k);
+    const body = await page.locator('.panel').innerText(); for (const k of ['168', '82.7', '0.948', '91.6', '在 168 張獨立測試影像中，125 張異常影像皆未被模型判定為正常（0/125）。']) ok(body.includes(k), k);
     ok(!body.includes('待研究者確認') && !body.includes('待確認') && !body.includes('公開前仍須'), '不應再有待確認'); eq(await page.locator('.badge.pending').count(), 0);
     eq(await txt('#cv-val'), '0.943 ± 0.018'); const cv = await page.locator('#h-cv').locator('xpath=ancestor::section').innerText(); ok(cv.includes('不同的實驗') && !cv.includes('0.948 ±'), '五折交叉驗證獨立呈現');
     const main = await page.locator('#h-res').locator('xpath=ancestor::section').innerText(); ok(!main.includes('0.943'), '獨立測試集區塊不含交叉驗證數字');
@@ -323,10 +323,18 @@ const overflow = async () => page.evaluate(() => document.documentElement.scroll
     const rows = (await page.locator('#formal-compare tbody tr').allInnerTexts()).map((r) => r.replace(/\s+/g, ' ').trim()); eq(rows.length, 7);
     const exp = [['Hierarchical ConvNeXt-Tiny (Optuna)', '82.7% ★', '79.4% ★', '0.948', '—'], ['Flat ConvNeXt-Tiny (Default)', '78.0%', '58.8%', '0.929', '0.185'], ['ResNet18', '69.6%', '70.6%', '0.916', '<0.001'], ['MobileNetV3-Large', '76.8%', '50.0%', '0.932', '0.110'], ['EfficientNet-B3', '75.0%', '76.5%', '0.896', '0.053'], ['DenseNet121', '78.6%', '73.5%', '0.931', '0.265'], ['DenseNet161', '82.1%', '76.5%', '0.950 ★', '1.000']];
     exp.forEach((r, i) => r.forEach((c) => ok(rows[i].includes(c), `第 ${i + 1} 列缺少「${c}」：${rows[i]}`)));
+    for (const r of rows) { const pcell = r.split(' ').filter((x) => x !== '（顯著）').pop(); ok(!/★/.test(pcell), 'p-value 不得標 ★：' + r); }
+    eq((await page.locator('#formal-compare tbody td[data-label^="p-value"]').allInnerTexts()).filter((x) => x.includes('★')).length, 0, 'p-value 欄無 ★'); eq(await page.locator('#formal-compare tbody td.best').count(), 3, '三項效能指標各一個最佳值');
+    ok((await page.locator('#formal-compare').innerText()).includes('p-value 不標註最高值'), '星號說明');
     ok(rows[2].includes('顯著') && !rows.filter((_, i) => i !== 2).some((r) => r.includes('顯著')), '只有 ResNet18 顯著');
-    const box = await page.locator('#formal-compare').innerText(); for (const k of ['雙尾 McNemar', 'DenseNet161 的 AUROC 為 0.950，略高於本研究模型的 0.948', 'p = 1.000', '只有 ResNet18', '不能宣稱階層式模型在所有指標都勝過其他模型', 'YOLO 是前期探索方向', '正式研究數據']) ok(box.includes(k), '缺少 ' + k);
+    const box = await page.locator('#formal-compare').innerText(); for (const k of ['雙尾 McNemar', 'DenseNet161 的 AUROC 為 0.950，略高於本研究模型的 0.948', 'p = 1.000', '只有 ResNet18', '不能宣稱階層式模型在所有指標都勝過其他模型', 'YOLO：物件偵測教學示範', '正式研究數據']) ok(box.includes(k), '缺少 ' + k);
     ok(!/YOLO[^。]*(\d+\.\d+%)/.test(box), '不得有 YOLO 數據'); ok(await page.locator('#formal-compare.real-zone').count() === 1 && await page.locator('.sim-zone').count() >= 1, '真實與教學區塊分開');
     await page.screenshot({ path: path.join(SHOT, '07-compare.png'), fullPage: true });
+  });
+  await t('YOLO 頁：定位為「物件偵測教學示範」，保留人工標註說明，不宣稱訓練與否', async () => {
+    await page.goto(base + '#/model/yolo'); await page.reload(); await page.waitForSelector('.imgbox'); const tx = await page.locator('.panel').innerText();
+    ok(tx.includes('YOLO：物件偵測教學示範'), '標題'); ok(tx.includes('人工標註示範') && tx.includes('不是真實 YOLO 推論結果'), '人工標註說明'); for (const w of ['前期探索', '曾經訓練', '從未訓練', '尚未訓練', '未曾訓練']) ok(!tx.includes(w), '不應出現「' + w + '」');
+    await page.goto(base + '#/model/compare'); await page.reload(); const cx = await page.locator('main').innerText(); for (const w of ['前期探索', '曾經訓練', '從未訓練', '尚未訓練']) ok(!cx.includes(w), '比較頁不應出現「' + w + '」');
   });
   await t('各頁面不得出現「待研究者確認／暫定／待確認／尚未訓練」', async () => {
     const routes = ['metrics/confusion', 'metrics/trap', 'metrics/roc', 'metrics/multi', 'metrics/merge', 'metrics/research', 'model/binary', 'model/multi', 'model/yolo', 'model/hier', 'model/compare'];

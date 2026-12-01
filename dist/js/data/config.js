@@ -17,7 +17,7 @@ PG.RESEARCH = {
     { label: '宏平均 AUROC', en: 'Macro AUROC', value: '0.948', unit: '' },
     { label: '高風險 Recall', en: 'High-risk Recall', value: '91.6', unit: '%' }
   ],
-  highlight: '125 張異常影像沒有任何一張被判為正常。',
+  highlight: '在 168 張獨立測試影像中，125 張異常影像皆未被模型判定為正常（0/125）。',
   // 五折交叉驗證是與獨立測試集不同的實驗，必須分開呈現
   cv: { title: '五折交叉驗證（與獨立測試集是不同的實驗）', label: '宏平均 AUROC', en: 'Macro AUROC, 5-fold CV', value: '0.943 ± 0.018',
     note: '這是五折交叉驗證的結果，與上方獨立測試集的 0.948 是兩項不同的實驗，請勿混用或互相比較。' },
@@ -47,7 +47,7 @@ PG.RESEARCH_COMPARE = {
     '只有 ResNet18 與本研究模型的差異達統計顯著（p < 0.001）。',
     '因此不能宣稱階層式模型在所有指標都勝過其他模型。',
     'Oral Cancer Recall 是口腔癌單一類別的 Recall，與 Part 1 的「高風險 Recall 91.6%」是不同的指標。',
-    'YOLO 是前期探索方向，不是最後正式部署的分類架構，未列入本比較表；本網站也不提供任何 YOLO 測試數據。'
+    'YOLO：物件偵測教學示範。YOLO 不在上表的正式模型比較之中，本網站也不提供任何 YOLO 測試數據。'
   ]
 };
 
@@ -166,7 +166,7 @@ PG.MODEL_COMPARE = {
       hier: { v: 'no', t: '沒有，三類在同一層。' }, label: '影像層級標籤（3 類），需收集具代表性的 Others 影像',
       pros: '能表達「都不是」，比二元分類更貼近真實情境。', cons: 'Others 太雜，訓練資料很難涵蓋所有未知影像。',
       use: '輸入可能含少量非目標影像的情境。' },
-    { id: 'yolo', name: '模型三', en: 'YOLO Object Detection', sub: '物件偵測',
+    { id: 'yolo', name: '模型三', en: 'YOLO Object Detection', sub: '物件偵測（教學示範）',
       input: '整張影像', output: '多組：邊界框座標＋類別＋信心分數',
       others: { v: 'partial', t: '部分支援。沒有目標就不畫框，但仍可能誤框。' },
       locate: { v: 'yes', t: '可以，輸出 Bounding Box。' }, multi: { v: 'yes', t: '可以，同一張圖可偵測多個物件。' },

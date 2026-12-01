@@ -9,6 +9,6 @@ let md = `# 測試報告（V2.1）\n\n- 日期：${r.date}\n- 建置版本（Ser
 
 ## 端對端測試結果\n| 狀態 | 項目 |\n|---|---|\n`;
 for (const x of r.results) md += `| ${x.ok ? '✔ 通過' : '✖ 失敗'} | ${x.name}${x.err ? '（' + x.err + '）' : ''} |\n`;
-md += `\n## 尚未測試／限制（誠實揭露）\n- **GitHub Pages 的線上版本**：以部署流程（Actions）成功與 GitHub 部署狀態為準；我的環境無法連到 github.io，**尚未實際開啟公開網址**，也**尚未用實體手機掃描 QR Code**（網址：${URL}）。\n- **真實裝置**（iPhone Safari、Android Chrome）：僅以 Chromium 模擬 375px／768px 與觸控；iOS 不支援網頁全螢幕 API。\n- **螢幕閱讀器**：僅做基本 ARIA／鍵盤測試，未以 NVDA／VoiceOver 實測，也未做完整 WCAG 稽核。\n- **正式研究數據**：本網站的研究數據僅依研究團隊提供的成果報告內容輸入，未自行補充；「125 張異常影像」所屬資料集未註明，網站不標註。
-- **測驗題目的教學內容**（解析文字的醫療說法、題目難度分級）由程式驗算「數字正確」，但文字內容尚待研究者審閱。\n- **真實模型推論**：尚無模型，Live Inference Mode 僅預留介面。\n\n## 截圖\n見 \`docs/screenshots/\`（01–11 為 V1；12–17 為 V2：ROC、多類別、合併、測驗、簡潔模式；18–22 為 V2.1 手機版：階層式架構圖、Head 任務表、互動滑桿、正式模型比較、研究成果）。\n`;
+md += `\n## 尚未測試／限制（誠實揭露）\n- **GitHub Pages 的線上版本**：以部署流程（Actions）成功與 GitHub 部署狀態為準；我的環境無法連到 github.io，**尚未實際開啟公開網址**，也**尚未用實體手機掃描 QR Code**（網址：${URL}）。\n- **真實裝置**（iPhone Safari、Android Chrome）：僅以 Chromium 模擬 375px／768px 與觸控；iOS 不支援網頁全螢幕 API。\n- **螢幕閱讀器**：僅做基本 ARIA／鍵盤測試，未以 NVDA／VoiceOver 實測，也未做完整 WCAG 稽核。\n- **正式研究數據**：本網站的研究數據僅依研究團隊提供的成果報告內容輸入，未自行補充。
+- **測驗題目的教學內容**（解析文字的醫療說法、題目難度分級）由程式驗算「數字正確」，但文字內容尚待研究者審閱。\n- **真實模型推論**：尚無模型，Live Inference Mode 僅預留介面。\n\n## 截圖\n見 \`docs/screenshots/\`（01–11 為 V1；12–17 為 V2：ROC、多類別、合併、測驗、簡潔模式；18–22 為 V2.1 手機版：階層式架構圖、Head 任務表、互動滑桿、正式模型比較、研究成果；23–25 為最終校正後的 YOLO 示範、正式比較表與研究成果桌面版）。\n`;
 fs.writeFileSync(path.join(ROOT, 'TEST_REPORT.md'), md); console.log('TEST_REPORT.md 已更新：單元', g('pass') + '/' + g('tests'), 'E2E', r.pass + '/' + r.total);

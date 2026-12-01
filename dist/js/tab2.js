@@ -102,7 +102,7 @@
   var YCOL = { Himmel: '#2f7de1', Mochi: '#d99a0b' };
   function buildYolo() {
     return modelSection({
-      id: 'yolo', title: '模型三：YOLO 物件偵測 Object Detection',
+      id: 'yolo', title: 'YOLO：物件偵測教學示範',
       intro: '分類回答「這張圖是什麼」；物件偵測回答「圖裡有什麼、在哪裡、有幾個」。',
       arch: [['輸入影像', '調整尺寸'], ['Backbone', '特徵擷取'], ['Neck', '多尺度融合'], ['Detection Head', '框＋類別＋信心'], ['NMS', '去除重複框', true]],
       overlay: function (d) {
@@ -273,7 +273,7 @@
     return el('section', { class: 'card real-zone', 'aria-labelledby': 'h-fc', id: 'formal-compare' },
       el('h3', { id: 'h-fc' }, C.title, ' ', el('span', { class: 'badge real' }, '● 正式研究數據')),
       el('p', { class: 'muted' }, C.source), el('div', { class: 'table-scroll' }, el('table', { class: 'ctable fc' }, el('caption', { class: 'sr-only' }, C.title), el('thead', {}, head), el('tbody', {}, body))),
-      el('p', { class: 'muted', style: 'font-size:.88rem' }, '★ 該欄的最高值。', C.pNote),
+      el('p', { class: 'muted', style: 'font-size:.88rem' }, '★ 僅標註 Accuracy、Oral Cancer Recall、AUROC 三項效能指標的最高值；p-value 不標註最高值。', C.pNote),
       el('ul', { class: 'plain' }, C.points.map(function (t) { return el('li', {}, t); })));
   }
   function buildCompare() {
@@ -291,7 +291,7 @@
   }
 
   /* ---------- 組裝 ---------- */
-  var SUBS = [{ id: 'binary', label: '① 二元分類' }, { id: 'multi', label: '② 多類別分類' }, { id: 'yolo', label: '③ YOLO 偵測' }, { id: 'hier', label: '④ 階層式分類 ★' }, { id: 'compare', label: '綜合比較' }];
+  var SUBS = [{ id: 'binary', label: '① 二元分類' }, { id: 'multi', label: '② 多類別分類' }, { id: 'yolo', label: '③ YOLO 偵測示範' }, { id: 'hier', label: '④ 階層式分類 ★' }, { id: 'compare', label: '綜合比較' }];
   var BUILD = { binary: buildBinary, multi: buildMulti, yolo: buildYolo, hier: buildHier, compare: buildCompare };
   var panel, tabsApi, curSub, onSubCb, pickerBtns = {}, noteBox;
 

@@ -8,7 +8,7 @@ test('研究成果：已確認、來源說明、四項正式數據與補充事�
   assert.equal(R.confirmed, true);
   assert.equal(R.source, '資料來源：115 年 11 月 22 日領航專題成果報告書，獨立測試集正式評估結果。');
   assert.deepEqual(R.items.map((i) => [i.value, i.unit]), [['168', '張影像'], ['82.7', '%'], ['0.948', ''], ['91.6', '%']]);
-  assert.equal(R.highlight, '125 張異常影像沒有任何一張被判為正常。');
+  assert.equal(R.highlight, '在 168 張獨立測試影像中，125 張異常影像皆未被模型判定為正常（0/125）。');
   assert.equal(R.cv.value, '0.943 ± 0.018'); assert.match(R.cv.note, /不同的實驗/); assert.match(R.cv.title, /不同的實驗/);
 });
 test('設定檔不得再含「待確認／暫定／尚未訓練」等字樣', () => {
@@ -50,5 +50,6 @@ test('正式模型比較：數據與成果報告表格一致；不得過度宣�
   assert.equal(C.models.find((m) => m.name === 'DenseNet161').p, '1.000');
   const sig = C.models.filter((m) => m.p !== '—' && parseFloat(m.p.replace('<', '')) < 0.05).map((m) => m.name); assert.deepEqual(sig, ['ResNet18']); assert.deepEqual(C.models.filter((m) => m.sig).map((m) => m.name), sig);
   assert.match(C.pNote, /雙尾 McNemar/); assert.ok(C.points.some((t) => /不能宣稱.*所有指標都勝過/.test(t)));
-  assert.ok(!C.models.some((m) => /yolo/i.test(m.name)), '不得有 YOLO 數據'); assert.ok(C.points.some((t) => /YOLO.*前期探索/.test(t)));
+  assert.ok(!C.models.some((m) => /yolo/i.test(m.name)), '不得有 YOLO 數據'); assert.ok(C.points.some((t) => /YOLO：物件偵測教學示範/.test(t)));
+  assert.ok(!/前期探索|曾經訓練|曾訓練|從未訓練|未曾訓練|尚未訓練/.test(JSON.stringify(PG)), 'YOLO 不得宣稱訓練與否');
 });
