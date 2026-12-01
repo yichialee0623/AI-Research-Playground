@@ -84,7 +84,7 @@
         metricsBox.append(el('article', { class: 'metric', 'aria-label': c.zh + ' ' + c.en },
           el('div', { class: 'zh' }, c.zh), el('div', { class: 'en' }, c.en),
           el('div', { class: 'val' + (c.na ? ' na' : ''), 'aria-label': c.zh + '：' + c.display }, c.display),
-          el('code', {}, '公式　' + c.formula), el('code', {}, '代入　' + c.substitution),
+          PG.ui.details('公式與代入過程', el('code', {}, '公式　' + c.formula), el('code', {}, '代入　' + c.substitution)),
           c.na ? el('p', { class: 'na-note' }, '分母為 0，這個指標在目前數值下沒有意義，所以顯示 N/A。') : null,
           el('p', {}, c.explain)));
       });
@@ -277,18 +277,60 @@
         el('p', {}, el('span', { class: 'badge sim' }, '◇ 教學模擬'), ' 虛線外框、紫色：為了教學而預先設定或隨手輸入的數字，不是任何真實模型的結果。本網站其他頁面的計算器、ROC 示範與鸚鵡模型皆屬此類。')));
   }
 
-  /* ================= 組裝 ================= */
-  var SUBS = [{ id: 'confusion', label: '混淆矩陣與指標' }, { id: 'trap', label: 'Accuracy 陷阱：A vs B' }, { id: 'research', label: '研究成果' }];
-  var BUILDERS = { confusion: buildConfusion, trap: buildTrap, research: buildResearch };
+  /* ================= 組裝：三大區域（二元／多類別／我們的研究成果） ================= */
+  var REGIONS = [
+    { id: 'binary', label: '二元分類', sub: 'Binary Classification', quiz: '二元分類', secs: [{ id: 'confusion', label: '混淆矩陣與指標' }, { id: 'trap', label: 'Accuracy 陷阱：A vs B' }, { id: 'roc', label: 'ROC 與 AUROC' }] },
+    { id: 'multi', label: '多類別分類', sub: 'Multi-class Classification', quiz: '多類別分類', secs: [{ id: 'multi', label: '混淆矩陣與指標' }, { id: 'merge', label: '合併為二元（高風險篩檢）' }] },
+    { id: 'research', label: '我們的研究成果', sub: 'Our Research', secs: [{ id: 'research', label: '研究成果' }] }
+  ];
+  var BUILDERS = {
+    confusion: buildConfusion, trap: buildTrap, research: buildResearch,
+    roc: function () { return PG.t1roc.build(); }, multi: function () { return PG.t1multi.buildMulti(); }, merge: function () { return PG.t1multi.buildMerge(); }
+  };
+  var ALIAS = { binary: 'confusion', multiclass: 'multi', 'our-research': 'research', 'quiz-binary': 'confusion', 'quiz-multi': 'multi' };
+
+  /** 網址的第二段 → { 區域, 區段, 是否要跳到 Quiz }；舊網址 confusion／trap／research 仍有效 */
+  function resolve(sub) {
+    var quiz = /^quiz-/.test(sub || ''), id = ALIAS[sub] || sub, region = null;
+    REGIONS.forEach(function (r) { if (r.secs.some(function (x) { return x.id === id; })) region = r; });
+    if (!region) { region = REGIONS[0]; id = 'confusion'; quiz = false; }
+    if (quiz) region = REGIONS.filter(function (r) { return r.id === (sub === 'quiz-multi' ? 'multi' : 'binary'); })[0];
+    return { region: region, sec: id, quiz: quiz };
+  }
 
   PG.tab1 = {
     mount: function (root, sub, onSub) {
-      root.innerHTML = '';
-      var panel = el('div', { class: 'panel', role: 'tabpanel', id: 't1-panel' });
-      var t = PG.ui.tabs(SUBS, { prefix: 't1', panelId: 't1-panel', label: 'AI 評估指標實驗室子分頁', onSelect: function (id) { show(id); onSub(id); } });
-      function show(id) { panel.innerHTML = ''; panel.setAttribute('aria-labelledby', 't1-tab-' + id); panel.append(BUILDERS[id]()); }
-      root.append(el('h2', {}, 'AI Metrics Lab｜AI 評估指標實驗室'), el('p', { class: 'muted' }, '輸入數字、拖曳滑桿，親眼看看 AI 評估指標在說什麼。'), t.el, panel);
-      var id = t.select(sub, false); show(id); return id;
+      root.innerHTML = ''; PG.t1multi.reset();
+      var loc = resolve(sub), cur = { region: loc.region, sec: loc.sec }, quizCache = {};
+      var secHost = el('div', {}), panel = el('div', { class: 'panel', role: 'tabpanel', id: 't1-panel' }), quizHost = el('div', {}), navHost = el('div', {});
+
+      var regionTabs = PG.ui.tabs(REGIONS.map(function (r) { return { id: r.id, label: r.label, sub: r.sub }; }),
+        { class: 'region-nav', prefix: 't1r', panelId: 't1-panel', label: 'Part 1 分區：二元分類、多類別分類、我們的研究成果', onSelect: function (id) { var r = REGIONS.filter(function (x) { return x.id === id; })[0]; showRegion(r, r.secs[0].id); onSub(cur.sec); } });
+
+      function showSec(id) { cur.sec = id; panel.innerHTML = ''; panel.setAttribute('aria-labelledby', 't1-tab-' + id); panel.append(BUILDERS[id]()); }
+      function showRegion(r, secId) {
+        cur.region = r; regionTabs.select(r.id, false);
+        secHost.innerHTML = '';
+        if (r.secs.length > 1) {
+          var t = PG.ui.tabs(r.secs, { prefix: 't1', panelId: 't1-panel', label: r.label + '的內容', onSelect: function (id) { showSec(id); onSub(id); } });
+          secHost.append(t.el); if (r.quiz) secHost.append(el('button', { type: 'button', class: 'btn sm quiz-jump', onclick: jumpQuiz }, '🎯 跳到觀念挑戰 Quiz ↓')); t.select(secId, false);
+        }
+        showSec(secId);
+        quizHost.innerHTML = '';
+        if (r.quiz) { quizCache[r.id] = quizCache[r.id] || PG.quizUI.build(r.id === 'binary' ? 'binary' : 'multi', r.quiz); quizHost.append(quizCache[r.id]); }
+        navHost.innerHTML = ''; navHost.append(nextNav(r));
+      }
+      function jumpQuiz() { var q = quizHost.firstChild; if (q && q.scrollIntoView) q.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      function nextNav(r) {
+        var i = REGIONS.indexOf(r), prev = REGIONS[i - 1], next = REGIONS[i + 1], go = function (x) { return function () { showRegion(x, x.secs[0].id); onSub(cur.sec); window.scrollTo(0, 0); }; };
+        return el('nav', { class: 'card next-nav', 'aria-label': '前往其他區域' }, el('span', { class: 'muted' }, '下一步'),
+          prev ? el('button', { type: 'button', class: 'btn', onclick: go(prev) }, '← ' + prev.label) : null, next ? el('button', { type: 'button', class: 'btn primary', onclick: go(next) }, next.label + ' →') : null);
+      }
+
+      root.append(el('h2', {}, 'AI Metrics Lab｜AI 評估指標實驗室'), el('p', { class: 'muted' }, '輸入數字、拖曳滑桿，親眼看看 AI 評估指標在說什麼。'), regionTabs.el, secHost, panel, quizHost, navHost);
+      showRegion(loc.region, loc.sec);
+      if (loc.quiz) setTimeout(jumpQuiz, 60);
+      return cur.sec;
     }
   };
 })();

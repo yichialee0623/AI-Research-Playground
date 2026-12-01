@@ -1,12 +1,16 @@
-# 測試報告
+# 測試報告（V2）
 
-- 日期：2026-11-30T13:01:22.127Z
-- 單元測試：9/9 通過（node --test tests/unit.test.cjs）
-- 端對端測試（Playwright + Chromium）：**34/34 通過**
-- 測試對象：`dist/` 的 Production Build
+- 日期：2026-12-01T03:06:14.127Z
+- 建置版本（Service Worker 快取版本）：`7b1132cc50`
+- 單元測試：**25/25 通過**（`tests/unit.test.cjs` 9 項＋`tests/unit.v2.test.cjs`）
+- 端對端測試（Playwright + Chromium，測試 `dist/` Production Build）：**61/61 通過**
 
 ## 單元測試涵蓋
-七個指標公式（手算對照）、經典模型 A／B、分母為 0（全部 null→N/A，無 NaN／Infinity）、非法輸入驗證（負數／小數／文字／空白／科學記號／超大值）、人群方格比例化、階層式路徑機率（預設 5.0／9.5／68.4／17.1 與 9,261 組 p1,p2,p3 組合總和恆為 1）。
+- 二元：七個指標（手算對照）、經典模型 A／B、分母為 0 → N/A、非法輸入驗證、人群方格比例化、階層式路徑機率（9,261 組組合總和恆為 1）。
+- **多類別**：3×3 手算對照（One-vs-Rest 的 TP／FN／FP／TN、Precision／Recall／Specificity／F1）、Macro／Micro／Weighted 與獨立公式對照（2–5 類 × 150 組隨機矩陣）、Micro＝Accuracy、Weighted Recall＝Accuracy、**Macro F1 ≠ Macro P 與 Macro R 的調和平均**、缺少類別／分母為 0 的排除規則。
+- **高風險合併**：四類口腔情境手算（TP 93／FN 7／FP 9／TN 91；四類錯 36 人其中 20 人不影響篩檢）、任意矩陣與任意分組的守恆性質（200 組）。
+- **ROC／AUROC／Threshold**：相同分數（ties）手算 0.875（梯形法＝配對法）、完美／反向／隨機端點、單一類別 → null、5 組固定種子資料（可重現、AUROC 隨能力遞增、兩種算法一致）、只改 Threshold 不改曲線與 AUROC、操作點必在曲線上。
+- **測驗題庫**：每區 ≥15 題（各 20 題，初階／進階各 10 題）；**每題 × 300 組種子**（共 12,000 個題目實例）驗證結構正確，並以**獨立公式**重新計算答案與程式答案比對；批改容許誤差、百分比／小數提示、非法輸入。
 
 ## 端對端測試結果
 | 狀態 | 項目 |
@@ -36,22 +40,49 @@
 | ✔ 通過 | 全螢幕模式（進入／離開） |
 | ✔ 通過 | 一鍵重設：Tab1 與 Tab2 |
 | ✔ 通過 | 鍵盤操作：分頁以方向鍵切換；上傳按鈕可聚焦 |
+| ✔ 通過 | 相容：舊網址 /metrics/confusion、/trap、/research 仍可開啟 |
+| ✔ 通過 | 導覽：三大區域切換、下一步按鈕、跳到 Quiz |
+| ✔ 通過 | 多類別：預設四類口腔情境，Overall Accuracy 82.0%、逐類別表、三種平均 |
+| ✔ 通過 | 多類別：修改數值即時重算；非法輸入被拒絕且還原 |
+| ✔ 通過 | 多類別：非法輸入（負數／小數／文字） |
+| ✔ 通過 | 多類別：缺少類別／分母為 0 → N/A 且不納入平均 |
+| ✔ 通過 | 多類別：預設情境（Himmel/Mochi/Others、平衡、不平衡、完美）與 3×3／4×4 |
+| ✔ 通過 | 合併為二元：預設高風險＝OPMD＋口腔癌，TP 93／FN 7／FP 9／TN 91，Recall 93.0% |
+| ✔ 通過 | 合併為二元：自選高風險群即時重算；至少需 1 高風險＋1 非高風險 |
+| ✔ 通過 | ROC：預設曲線 AUROC、Threshold 拖曳只移動操作點（AUROC 與曲線不變） |
+| ✔ 通過 | ROC：五組辨識能力預設，AUROC 遞增（隨機≈0.5、近乎完美≈1）；分布圖存在 |
+| ✔ 通過 | Quiz（binary）：難度、隨機 5 題、作答前不顯示答案與解析 |
+| ✔ 通過 | Quiz（binary）：初階全答對 → 5/5、立即批改、解析、無錯題複習 |
+| ✔ 通過 | Quiz（binary）：全答錯 → 0/5、錯題複習含答案與解析、重新挑戰會重新產生題目 |
+| ✔ 通過 | Quiz（multi）：難度、隨機 5 題、作答前不顯示答案與解析 |
+| ✔ 通過 | Quiz（multi）：初階全答對 → 5/5、立即批改、解析、無錯題複習 |
+| ✔ 通過 | Quiz（multi）：全答錯 → 0/5、錯題複習含答案與解析、重新挑戰會重新產生題目 |
+| ✔ 通過 | Quiz：數值題單位提示、空白／非法輸入不送出、四捨五入誤差與百分比小數提示 |
+| ✔ 通過 | Quiz：從 /metrics/quiz-multi 開啟會顯示多類別區域並捲到 Quiz |
+| ✔ 通過 | 各頁面不得出現 null／undefined／NaN／[object 文字 |
+| ✔ 通過 | 簡潔模式：收合公式、隱藏說明、放大數字；可還原並於重新整理後保留 |
+| ✔ 通過 | 一鍵重設：多類別矩陣與測驗回到預設 |
+| ✔ 通過 | Service Worker：快取清單涵蓋所有新檔案；快取版本已更新 |
 | ✔ 通過 | phone（375px）：各分頁無橫向捲動、無錯誤 |
 | ✔ 通過 | phone：觸控操作滑桿與按鈕尺寸 ≥ 40px |
+| ✔ 通過 | phone：4×4 混淆矩陣可輸入、不橫向溢出、輸入框 ≥ 44px；Quiz 可完成作答 |
+| ✔ 通過 | phone：ROC 頁滑桿可觸控操作 |
 | ✔ 通過 | 手機：綜合比較垂直排列 |
 | ✔ 通過 | tablet（768px）：各分頁無橫向捲動、無錯誤 |
 | ✔ 通過 | tablet：觸控操作滑桿與按鈕尺寸 ≥ 40px |
+| ✔ 通過 | tablet：4×4 混淆矩陣可輸入、不橫向溢出、輸入框 ≥ 44px；Quiz 可完成作答 |
+| ✔ 通過 | tablet：ROC 頁滑桿可觸控操作 |
 | ✔ 通過 | 離線展示：Service Worker 快取後，斷網重新整理仍可操作 |
 | ✔ 通過 | 本機備份：直接以 file:// 開啟 dist/index.html 可運作 |
 | ✔ 通過 | 相對路徑：以子路徑（/repo-name/）部署仍可載入 |
 | ✔ 通過 | 頁面無 JavaScript 錯誤 |
 
-## 尚未測試／不在本輪範圍
-- **ROC／AUROC、多類別混淆矩陣**：尚未開發（P1），因此未測試。
-- **GitHub Pages**：Actions 工作流程已在 GitHub 上執行成功（單元測試→建置→部署），GitHub 部署狀態為 success，網址 https://yichialee0623.github.io/AI-Research-Playground/。**但我的環境無法連到 github.io，尚未實際開啟公開網址**；QR Code 已用解碼器驗證內容正確（PNG 與 SVG），**尚未用實體手機掃描**。
-- **真實裝置**（iPhone Safari、Android Chrome）：僅以 Chromium 模擬 375px／768px 與觸控；未在實體手機測試。iOS 不支援網頁全螢幕 API。
-- **真實模型推論**：尚無模型，Live Inference Mode 僅預留介面，已測試其「不會被啟用」。
-- **螢幕閱讀器**：僅做基本 ARIA／鍵盤測試，未以 NVDA／VoiceOver 實測；未做完整 WCAG 稽核。
+## 尚未測試／限制（誠實揭露）
+- **GitHub Pages 的線上版本**：以部署流程（Actions）成功與 GitHub 部署狀態為準；我的環境無法連到 github.io，**尚未實際開啟公開網址**，也**尚未用實體手機掃描 QR Code**（網址：https://yichialee0623.github.io/AI-Research-Playground/）。
+- **真實裝置**（iPhone Safari、Android Chrome）：僅以 Chromium 模擬 375px／768px 與觸控；iOS 不支援網頁全螢幕 API。
+- **螢幕閱讀器**：僅做基本 ARIA／鍵盤測試，未以 NVDA／VoiceOver 實測，也未做完整 WCAG 稽核。
+- **測驗題目的教學內容**（解析文字的醫療說法、題目難度分級）由程式驗算「數字正確」，但文字內容尚待研究者審閱。
+- **真實模型推論**：尚無模型，Live Inference Mode 僅預留介面。
 
 ## 截圖
-見 `docs/screenshots/`。
+見 `docs/screenshots/`（01–11 為 V1；12–17 為 V2：ROC、多類別、合併、測驗、簡潔模式，含手機與平板）。

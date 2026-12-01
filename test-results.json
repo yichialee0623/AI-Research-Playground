@@ -1,7 +1,7 @@
 {
- "date": "2026-11-30T13:01:22.127Z",
- "pass": 34,
- "total": 34,
+ "date": "2026-12-01T03:06:14.127Z",
+ "pass": 61,
+ "total": 61,
  "results": [
   {
    "name": "預設情境：模型 B 指標 (94.9% / 90.0% / 15.3%)",
@@ -104,11 +104,111 @@
    "ok": true
   },
   {
+   "name": "相容：舊網址 /metrics/confusion、/trap、/research 仍可開啟",
+   "ok": true
+  },
+  {
+   "name": "導覽：三大區域切換、下一步按鈕、跳到 Quiz",
+   "ok": true
+  },
+  {
+   "name": "多類別：預設四類口腔情境，Overall Accuracy 82.0%、逐類別表、三種平均",
+   "ok": true
+  },
+  {
+   "name": "多類別：修改數值即時重算；非法輸入被拒絕且還原",
+   "ok": true
+  },
+  {
+   "name": "多類別：非法輸入（負數／小數／文字）",
+   "ok": true
+  },
+  {
+   "name": "多類別：缺少類別／分母為 0 → N/A 且不納入平均",
+   "ok": true
+  },
+  {
+   "name": "多類別：預設情境（Himmel/Mochi/Others、平衡、不平衡、完美）與 3×3／4×4",
+   "ok": true
+  },
+  {
+   "name": "合併為二元：預設高風險＝OPMD＋口腔癌，TP 93／FN 7／FP 9／TN 91，Recall 93.0%",
+   "ok": true
+  },
+  {
+   "name": "合併為二元：自選高風險群即時重算；至少需 1 高風險＋1 非高風險",
+   "ok": true
+  },
+  {
+   "name": "ROC：預設曲線 AUROC、Threshold 拖曳只移動操作點（AUROC 與曲線不變）",
+   "ok": true
+  },
+  {
+   "name": "ROC：五組辨識能力預設，AUROC 遞增（隨機≈0.5、近乎完美≈1）；分布圖存在",
+   "ok": true
+  },
+  {
+   "name": "Quiz（binary）：難度、隨機 5 題、作答前不顯示答案與解析",
+   "ok": true
+  },
+  {
+   "name": "Quiz（binary）：初階全答對 → 5/5、立即批改、解析、無錯題複習",
+   "ok": true
+  },
+  {
+   "name": "Quiz（binary）：全答錯 → 0/5、錯題複習含答案與解析、重新挑戰會重新產生題目",
+   "ok": true
+  },
+  {
+   "name": "Quiz（multi）：難度、隨機 5 題、作答前不顯示答案與解析",
+   "ok": true
+  },
+  {
+   "name": "Quiz（multi）：初階全答對 → 5/5、立即批改、解析、無錯題複習",
+   "ok": true
+  },
+  {
+   "name": "Quiz（multi）：全答錯 → 0/5、錯題複習含答案與解析、重新挑戰會重新產生題目",
+   "ok": true
+  },
+  {
+   "name": "Quiz：數值題單位提示、空白／非法輸入不送出、四捨五入誤差與百分比小數提示",
+   "ok": true
+  },
+  {
+   "name": "Quiz：從 /metrics/quiz-multi 開啟會顯示多類別區域並捲到 Quiz",
+   "ok": true
+  },
+  {
+   "name": "各頁面不得出現 null／undefined／NaN／[object 文字",
+   "ok": true
+  },
+  {
+   "name": "簡潔模式：收合公式、隱藏說明、放大數字；可還原並於重新整理後保留",
+   "ok": true
+  },
+  {
+   "name": "一鍵重設：多類別矩陣與測驗回到預設",
+   "ok": true
+  },
+  {
+   "name": "Service Worker：快取清單涵蓋所有新檔案；快取版本已更新",
+   "ok": true
+  },
+  {
    "name": "phone（375px）：各分頁無橫向捲動、無錯誤",
    "ok": true
   },
   {
    "name": "phone：觸控操作滑桿與按鈕尺寸 ≥ 40px",
+   "ok": true
+  },
+  {
+   "name": "phone：4×4 混淆矩陣可輸入、不橫向溢出、輸入框 ≥ 44px；Quiz 可完成作答",
+   "ok": true
+  },
+  {
+   "name": "phone：ROC 頁滑桿可觸控操作",
    "ok": true
   },
   {
@@ -121,6 +221,14 @@
   },
   {
    "name": "tablet：觸控操作滑桿與按鈕尺寸 ≥ 40px",
+   "ok": true
+  },
+  {
+   "name": "tablet：4×4 混淆矩陣可輸入、不橫向溢出、輸入框 ≥ 44px；Quiz 可完成作答",
+   "ok": true
+  },
+  {
+   "name": "tablet：ROC 頁滑桿可觸控操作",
    "ok": true
   },
   {

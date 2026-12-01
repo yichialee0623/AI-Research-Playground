@@ -10,9 +10,16 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('pg-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
+/* 網路優先：有網路時永遠取得最新版並更新快取（4 秒逾時）；沒有網路時使用預先快取的檔案。 */
 self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET') return;
-  e.respondWith(
-    caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(e.request).catch(() => caches.match('./index.html')))
-  );
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== self.location.origin) return;
+  e.respondWith((async () => {
+    try {
+      const res = await Promise.race([fetch(e.request), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 4000))]);
+      if (res && res.ok) { const c = await caches.open(CACHE); c.put(e.request, res.clone()); }
+      return res;
+    } catch (err) {
+      return (await caches.match(e.request, { ignoreSearch: true })) || (await caches.match('./index.html'));
+    }
+  })());
 });

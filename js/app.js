@@ -2,8 +2,8 @@
 (function () {
   var el = PG.ui.el;
   var TABS = [
-    { id: 'metrics', label: 'Tab 1　AI Metrics Lab', sub: 'AI 評估指標實驗室', mod: 'tab1', def: 'confusion' },
-    { id: 'model', label: 'Tab 2　AI Model Playground', sub: 'AI 模型比較實驗室', mod: 'tab2', def: 'binary' }
+    { id: 'metrics', label: 'Part 1　AI Metrics Lab', sub: 'AI 評估指標實驗室', mod: 'tab1', def: 'confusion' },
+    { id: 'model', label: 'Part 2　AI Model Playground', sub: 'AI 模型比較實驗室', mod: 'tab2', def: 'binary' }
   ];
   var app = document.getElementById('app'), cur = TABS[0], curSub = null;
 
@@ -26,6 +26,16 @@
     curSub = PG[cur.mod].mount(app, sub || cur.def, function (s) { curSub = s; setHash(cur, s); });
     setHash(cur, curSub);
   }
+
+  /* 簡潔模式：收合公式、隱藏說明、放大數字（適合專題展現場） */
+  var btnConcise = document.getElementById('btnConcise');
+  function applyConcise(on) {
+    PG.concise = on; document.body.classList.toggle('concise', on); btnConcise.setAttribute('aria-pressed', on);
+    btnConcise.querySelector('.lbl').textContent = on ? '完整模式' : '簡潔模式';
+    document.querySelectorAll('details.formula').forEach(function (d) { d.open = !on; });
+  }
+  applyConcise(store('pg-concise') === '1');
+  btnConcise.addEventListener('click', function () { var on = !PG.concise; applyConcise(on); store('pg-concise', on ? '1' : '0'); });
 
   /* 主題 */
   var btnTheme = document.getElementById('btnTheme');
@@ -58,7 +68,7 @@
 
   /* 一鍵重設（目前分頁） */
   document.getElementById('btnReset').addEventListener('click', function () {
-    go(cur.id, cur.def); PG.ui.toast('已將「' + cur.sub + '」還原為預設值');
+    go(cur.id, curSub || cur.def); PG.ui.toast('已將「' + cur.sub + '」還原為預設值');
   });
 
   window.addEventListener('hashchange', function () { var h = parseHash(); if (h.tab.id !== cur.id || h.sub !== curSub) go(h.tab.id, h.sub); });

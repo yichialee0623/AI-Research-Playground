@@ -70,7 +70,7 @@ const overflow = async () => page.evaluate(() => document.documentElement.scroll
     await inp.fill('abc'); eq(await inp.getAttribute('aria-invalid'), 'true'); await inp.blur(); eq(await inp.inputValue(), '100'); await inp.fill('30'); eq(await inp.inputValue(), '30');
   });
   await t('研究成果：真實數據與模擬區分、待確認標示', async () => {
-    await page.click('#t1-tab-research'); const txt = await page.locator('.real-zone').innerText();
+    await page.click('#t1r-tab-research'); const txt = await page.locator('.real-zone').innerText();
     for (const s of ['168', '82.7', '0.948', '91.6', '真實研究數據', '待研究者確認']) ok(txt.includes(s), s);
   });
   await page.screenshot({ path: path.join(SHOT, '04-research.png'), fullPage: true });
@@ -152,23 +152,201 @@ const overflow = async () => page.evaluate(() => document.documentElement.scroll
     ok(await page.locator('[aria-invalid]').count() === 0, 'sanity');
   });
 
+
+  /* =================== V2 新增測試 =================== */
+  await page.goto(base); await page.waitForSelector('.metric');
+  const num = (t) => parseFloat(String(t).replace('%', ''));
+  const cellAt = async (i, j) => { const k = await page.locator('.mx').evaluate((e) => Number(getComputedStyle(e).getPropertyValue('--k'))); return page.locator('.mx .mx-cell').nth(i * k + j); };
+  const txt = (sel) => page.locator(sel).first().innerText();
+
+  await t('相容：舊網址 /metrics/confusion、/trap、/research 仍可開啟', async () => {
+    for (const [r, sel] of [['confusion', '.metric'], ['trap', '.duel'], ['research', '.real-zone']]) { await page.goto(base + '#/metrics/' + r); await page.reload(); await page.waitForSelector(sel, { timeout: 5000 }); }
+    ok((await page.locator('#t1r-tab-research').getAttribute('aria-selected')) === 'true', '研究成果區域被選取');
+    await page.goto(base + '#/metrics/confusion'); await page.reload(); eq(await page.getAttribute('#t1r-tab-binary', 'aria-selected'), 'true'); await page.waitForSelector('.metric');
+  });
+  await t('導覽：三大區域切換、下一步按鈕、跳到 Quiz', async () => {
+    await page.click('#t1r-tab-multi'); await page.waitForSelector('.mx'); ok(page.url().includes('#/metrics/multi'), page.url());
+    ok(await page.locator('#quiz-multi').count() === 1 && await page.locator('#quiz-binary').count() === 0, 'Quiz 在區域最下方');
+    await page.locator('.next-nav button', { hasText: '我們的研究成果' }).click(); await page.waitForSelector('.real-zone'); eq(await page.locator('#quiz-binary, #quiz-multi').count(), 0, '研究成果區沒有 Quiz');
+    await page.click('#t1r-tab-binary'); await page.waitForSelector('.metric'); await page.locator('.quiz-jump').click(); await page.waitForTimeout(500); ok(await page.locator('#quiz-binary').isVisible(), 'quiz 可見');
+  });
+
+  await t('多類別：預設四類口腔情境，Overall Accuracy 82.0%、逐類別表、三種平均', async () => {
+    await page.goto(base + '#/metrics/multi'); await page.reload(); await page.waitForSelector('.mx');
+    eq(await txt('#mc-acc'), '82.0%'); eq(await page.locator('.ctable').first().locator('tbody tr').count(), 4);
+    const row = (await page.locator('.ctable').first().locator('tbody tr').nth(2).innerText()).replace(/\s+/g, ' '); ok(/OPMD 50 36 14 12 138 75\.0% 72\.0% 92\.0% 73\.5%/.test(row), row);
+    for (const k of ['Macro 宏平均', 'Micro 微平均', 'Weighted 加權平均']) ok((await page.locator('.avg-grid').innerText()).includes(k), k);
+    const txtAll = await page.locator('.panel').innerText(); ok(txtAll.includes('Macro F1 ≠ Macro Precision 與 Macro Recall 的調和平均') && txtAll.includes('81.9%') && txtAll.includes('分母為 0、缺少類別時的計算規則'), 'Macro F1 說明');
+    ok((await page.locator('.avg-card.micro').innerText()).includes('82.0%'), 'Micro = Accuracy');
+    ok((await page.locator('.avg-card.weighted').innerText()).includes('82.0%'), 'Weighted Recall = Accuracy');
+    ok(await page.locator('details.formula[open]').count() >= 4, '公式預設展開');
+  });
+  await t('多類別：修改數值即時重算；非法輸入被拒絕且還原', async () => {
+    const c = await cellAt(0, 0); await c.fill('50'); eq(await txt('#mc-acc'), '82.4%'); // 對角線 50+38+36+44=168，總人數 204
+  });
+  await t('多類別：非法輸入（負數／小數／文字）', async () => {
+    const c = await cellAt(1, 1); const before = await txt('#mc-acc');
+    for (const bad of ['-1', '2.5', 'abc', '']) { await c.fill(bad); eq(await c.getAttribute('aria-invalid'), 'true', bad); eq(await txt('#mc-acc'), before, '不應重算'); }
+    await c.fill('abc'); await c.blur(); eq(await c.inputValue(), '38'); await c.fill('38'); eq(await c.getAttribute('aria-invalid'), null);
+  });
+  await t('多類別：缺少類別／分母為 0 → N/A 且不納入平均', async () => {
+    await page.locator('.chip', { hasText: '自訂類別與數值' }).click(); await page.waitForSelector('.mx');
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) await (await cellAt(i, j)).fill(i === 3 || j === 3 ? '0' : (i === j ? '10' : '0'));
+    const body = await page.locator('.ctable').first().innerText(); ok(/口腔癌[\s\S]*N\/A/.test(body) || body.includes('N/A'), 'N/A 顯示');
+    const macro = await page.locator('.avg-card.macro').innerText(); ok(macro.includes('排除') && macro.includes('100.0%'), 'Macro 排除未定義類別：' + macro.slice(0, 200));
+    ok(!(await page.locator('.panel').innerText()).match(/NaN|Infinity|undefined/), '不得出現 NaN');
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) await (await cellAt(i, j)).fill('0'); ok((await page.locator('.callout.warn').first().innerText()).includes('沒有資料可計算'), '全 0 提示'); eq(await txt('#mc-acc'), 'N/A');
+  });
+  await t('多類別：預設情境（Himmel/Mochi/Others、平衡、不平衡、完美）與 3×3／4×4', async () => {
+    await page.locator('.chip', { hasText: 'Himmel／Mochi／Others' }).click(); eq(await page.locator('.mx .mx-cell').count(), 9); eq(await txt('#mc-acc'), '84.7%');
+    await page.locator('.chip', { hasText: '類別平衡' }).click(); eq(await txt('#mc-acc'), '88.7%');
+    await page.locator('.chip', { hasText: '類別不平衡' }).click(); const acc = num(await txt('#mc-acc')); const mr = num((await page.locator('.avg-card.macro tr', { hasText: 'Recall' }).first().innerText()).split('\t').pop()); ok(acc - mr > 20, `不平衡：Accuracy ${acc} vs Macro Recall ${mr}`);
+    await page.locator('.chip', { hasText: '完美分類' }).click(); eq(await txt('#mc-acc'), '100.0%'); eq(await page.locator('.mx .mx-cell').count(), 16);
+    await page.locator('.chip', { hasText: '自訂類別與數值' }).click(); await page.locator('.seg button', { hasText: '3×3' }).click(); eq(await page.locator('.mx .mx-cell').count(), 9);
+    await page.locator('.seg button', { hasText: '4×4' }).click(); eq(await page.locator('.mx .mx-cell').count(), 16);
+    await page.locator('.mx-name').first().fill('我的類別'); ok((await page.locator('.mx-rowname').first().innerText()) === '我的類別', '名稱同步');
+    ok((await page.locator('.ctable').first().innerText()).includes('我的類別'), '表格使用自訂名稱');
+  });
+
+  await t('合併為二元：預設高風險＝OPMD＋口腔癌，TP 93／FN 7／FP 9／TN 91，Recall 93.0%', async () => {
+    await page.goto(base + '#/metrics/merge'); await page.reload(); await page.waitForSelector('.hr-label');
+    eq(await txt('#mg-recall'), '93.0%'); eq(await txt('#mg-precision'), '91.2%'); eq(await txt('#mg-accuracy'), '92.0%'); eq(await txt('#mg-f1'), '92.1%');
+    const mini = (await page.locator('.mini-cm').innerText()).replace(/\s+/g, ' '); ok(mini.includes('93') && mini.includes('91') && /FN 高風險被漏判 7/.test(mini) && /FP 非高風險被誤報 9/.test(mini), mini);
+    eq(await txt('#mg-acc4'), '82.0%'); eq(await txt('#mg-acc2'), '92.0%'); eq(await txt('#mg-err4'), '36 人'); eq(await txt('#mg-hidden'), '20 人'); eq(await txt('#mg-err2'), '16 人');
+    ok((await page.locator('.panel').innerText()).includes('四類分類錯誤 ≠ 高風險篩檢錯誤'), '說明');
+  });
+  await t('合併為二元：自選高風險群即時重算；至少需 1 高風險＋1 非高風險', async () => {
+    await page.locator('label', { hasText: '良性' }).click(); // 良性也納入高風險
+    const r = num(await txt('#mg-recall')); ok(r !== 93, '納入良性後 Recall 應改變：' + r);
+    await page.locator('label', { hasText: '正常' }).click(); ok((await page.locator('.callout.warn').first().innerText()).includes('至少勾選 1 個'), '全部高風險時提示');
+    await page.locator('label', { hasText: '正常' }).click(); await page.locator('label', { hasText: '良性' }).click(); eq(await txt('#mg-recall'), '93.0%');
+    await page.locator('label', { hasText: '口腔癌' }).click(); await page.locator('label', { hasText: 'OPMD' }).click(); ok((await page.locator('.callout.warn').first().innerText()).includes('至少勾選 1 個'), '全部非高風險時提示');
+    await page.locator('label', { hasText: 'OPMD' }).click(); await page.locator('label', { hasText: '口腔癌' }).click(); eq(await txt('#mg-recall'), '93.0%');
+    const c = await cellAt(2, 0); await c.fill('0'); ok(num(await txt('#mg-recall')) > 93, '修改矩陣後重算（高風險→非高風險的漏判減少，Recall 上升）');
+  });
+
+  await t('ROC：預設曲線 AUROC、Threshold 拖曳只移動操作點（AUROC 與曲線不變）', async () => {
+    await page.goto(base + '#/metrics/roc'); await page.reload(); await page.waitForSelector('#roc-pt');
+    const auc = await txt('#auc-val'), curveD = await page.locator('svg path[stroke="var(--primary)"]').first().getAttribute('d'), cx0 = await page.getAttribute('#roc-pt', 'cx');
+    ok(/^0\.\d{3}$/.test(auc), auc); ok((await page.locator('#roc-auc').textContent()).includes(auc), 'AUROC 顯示一致');
+    const tp0 = num(await txt('#roc-tp')), fn0 = num(await txt('#roc-fn')), fp0 = num(await txt('#roc-fp')), tn0 = num(await txt('#roc-tn')); eq(tp0 + fn0, 60); eq(fp0 + tn0, 140);
+    await page.locator('#thr').fill('0.2'); const tp1 = num(await txt('#roc-tp')), fp1 = num(await txt('#roc-fp')); ok(tp1 >= tp0 && fp1 >= fp0, '調低閾值 TP、FP 不減'); ok((await page.getAttribute('#roc-pt', 'cx')) !== cx0, '操作點移動');
+    eq(await txt('#auc-val'), auc); eq(await page.locator('svg path[stroke="var(--primary)"]').first().getAttribute('d'), curveD, '曲線不變'); eq(await txt('#thr-out'), '0.20');
+    await page.locator('#thr').fill('0'); eq(await txt('#roc-tpr'), '100.0%'); eq(await txt('#roc-fpr'), '100.0%'); eq(await txt('#roc-tp'), '60');
+    await page.locator('#thr').fill('1'); eq(await txt('#roc-tpr'), '0.0%'); eq(await txt('#roc-fpr'), '0.0%'); eq(await txt('#roc-pre'), 'N/A', '無預測陽性 → Precision N/A');
+    ok((await page.locator('.panel').innerText()).includes('教學模擬') && (await page.locator('.panel').innerText()).includes('無法從單一混淆矩陣推算'), '標示與說明');
+  });
+  await t('ROC：五組辨識能力預設，AUROC 遞增（隨機≈0.5、近乎完美≈1）；分布圖存在', async () => {
+    const aucs = []; for (const n of ['隨機猜測', '辨識能力弱', '辨識能力中等', '辨識能力強', '近乎完美']) { await page.locator('.chip', { hasText: n }).click(); aucs.push(num(await txt('#auc-val'))); }
+    for (let i = 1; i < aucs.length; i++) ok(aucs[i] > aucs[i - 1], aucs.join(','));
+    ok(Math.abs(aucs[0] - 0.5) < 0.06 && aucs[4] > 0.99, aucs.join(',')); ok(await page.locator('#ds-line').count() === 1, '分數分布圖'); ok(await page.locator('#thr').getAttribute('aria-valuetext') !== null, 'aria');
+    await page.locator('.chip', { hasText: '隨機猜測' }).click(); const a1 = await txt('#auc-val'); await page.reload(); await page.waitForSelector('#roc-pt'); await page.locator('.chip', { hasText: '隨機猜測' }).click(); eq(await txt('#auc-val'), a1, '可重現');
+  });
+
+  /* ---- Quiz ---- */
+  const QS = (area) => page.evaluate((a) => { const s = document.querySelector('#quiz-' + a).__quiz; return { i: s.i, n: s.qs.length, q: JSON.parse(JSON.stringify(s.qs[s.i] || {})) }; }, area);
+  async function answer(area, correct) {
+    const { q, i } = await QS(area), sec = page.locator('#quiz-' + area);
+    if (q.kind === 'num') { const v = correct ? (q.unit === 'count' ? String(q.answer) : q.answer.toFixed(q.decimals)) : (q.unit === 'count' ? String(q.answer + 7) : String(Math.round(q.answer) + 17)); await sec.locator('.qinput').fill(v); }
+    else { const idx = correct ? q.answerIndex : (q.answerIndex + 1) % q.choices.length; await sec.locator(`label.opt[for="q${area}${i}-${idx}"]`).click(); }
+    await sec.locator('.quiz-submit').click(); await sec.locator('.quiz-feedback.right, .quiz-feedback.wrong').waitFor();
+    return q;
+  }
+  for (const area of ['binary', 'multi']) {
+    await t(`Quiz（${area}）：難度、隨機 5 題、作答前不顯示答案與解析`, async () => {
+      await page.goto(base + '#/metrics/' + (area === 'binary' ? 'confusion' : 'multi')); await page.reload(); const sec = page.locator('#quiz-' + area); await sec.waitFor();
+      eq(await sec.locator('[data-level]').count(), 2); await sec.locator('[data-level="advanced"]').click(); await sec.locator('.quiz-start').click();
+      const s = await QS(area); eq(s.n, 5); eq(s.q.level, 'advanced'); ok(await sec.locator('.quiz-feedback.right, .quiz-feedback.wrong').count() === 0, '未作答不應有批改'); eq(await sec.locator('.explain-box').count(), 0, '作答前不可顯示解析');
+      const html = await sec.innerHTML(); ok(!html.includes(s.q.explain.slice(0, 20)), '解析文字不應在 DOM'); ok((await sec.innerText()).includes('第 1／5 題'), '進度');
+      eq(await sec.locator('.quiz-submit').isDisabled(), true, '未作答不能送出');
+    });
+    await t(`Quiz（${area}）：初階全答對 → 5/5、立即批改、解析、無錯題複習`, async () => {
+      const sec = page.locator('#quiz-' + area);
+      await page.goto(base + '#/metrics/' + (area === 'binary' ? 'confusion' : 'multi')); await page.reload(); await sec.locator('.quiz-start').click(); eq((await QS(area)).q.level, 'basic');
+      for (let k = 0; k < 5; k++) { const q = await answer(area, true); const fb = await sec.locator('.quiz-feedback').innerText(); ok(fb.includes('答對了') && fb.includes('解析') && !/null|undefined/.test(fb), '第 ' + (k + 1) + ' 題 ' + fb.slice(0, 40)); ok((await sec.locator('.qprogress').innerText()).includes('答對 ' + (k + 1)), '進度更新'); await sec.locator('.quiz-next').click(); }
+      eq(await txt(`#quiz-${area} #quiz-score`), '5 / 5'); eq(await sec.locator('.quiz-review').count(), 0);
+    });
+    await t(`Quiz（${area}）：全答錯 → 0/5、錯題複習含答案與解析、重新挑戰會重新產生題目`, async () => {
+      const sec = page.locator('#quiz-' + area); const before = await page.evaluate((a) => JSON.stringify(document.querySelector('#quiz-' + a).__quiz.qs.map((q) => q.stem)), area);
+      await sec.locator('.quiz-retry').click(); const first = await QS(area); const stems0 = await page.evaluate((a) => JSON.stringify(document.querySelector('#quiz-' + a).__quiz.qs.map((q) => q.stem)), area); ok(stems0 !== before, '重新挑戰應產生不同題目／數值');
+      for (let k = 0; k < 5; k++) { await answer(area, false); const fb = await sec.locator('.quiz-feedback').innerText(); ok(fb.includes('答錯了') && fb.includes('正確答案') && fb.includes('解析') && !/null|undefined/.test(fb), fb.slice(0, 60)); await sec.locator('.quiz-next').click(); }
+      eq(await txt(`#quiz-${area} #quiz-score`), '0 / 5'); await sec.locator('.quiz-review').click(); eq(await sec.locator('.qcard.review').count(), 5); ok((await sec.locator('.qcard.review').first().innerText()).includes('解析'), '複習含解析');
+      await page.screenshot({ path: path.join(SHOT, `16-quiz-${area}-review.png`), fullPage: true });
+    });
+  }
+  await t('Quiz：數值題單位提示、空白／非法輸入不送出、四捨五入誤差與百分比小數提示', async () => {
+    await page.goto(base + '#/metrics/confusion'); await page.reload(); const sec = page.locator('#quiz-binary'); await sec.locator('.quiz-start').click();
+    let q = (await QS('binary')).q;
+    // 直接以頁面內引擎產生一題百分比題來測 UI：重抽直到第一題是數值題
+    for (let n = 0; n < 40; n++) { q = (await QS('binary')).q; if (q.kind === 'num' && q.unit === 'percent') break; await page.goto(base + '#/metrics/confusion'); await page.reload(); await sec.locator('.quiz-start').click(); }
+    ok(q.kind === 'num' && q.unit === 'percent', '取得百分比題'); ok((await sec.innerText()).includes('請輸入百分比'), '單位提示');
+    await sec.locator('.qinput').fill('abc'); eq(await sec.locator('.quiz-submit').isDisabled(), false); await sec.locator('.quiz-submit').click(); ok((await sec.locator('.field-error').innerText()).includes('請輸入數字'), '非法輸入訊息'); eq(await sec.locator('.quiz-feedback.right, .quiz-feedback.wrong').count(), 0, '非法輸入不算作答');
+    const asDecimal = (q.answer / 100).toFixed(3); await sec.locator('.qinput').fill(asDecimal); await sec.locator('.quiz-submit').click(); await sec.locator('.quiz-feedback.wrong').waitFor(); ok((await sec.locator('.quiz-feedback').innerText()).includes('要求輸入百分比'), '百分比／小數提醒');
+  });
+  await t('Quiz：從 /metrics/quiz-multi 開啟會顯示多類別區域並捲到 Quiz', async () => {
+    await page.goto(base + '#/metrics/quiz-multi'); await page.reload(); await page.waitForSelector('#quiz-multi'); await page.waitForTimeout(700);
+    const top = await page.locator('#quiz-multi').evaluate((e) => e.getBoundingClientRect().top); ok(top < 500 && top > -50, 'Quiz 位置 ' + top); eq(await page.getAttribute('#t1r-tab-multi', 'aria-selected'), 'true');
+  });
+
+  await t('各頁面不得出現 null／undefined／NaN／[object 文字', async () => {
+    for (const r of ['metrics/confusion', 'metrics/trap', 'metrics/roc', 'metrics/multi', 'metrics/merge', 'metrics/research', 'model/binary', 'model/hier', 'model/compare']) { await page.goto(base + '#/' + r); await page.reload(); await page.waitForTimeout(200); const tx = await page.locator('main').innerText(); const m = tx.match(/\b(null|undefined|NaN|Infinity)\b|\[object/); ok(!m, r + ' 出現 ' + (m && m[0])); }
+  });
+  await t('簡潔模式：收合公式、隱藏說明、放大數字；可還原並於重新整理後保留', async () => {
+    await page.goto(base + '#/metrics/confusion'); await page.reload(); await page.waitForSelector('.metric');
+    ok(await page.locator('details.formula[open]').count() === 7, '完整模式公式展開'); await page.click('#btnConcise'); ok(await page.evaluate(() => document.body.classList.contains('concise')), 'concise class');
+    eq(await page.locator('details.formula[open]').count(), 0, '公式收合'); eq(await page.locator('.intro').first().isVisible(), false, '操作說明隱藏'); eq(await page.getAttribute('#btnConcise', 'aria-pressed'), 'true');
+    const fs = await page.locator('.metric .val').first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize)); ok(fs >= 40, '數字放大 ' + fs);
+    await page.locator('.metric details.formula summary').first().click(); eq(await page.locator('details.formula[open]').count(), 1, '可手動展開單一公式');
+    await page.reload(); await page.waitForSelector('.metric'); ok(await page.evaluate(() => document.body.classList.contains('concise')), '重新整理後仍為簡潔模式');
+    await page.screenshot({ path: path.join(SHOT, '17-concise.png'), fullPage: true });
+    await page.click('#btnConcise'); ok(await page.locator('details.formula[open]').count() === 7, '還原完整模式'); eq(await page.locator('.intro').first().isVisible(), true);
+  });
+  await t('一鍵重設：多類別矩陣與測驗回到預設', async () => {
+    await page.goto(base + '#/metrics/multi'); await page.reload(); await page.waitForSelector('.mx'); await (await cellAt(0, 0)).fill('1'); ok((await txt('#mc-acc')) !== '82.0%');
+    await page.click('#btnReset'); await page.waitForSelector('.mx'); eq(await txt('#mc-acc'), '82.0%'); eq(await page.locator('#quiz-multi .quiz-start').count(), 1);
+  });
+  await t('Service Worker：快取清單涵蓋所有新檔案；快取版本已更新', async () => {
+    const sw = fs.readFileSync(path.join(DIST, 'sw.js'), 'utf8'); const assets = JSON.parse(sw.match(/const ASSETS = (\[[\s\S]*?\]);/)[1]);
+    for (const f of ['js/lib/multi.js', 'js/lib/roc.js', 'js/lib/quiz.js', 'js/data/quiz.js', 'js/tab1-multi.js', 'js/tab1-roc.js', 'js/quiz-ui.js']) ok(assets.includes('./' + f), '缺少 ' + f);
+    assets.filter((a) => a !== './').forEach((a) => ok(fs.existsSync(path.join(DIST, a)), '清單中的檔案不存在 ' + a));
+    const html = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8'); [...html.matchAll(/src="(js\/[^"]+)"/g)].forEach((m) => ok(assets.includes('./' + m[1]), 'index.html 的 ' + m[1] + ' 不在快取清單'));
+    const build = sw.match(/const BUILD = '(\w+)'/)[1]; let old = null; try { old = require('node:child_process').execSync('git show origin/main:dist/sw.js', { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString().match(/const BUILD = '(\w+)'/)[1]; } catch (e) { /* 無遠端紀錄則略過 */ }
+    ok(/^[0-9a-f]{10}$/.test(build), build); if (old) ok(old !== build, '快取版本應與已部署版本不同：' + old + ' vs ' + build);
+  });
+
   // 截圖（桌面）
   await page.click('#btnReset'); await page.click('#main-tab-metrics'); await page.screenshot({ path: path.join(SHOT, '01-metrics-desktop.png'), fullPage: true });
   await page.click('#t1-tab-trap'); await page.locator('button', { hasText: '我選模型 A' }).click(); await page.screenshot({ path: path.join(SHOT, '02-trap-reveal.png'), fullPage: true });
   await page.click('#main-tab-model'); await page.click('#t2-tab-hier'); await page.screenshot({ path: path.join(SHOT, '05-hier-desktop.png'), fullPage: true });
+
+  for (const [r, n] of [['roc', '12-binary-roc'], ['multi', '13-multi'], ['merge', '14-merge']]) { await page.goto(base + '#/metrics/' + r); await page.reload(); await page.waitForTimeout(250); await page.screenshot({ path: path.join(SHOT, n + '.png'), fullPage: true }); }
 
   // 手機與平板
   for (const [name, w, h] of [['phone', 375, 800], ['tablet', 768, 1024]]) {
     const c2 = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: true, isMobile: name === 'phone' }); const p2 = await c2.newPage(); const e2 = []; p2.on('pageerror', (e) => e2.push(e.message));
     await p2.goto(base);
     await t(`${name}（${w}px）：各分頁無橫向捲動、無錯誤`, async () => {
-      const routes = ['#/metrics/confusion', '#/metrics/trap', '#/metrics/research', '#/model/binary', '#/model/multi', '#/model/yolo', '#/model/hier', '#/model/compare'];
+      const routes = ['#/metrics/confusion', '#/metrics/trap', '#/metrics/research', '#/metrics/roc', '#/metrics/multi', '#/metrics/merge', '#/metrics/quiz-binary', '#/metrics/quiz-multi', '#/model/binary', '#/model/multi', '#/model/yolo', '#/model/hier', '#/model/compare'];
       for (const r of routes) { await p2.goto(base + r); await p2.waitForTimeout(150); const o = await p2.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); ok(o <= 1, `${r} 橫向溢出 ${o}px`); }
       eq(e2.length, 0, e2.join(';'));
     });
     await t(`${name}：觸控操作滑桿與按鈕尺寸 ≥ 40px`, async () => {
       await p2.goto(base + '#/metrics/confusion'); const sm = await p2.evaluate(() => [...document.querySelectorAll('button, .chip, .btn, [role=tab]')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 38).map((b) => b.textContent.trim().slice(0, 12)));
       eq(sm.length, 0, '過小按鈕: ' + sm.join(','));
+    });
+    await t(`${name}：4×4 混淆矩陣可輸入、不橫向溢出、輸入框 ≥ 44px；Quiz 可完成作答`, async () => {
+      await p2.goto(base + '#/metrics/multi'); await p2.reload(); await p2.waitForSelector('.mx'); const k = 4;
+      const sz = await p2.evaluate(() => { const c = document.querySelector('.mx .mx-cell').getBoundingClientRect(); return [c.width, c.height, document.documentElement.scrollWidth - document.documentElement.clientWidth]; });
+      ok(sz[0] >= 44 && sz[1] >= 44, '格子太小 ' + sz); ok(sz[2] <= 1, '橫向溢出 ' + sz[2]);
+      const last = p2.locator('.mx .mx-cell').nth(k * k - 1); await last.scrollIntoViewIfNeeded(); await last.tap(); await last.fill('99'); eq(await last.inputValue(), '99'); ok((await p2.locator('#mc-acc').innerText()) !== '82.0%', '手機上輸入後重算');
+      await p2.screenshot({ path: path.join(SHOT, `13-${name}-multi4x4.png`), fullPage: true });
+      await p2.goto(base + '#/metrics/merge'); await p2.reload(); await p2.waitForSelector('.hr-label'); ok((await p2.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) <= 1, '合併頁溢出');
+      await p2.goto(base + '#/metrics/quiz-binary'); await p2.reload(); await p2.locator('#quiz-binary .quiz-start').tap(); await p2.waitForSelector('#quiz-binary .qcard'); ok((await p2.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) <= 1, '測驗頁溢出');
+      const q = await p2.evaluate(() => JSON.parse(JSON.stringify(document.querySelector('#quiz-binary').__quiz.qs[0]))); if (q.kind === 'num') await p2.locator('#quiz-binary .qinput').fill(q.unit === 'count' ? String(q.answer) : q.answer.toFixed(q.decimals)); else await p2.locator('#quiz-binary label.opt').nth(q.answerIndex).tap();
+      await p2.locator('#quiz-binary .quiz-submit').tap(); await p2.locator('#quiz-binary .quiz-feedback.right').waitFor(); await p2.screenshot({ path: path.join(SHOT, `15-${name}-quiz.png`), fullPage: true });
+    });
+    await t(`${name}：ROC 頁滑桿可觸控操作`, async () => {
+      await p2.goto(base + '#/metrics/roc'); await p2.reload(); await p2.waitForSelector('#roc-pt'); await p2.locator('#thr').fill('0.3'); eq(await p2.locator('#thr-out').innerText(), '0.30'); await p2.screenshot({ path: path.join(SHOT, `12-${name}-roc.png`), fullPage: true });
     });
     await p2.goto(base + '#/metrics/confusion'); await p2.waitForSelector('.metric'); await p2.screenshot({ path: path.join(SHOT, `10-${name}-metrics.png`), fullPage: true });
     await p2.goto(base + '#/model/hier'); await p2.waitForSelector('svg.arch'); await p2.screenshot({ path: path.join(SHOT, `11-${name}-hier.png`), fullPage: true });
@@ -181,7 +359,7 @@ const overflow = async () => page.evaluate(() => document.documentElement.scroll
     const c3 = await browser.newContext(); const p3 = await c3.newPage(); await p3.goto(base); await p3.waitForSelector('.metric');
     await p3.evaluate(() => Promise.race([navigator.serviceWorker.ready, new Promise((_, rej) => setTimeout(() => rej(new Error('SW 註冊逾時')), 10000))])); await p3.reload(); await p3.waitForTimeout(500);
     ok(await p3.evaluate(() => !!navigator.serviceWorker.controller), 'SW 未接管'); await c3.setOffline(true); await p3.reload(); await p3.waitForSelector('.metric');
-    await p3.locator('.cell.tp input.num').fill('20'); eq(await p3.locator('.metric', { hasText: 'Recall' }).locator('.val').first().innerText(), '95.2%'); await p3.goto(base + '#/model/hier'); await p3.waitForSelector('svg.arch'); await c3.close();
+    await p3.locator('.cell.tp input.num').fill('20'); eq(await p3.locator('.metric', { hasText: 'Recall' }).locator('.val').first().innerText(), '95.2%'); await p3.goto(base + '#/model/hier'); await p3.waitForSelector('svg.arch'); await p3.goto(base + '#/metrics/multi'); await p3.reload(); await p3.waitForSelector('.mx'); await p3.goto(base + '#/metrics/roc'); await p3.reload(); await p3.waitForSelector('#roc-pt'); await c3.close();
   });
   await t('本機備份：直接以 file:// 開啟 dist/index.html 可運作', async () => {
     const c4 = await browser.newContext(); const p4 = await c4.newPage(); const e4 = []; p4.on('pageerror', (e) => e4.push(e.message));

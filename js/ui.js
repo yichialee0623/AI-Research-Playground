@@ -54,8 +54,16 @@ window.PG = window.PG || {};
     setTimeout(function () { t.remove(); }, 2600);
   }
 
+  /** 可展開／收合的詳細內容（簡潔模式下預設收合） */
+  function details(label) {
+    var d = el('details', { class: 'formula' }); if (!PG.concise) d.open = true;
+    d.append(el('summary', {}, label));
+    for (var i = 1; i < arguments.length; i++) append(d, arguments[i]);
+    return d;
+  }
+
   function pct(x, d) { return Metrics.fmtPct(x, d); }
   function simBadge() { return el('span', { class: 'badge sim', title: PG.TEXT.simNote }, '◇ ', PG.TEXT.simBadge); }
 
-  PG.ui = { el: el, esc: esc, tabs: tabs, toast: toast, pct: pct, simBadge: simBadge };
+  PG.ui = { details: details, el: el, esc: esc, tabs: tabs, toast: toast, pct: pct, simBadge: simBadge };
 })();

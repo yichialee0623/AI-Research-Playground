@@ -3,11 +3,21 @@
 2026/12/02 工業工程與工程管理學系專題展 — 口腔病灶 AI 影像辨識研究的互動教學網站。
 純前端（HTML／CSS／JavaScript，**零相依套件、無需建置工具即可執行**），不需要資料庫、登入或任何付費服務。
 
-- **Tab 1　AI Metrics Lab**：二元混淆矩陣計算器、受檢者分布視覺化、Accuracy 陷阱（模型 A vs B 與 6 種情境）、研究成果展示。
-- **Tab 2　AI Model Playground**：以 Himmel 與 Mochi 示範二元分類、多類別分類、YOLO 物件偵測與**階層式分類（動態架構圖＋路徑機率計算器＋口腔病灶研究對照）**，以及四種模型綜合比較。
+- **Part 1　AI Metrics Lab**（V2 重新規劃為三大區域）
+  - **二元分類**：2×2 混淆矩陣與七種指標、受檢者分布視覺化、Accuracy 陷阱（模型 A vs B 與 6 種情境）、**ROC 曲線與 AUROC**（Threshold 滑桿、操作點、預測分數分布）、**觀念挑戰 Quiz**。
+  - **多類別分類**：可互動 3×3／4×4 混淆矩陣（6 種預設情境、可自訂類別名稱與數值）、Overall Accuracy、各類別 One-vs-Rest 的 TP／FN／FP／TN 與 Precision／Recall／Specificity／F1、Macro／Micro／Weighted 平均（含公式、代入、白話解釋）、**合併為二元（高風險篩檢）**、**觀念挑戰 Quiz**。
+  - **我們的研究成果**：正式測試集成果（待研究者確認）。
+- **Part 2　AI Model Playground**：以 Himmel 與 Mochi 示範二元分類、多類別分類、YOLO 物件偵測與**階層式分類（動態架構圖＋路徑機率計算器＋口腔病灶研究對照）**，以及四種模型綜合比較。
 
 > 目前為 **Simulation Mode｜教學模擬**：沒有載入任何模型，所有模型輸出皆為預設教學數值或人工標註範例，並在畫面上明確標示。
 > 本網站為教學用途，**不是醫療診斷工具**。
+
+## V2 新功能與操作
+- **簡潔模式**（頁首 ☰ 按鈕）：收合公式、隱藏操作說明、放大數字，適合專題展現場；完整模式的公式可個別展開／收合。選擇會記在瀏覽器（只存這個偏好）。
+- **網址**：`#/metrics/confusion`、`/trap`、`/roc`、`/multi`、`/merge`、`/research`、`/quiz-binary`、`/quiz-multi`（舊網址 confusion／trap／research 仍有效）。
+- **觀念挑戰 Quiz**：每個區域各 20 題（初階 10、進階 10），每次隨機抽 5 題；計算題的數字每次重新產生，答案一律由程式計算；作答前不顯示答案；批改後顯示解析；可錯題複習與重新挑戰。不需登入、不收集任何個資或作答紀錄。
+- **新增題目**：編輯 `js/data/quiz.js`，在 `BINARY` 或 `MULTI` 陣列加一筆 `{ id, area, level, tag, gen(r) }`；`gen` 回傳題目與由程式計算的答案，並附 `verify` 資料。執行 `node --test tests/unit.v2.test.cjs` 會自動用獨立公式驗算每一題。
+- **多類別計算規則**（顯示於網頁，定義於 `js/lib/multi.js`）：分母為 0 → N/A；Macro／Weighted 只納入有定義的類別並標出被排除者；Macro F1 是各類別 F1 的平均，不是 Macro P 與 Macro R 的調和平均。
 
 ## 本機使用（離線）
 | 平台 | 方式 |
@@ -21,18 +31,23 @@
 ```bash
 node scripts/build.mjs      # 產生 dist/（含 Service Worker 預快取清單）
 node scripts/serve.mjs . 8080   # 直接伺服原始碼
-node --test tests/unit.test.cjs # 單元測試
+node --test tests/unit.test.cjs tests/unit.v2.test.cjs # 單元測試
+node scripts/make-report.cjs    # 由測試結果更新 TEST_REPORT.md
 node tests/e2e.cjs              # 端對端測試（需 Playwright + Chromium，先 build）
 ```
 ## 專案結構
 ```
 index.html            入口
 css/style.css         視覺系統（淺色／深色）
-js/lib/metrics.js     指標核心數學（純函式，可在 Node 測試）
+js/lib/metrics.js     二元指標核心數學（純函式，可在 Node 測試）
+js/lib/multi.js       多類別 One-vs-Rest、Macro／Micro／Weighted、合併為二元
+js/lib/roc.js         ROC／AUROC／Threshold／固定種子模擬資料
+js/lib/quiz.js        測驗引擎（抽題、批改、四捨五入容許誤差）
+js/data/quiz.js       ★ 測驗題庫（集中存放）
 js/data/config.js     ★ 集中設定：研究數據、階層式類別／公式／動機、情境、模型比較
 js/data/scenes.js     8 張示意圖（SVG）與教學模擬輸出、人工標註框
 js/inference.js       模型介接層（Simulation／Live adapter）
-js/tab1.js, tab2.js   兩個分頁；js/app.js 外殼、主題、全螢幕、重設、hash 路由
+js/tab1.js, tab1-multi.js, tab1-roc.js, quiz-ui.js, tab2.js   兩個 Part 的介面；js/app.js 外殼、主題、簡潔模式、全螢幕、重設、hash 路由
 sw.js                 Service Worker（離線）
 dist/                 Production build（可直接部署或離線使用）
 docs/                 MODEL_INTEGRATION.md、screenshots/

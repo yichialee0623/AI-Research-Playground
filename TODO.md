@@ -10,12 +10,16 @@
 - [ ] **Himmel／Mochi 真實照片**（有權使用者）：放入 `assets/photos/`，並在 `js/data/scenes.js` 對應項目加 `photo` 欄位、把 `placeholder` 設為 `false`。
 - [ ] 既有鸚鵡分類模型（二元、三類）、階層式鸚鵡模型、YOLO 模型與訓練程式（P2）。
 
-## P1（尚未開發）
-- [ ] 4.4 ROC Curve 與 AUROC（固定模擬資料、拖曳 Threshold、tied scores 與端點處理）
-- [ ] 4.5 多類別混淆矩陣（3×3、4×4、Macro／Weighted）
-- [ ] 模型架構動畫強化
-- [ ] 公開網站實際部署、QR Code
-- [ ] 離線備份壓縮檔（zip）
+## V2 已完成
+- [x] 二元：ROC／AUROC／Threshold、預測分數分布、Quiz（20 題）
+- [x] 多類別：3×3／4×4 矩陣、One-vs-Rest、Macro／Micro／Weighted、合併為二元（高風險篩檢）、Quiz（20 題）
+- [x] 簡潔模式、公式展開／收合、區域導覽、舊網址相容
+- [x] 單元測試 25 項、E2E 61 項、Service Worker 快取版本更新、離線 ZIP
+
+## 待辦（V2 之後）
+- [ ] **請研究者審閱**：測驗題的醫療情境文字與解析、多類別／合併情境的口腔病灶教學說法（`js/data/quiz.js`、`js/data/config.js`）。
+- [ ] **實體手機實測**：掃描 QR Code、4×4 矩陣輸入、測驗、離線快取（先在現場網路開過一次）。
+- [ ] 模型架構動畫強化（Part 2）
 
 ## P2（待素材）
 - [ ] 真實照片、真實模型、ONNX Runtime Web 推論（見 docs/MODEL_INTEGRATION.md）
