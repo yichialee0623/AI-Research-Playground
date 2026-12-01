@@ -5,7 +5,7 @@
  *
  * 介面：predict(modelId, input) -> Promise<Result>
  *   modelId : 'binary' | 'multi' | 'yolo' | 'hier'
- *   input   : { type: 'preset', id } | { type: 'upload', url }
+ *   input   : { type: 'preset', id } | { type: 'upload', url, file }
  *   Result  : { source:'simulation'|'live', supported:boolean, reason?, data?, note? }
  *     binary/multi: data = { labels:[...], probs:[...] }
  *     yolo        : data = { detections:[{cls,conf,box:[x,y,w,h]}] }   （box 為 400×300 座標）
@@ -31,12 +31,15 @@ window.PG = window.PG || {};
     }
   };
 
-  /* 預留：Live Inference Mode。收到模型後在這裡實作（建議 ONNX Runtime Web）。 */
+  /* Live Inference：目前只有 'binary'（Himmel／Mochi ResNet18，ONNX Runtime Web，在使用者瀏覽器內執行）。
+   * 上傳的影像只在記憶體處理，不傳送、不儲存。其他模型仍為教學模擬。 */
   var LiveAdapter = {
     id: 'live',
-    available: false,
-    predict: function () {
-      return Promise.reject(new Error('Live Inference Mode 尚未啟用：尚未載入任何經授權的模型。'));
+    available: true,
+    models: ['binary'],
+    predict: function (modelId, input) {
+      if (this.models.indexOf(modelId) < 0 || input.type !== 'upload' || !input.file) return Promise.reject(new Error('此模型沒有真實推論。'));
+      return PG.Live.predict(input.file).then(function (r) { return { source: 'live', supported: true, data: r }; });
     }
   };
 
@@ -44,9 +47,14 @@ window.PG = window.PG || {};
     mode: 'simulation',
     adapters: { simulation: SimulationAdapter, live: LiveAdapter },
     setMode: function (m) {
-      if (m === 'live' && !LiveAdapter.available) return false;
+      if (m === 'live') return false; // Live 是「依模型與輸入自動選擇」，不是全域模式
       this.mode = m; return true;
     },
-    predict: function (modelId, input) { return this.adapters[this.mode].predict(modelId, input); }
+    /** 上傳影像 + 有真實模型 → Live；其餘 → 教學模擬 */
+    hasLive: function (modelId) { return LiveAdapter.models.indexOf(modelId) >= 0; },
+    predict: function (modelId, input) {
+      if (input.type === 'upload' && this.hasLive(modelId)) return LiveAdapter.predict(modelId, input);
+      return this.adapters[this.mode].predict(modelId, input);
+    }
   };
 })();

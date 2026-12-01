@@ -1,0 +1,55 @@
+{
+ "date": "2026-12-01T09:19:19.450Z",
+ "pass": 12,
+ "total": 12,
+ "results": [
+  {
+   "name": "API：6 張合成影像（PNG／JPEG 4:2:0／4:4:4／EXIF 6）的瀏覽器推論與 PyTorch 參考機率一致（誤差 < 1e-4）",
+   "ok": true
+  },
+  {
+   "name": "EXIF 方向 1–8：解碼後的尺寸與機率與 PIL（不套用 EXIF）一致",
+   "ok": true
+  },
+  {
+   "name": "介面流程：上傳 → 顯示「執行真實推論」按鈕（未同意前不下載模型）→ 同意後顯示機率與最終預測、限制說明",
+   "ok": true
+  },
+  {
+   "name": "隱私：整個流程沒有任何影像外傳——所有請求皆為同源 GET、無請求本文、網址不含影像名稱或 blob/data",
+   "ok": true
+  },
+  {
+   "name": "隱私：推論後沒有任何儲存——localStorage／sessionStorage／IndexedDB／Cache Storage／DOM 中都沒有影像資料",
+   "ok": true
+  },
+  {
+   "name": "類別對應集中管理：只改 parrot_spec.json 的 classes 順序，介面標籤與機率對應同步交換（不需改程式或權重）",
+   "ok": true
+  },
+  {
+   "name": "模型完整性：模型檔被竄改（改 1 byte）時，SHA-256 檢查拒絕載入，不產生任何預測",
+   "ok": true
+  },
+  {
+   "name": "錯誤處理：損毀／零位元組的圖片檔顯示清楚錯誤並可繼續使用（不當機）",
+   "ok": true
+  },
+  {
+   "name": "離線：模型與 WASM 首次使用後由 Service Worker 快取，斷網重新整理後仍可上傳並真實推論",
+   "ok": true
+  },
+  {
+   "name": "手機尺寸（375px）：上傳、下載模型、推論可操作且版面無橫向溢出",
+   "ok": true
+  },
+  {
+   "name": "其他模型（多類別、YOLO、階層式）上傳後仍不產生假機率；二元分類預設影像仍為教學模擬",
+   "ok": true
+  },
+  {
+   "name": "頁面無 JavaScript 錯誤",
+   "ok": true
+  }
+ ]
+}

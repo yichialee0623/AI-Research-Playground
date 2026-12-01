@@ -2,11 +2,11 @@
 (function () {
   var el = PG.ui.el, esc = PG.ui.esc, pct = PG.ui.pct;
   var st; // 分頁狀態（重設時重建）
-  function freshState() { return { img: 'himmel', uploadUrl: null, uploadName: '', hierMode: 'oral', p: { p1: 0.95, p2: 0.90, p3: 0.20 } }; }
+  function freshState() { return { img: 'himmel', uploadUrl: null, uploadFile: null, uploadName: '', hierMode: 'oral', p: { p1: 0.95, p2: 0.90, p3: 0.20 } }; }
   var tok = 0;
 
   function curImage() { return PG.IMAGES.filter(function (x) { return x.id === st.img; })[0]; }
-  function curInput() { return st.img === 'upload' ? { type: 'upload', url: st.uploadUrl } : { type: 'preset', id: st.img }; }
+  function curInput() { return st.img === 'upload' ? { type: 'upload', url: st.uploadUrl, file: st.uploadFile } : { type: 'preset', id: st.img }; }
   function sceneInner(im) { return im.photo ? '<image href="' + esc(im.photo) + '" width="400" height="300" preserveAspectRatio="xMidYMid slice"/>' : im.scene; }
   function fmt1(x) { return (x * 100).toFixed(1) + '%'; }
 
@@ -63,7 +63,9 @@
   }
 
   /* ---------- 模型一：二元分類 ---------- */
-  function buildBinary() {
+  function buildBinary() { return st.img === 'upload' && PG.Inference.hasLive('binary') ? buildBinaryLive() : buildBinarySim(); }
+
+  function buildBinarySim() {
     return modelSection({
       id: 'binary', title: '模型一：二元分類 Binary Classification',
       intro: '輸出只有兩個選項：Himmel 或 Mochi。這是「封閉集合」分類：不管看到什麼，都必須在兩者中選一個。',
@@ -78,6 +80,55 @@
         return n;
       }
     });
+  }
+
+  /* ---------- 模型一：真實推論（上傳影像；ResNet18 ONNX，在使用者瀏覽器內執行） ---------- */
+  var LIVE_COLORS = { Himmel: '#2f7de1', Mochi: '#d99a0b' };
+  function buildBinaryLive() {
+    var mine = ++tok, imgHolder = el('div', {}), out = el('div', { 'aria-live': 'polite' }), specBox = el('div', {});
+    imgHolder.append(imageView());
+    var node = el('div', { class: 'stack', id: 'live-binary' },
+      el('div', { class: 'card' }, el('h3', {}, '模型一：二元分類 Binary Classification', ' ', el('span', { class: 'badge live' }, '● 真實模型推論')),
+        el('p', {}, '您上傳的照片會由真實的 Himmel／Mochi ResNet18 模型（ONNX）辨識。推論完全在您的瀏覽器內執行：', el('b', {}, '影像不會上傳到任何伺服器，也不會被儲存'), '（不寫入任何儲存空間，也不保留 Base64 或縮圖）。')),
+      el('div', { class: 'grid-2' },
+        el('section', { class: 'card', 'aria-label': '輸入影像' }, el('h4', {}, '輸入影像'), imgHolder),
+        el('section', { class: 'card', 'aria-label': '架構與結果' }, el('h4', {}, '模型架構示意'),
+          flow([['輸入影像', '瀏覽器內解碼'], ['前處理', 'Resize 256 → CenterCrop 224 → Normalize'], ['ResNet18', 'ImageNet 預訓練後微調'], ['Softmax', '2 個機率，總和 = 1'], ['Himmel／Mochi', '取最大者', true]]),
+          el('h4', { style: 'margin-top:12px' }, '預測結果'), out)),
+      specBox);
+    function stale() { return mine !== tok; }
+    function fail(e) { if (stale()) return; out.innerHTML = ''; out.append(el('div', { class: 'callout bad', role: 'alert' }, el('b', {}, '無法執行推論：'), e.message || String(e), ' ', el('button', { type: 'button', class: 'btn sm', onclick: idle }, '重試'))); }
+    function render(r) {
+      if (stale()) return; var d = r.data; out.innerHTML = '';
+      out.append(bars(d.labels, d.probs, d.labels.map(function (l) { return LIVE_COLORS[l] || '#64748b'; })),
+        el('div', { class: 'final', id: 'live-final' }, '最終預測：', el('b', {}, d.predicted), '（信心 ' + fmt1(d.confidence) + '）'),
+        el('p', { class: 'muted', style: 'font-size:.85rem' }, '● 真實推論（ResNet18 ONNX，您的瀏覽器）・影像 ' + d.size.w + '×' + d.size.h + (d.exifOrientation > 1 ? '・EXIF 方向 ' + d.exifOrientation + ' 已依訓練時的讀取方式處理（不旋轉）' : '') + '・前處理 ' + Math.round(d.preprocessMs) + ' ms・推論 ' + Math.round(d.inferMs) + ' ms'),
+        el('div', { class: 'callout bad' }, el('b', {}, '封閉集合二分類：'), '這個模型只認得 Himmel 與 Mochi。如果照片是其他鸚鵡、其他動物或空鳥籠，它仍然只會在兩者中選一個，而且信心可能很高。信心高不等於一定正確。'),
+        el('div', { class: 'callout warn' }, el('b', {}, '尚無準確率數據：'), '目前沒有此模型在獨立測試集上的準確率，這個結果不代表模型的辨識準確度。'),
+        d.classMappingStatus !== 'verified' ? el('div', { class: 'callout warn', id: 'live-mapping' }, el('b', {}, '類別對應暫定：'), 'Himmel／Mochi 與模型輸出索引的對應（Index 0＝Himmel、1＝Mochi）尚待原始訓練資料核實。') : null);
+    }
+    function infer() { return PG.Inference.predict('binary', curInput()).then(render, fail); }
+    function idle() {
+      out.innerHTML = '';
+      var sp = PG.Live.support();
+      if (!sp.ok) { out.append(el('div', { class: 'callout warn' }, el('b', {}, '目前無法執行真實推論：'), sp.reason)); return; }
+      if (PG.Live.isReady()) { out.append(el('p', { class: 'muted' }, '推論中…')); infer(); return; }
+      out.append(el('button', { type: 'button', class: 'btn primary', id: 'live-run', onclick: run }, '▶ 執行真實推論'), el('p', { class: 'muted', style: 'margin-top:8px' }, '首次使用需下載約 45 MB 的模型檔（之後會快取，離線也能使用）。使用行動網路請留意流量。'));
+    }
+    function run() {
+      var bar = el('div', { class: 'track', role: 'progressbar', 'aria-label': '模型下載進度', 'aria-valuemin': 0, 'aria-valuemax': 100 }, el('div', { class: 'fill', id: 'live-bar', style: 'width:0%' }));
+      out.innerHTML = ''; out.append(el('p', {}, '正在下載並驗證模型（SHA-256）…'), bar);
+      PG.Live.load(function (f) { var b = out.querySelector('#live-bar'); if (b) { b.style.width = Math.round(f * 100) + '%'; bar.setAttribute('aria-valuenow', Math.round(f * 100)); } }).then(function () { if (stale()) return; out.innerHTML = ''; out.append(el('p', { class: 'muted' }, '推論中…')); return infer(); }, fail);
+    }
+    PG.Live.loadSpec().then(function (sp) {
+      if (stale()) return;
+      specBox.append(el('section', { class: 'card' }, PG.ui.details('模型資訊與限制', el('ul', { class: 'plain' },
+        el('li', {}, '模型：' + sp.architecture), el('li', {}, '前處理：Resize(' + sp.preprocess.resizeShortSide + ') → CenterCrop(' + sp.preprocess.centerCrop + ') → ToTensor → Normalize（與訓練時相同；縮放演算法與 PIL 逐位元一致）'),
+        el('li', {}, '類別順序：' + sp.classes.map(function (c, i) { return 'Index ' + i + '＝' + c; }).join('、') + '（暫定，尚待原始訓練資料核實）'),
+        sp.limitations.map(function (t) { return el('li', {}, t); })))));
+    }, function () { /* 規格檔無法載入時略過說明 */ });
+    idle();
+    return node;
   }
 
   /* ---------- 模型二：多類別分類 ---------- */
@@ -299,7 +350,7 @@
   function rerenderPanel() { showPanel(curSub); }
   function selectImage(id) {
     st.img = id; Object.keys(pickerBtns).forEach(function (k) { pickerBtns[k].setAttribute('aria-pressed', k === id); });
-    noteBox.innerHTML = ''; if (id === 'upload') noteBox.append(uploadNotice());
+    noteBox.innerHTML = ''; if (id === 'upload') noteBox.append(el('div', { class: 'callout', role: 'status' }, el('b', {}, '您的影像只在瀏覽器內處理，不會上傳或儲存。'), '「① 二元分類」可以對它執行真實推論（Himmel／Mochi ResNet18）；多類別、YOLO、階層式為教學模擬，無法對上傳影像推論。'));
     rerenderPanel();
   }
 
@@ -315,7 +366,7 @@
       var f = file.files && file.files[0]; if (!f) return;
       if (!/^image\//.test(f.type)) { PG.ui.toast('請選擇圖片檔'); return; }
       if (st.uploadUrl) URL.revokeObjectURL(st.uploadUrl);
-      st.uploadUrl = URL.createObjectURL(f); st.uploadName = f.name;
+      st.uploadUrl = URL.createObjectURL(f); st.uploadFile = f; st.uploadName = f.name; // 只保留記憶體中的檔案參照；不讀成 Base64、不存縮圖、不寫入任何儲存空間
       if (!pickerBtns.upload) { var b = el('button', { type: 'button', class: 'thumb', 'aria-pressed': 'false', onclick: function () { selectImage('upload'); } }); pickerBtns.upload = b; row.insertBefore(b, row.lastChild); }
       pickerBtns.upload.innerHTML = '<img alt="" src="' + st.uploadUrl + '">'; pickerBtns.upload.append('我的影像');
       selectImage('upload');
@@ -334,7 +385,7 @@
       tabsApi = PG.ui.tabs(SUBS, { prefix: 't2', panelId: 't2-panel', label: 'AI 模型比較實驗室子分頁', onSelect: function (id) { showPanel(id); onSub(id); } });
       root.append(el('h2', {}, el('span', { class: 't-d' }, 'AI Model Playground｜AI 模型比較實驗室'), el('span', { class: 't-m' }, 'AI 模型比較實驗室')),
         el('p', { class: 'muted lead' }, '同一張影像，四種模型架構會怎麼看？主角是我飼養的兩隻虎皮鸚鵡：Himmel 與 Mochi。'),
-        el('div', { class: 'callout warn' }, el('b', {}, '目前為互動教學模擬模式：'), '本頁不載入正式研究模型權重，也不執行即時影像推論。滑桿、示範影像與模型輸出均為教學用模擬資料。本頁的階層式 ConvNeXt-Tiny 架構則依據本研究實際使用的模型設計呈現；正式研究成果請見 Part 1 的 Our Research。'),
+        el('div', { class: 'callout warn' }, el('b', {}, '目前為互動教學模擬模式：'), '本頁不載入正式研究模型（階層式 ConvNeXt-Tiny）權重，也不執行該模型的即時影像推論。滑桿、示範影像與模型輸出均為教學用模擬資料；唯一的例外是「① 二元分類」：上傳自己的鸚鵡照片時，會在您的瀏覽器內以 Himmel／Mochi ResNet18 模型（ONNX）執行真實推論，影像不會上傳或儲存。本頁的階層式 ConvNeXt-Tiny 架構則依據本研究實際使用的模型設計呈現；正式研究成果請見 Part 1 的 Our Research。'),
         el('section', { class: 'card', 'aria-label': '共用影像選擇區' }, el('h3', {}, '1. 選一張影像，四種模型共用'), buildPicker(), noteBox),
         tabsApi.el, panel);
       var id = tabsApi.select(sub, false); showPanel(id); return id;

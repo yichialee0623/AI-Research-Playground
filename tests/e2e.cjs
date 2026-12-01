@@ -130,7 +130,8 @@ const overflow = async () => page.evaluate(() => document.documentElement.scroll
   await t('上傳影像：可預覽、不產生假機率、明確說明無法真實辨識', async () => {
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
     await page.locator('.upload-btn input').setInputFiles({ name: 'test.png', mimeType: 'image/png', buffer: png });
-    for (const sub of ['binary', 'multi', 'yolo']) { await page.click('#t2-tab-' + sub); await page.waitForSelector('.callout.warn'); const txt = await page.locator('.stack').first().innerText(); ok(txt.includes('無法執行真實辨識'), sub); eq(await page.locator('.prog').count(), 0, sub + ' 不應有機率長條'); }
+    await page.click('#t2-tab-binary'); await page.waitForSelector('#live-binary'); eq(await page.locator('.prog').count(), 0, '二元分類上傳後在使用者同意前不應有機率'); ok((await page.locator('#live-binary').innerText()).includes('不會上傳到任何伺服器'), '隱私說明'); ok(!(await page.locator('.panel').innerText()).includes('教學模擬結果'), '不得標示為教學模擬結果');
+    for (const sub of ['multi', 'yolo']) { await page.click('#t2-tab-' + sub); await page.waitForSelector('.callout.warn'); const txt = await page.locator('.stack').first().innerText(); ok(txt.includes('無法執行真實辨識'), sub); eq(await page.locator('.prog').count(), 0, sub + ' 不應有機率長條'); }
     ok(await page.locator('.imgbox img').count() >= 1, '預覽');
     await page.locator('.thumb', { hasText: 'Himmel' }).first().click();
   });
@@ -141,10 +142,11 @@ const overflow = async () => page.evaluate(() => document.documentElement.scroll
     const cols = await page.locator('.compare').evaluate((e) => getComputedStyle(e).gridTemplateColumns.split(' ').length); eq(cols, 2, '桌面 2×2');
     await page.screenshot({ path: path.join(SHOT, '07-compare.png'), fullPage: true });
   });
-  await t('模擬／真實推論明確區分：模式標籤；Live 模式尚未啟用', async () => {
+  await t('模擬／真實推論明確區分：只有二元分類的上傳影像走真實推論；其餘一律教學模擬', async () => {
     ok((await page.locator('#modePill').innerText()).includes('教學模擬'), 'pill');
-    const r = await page.evaluate(async () => ({ set: PG.Inference.setMode('live'), mode: PG.Inference.mode, err: await PG.Inference.adapters.live.predict().catch((e) => e.message) }));
-    eq(r.set, false); eq(r.mode, 'simulation'); ok(r.err.includes('尚未啟用'), r.err);
+    const r = await page.evaluate(async () => ({ set: PG.Inference.setMode('live'), mode: PG.Inference.mode, b: PG.Inference.hasLive('binary'), m: PG.Inference.hasLive('multi'), y: PG.Inference.hasLive('yolo'), h: PG.Inference.hasLive('hier'),
+      err: await PG.Inference.adapters.live.predict('multi', { type: 'upload', file: new Blob([]) }).catch((e) => e.message), sim: (await PG.Inference.predict('multi', { type: 'upload', url: 'x' })).supported }));
+    eq(r.set, false); eq(r.mode, 'simulation'); eq(r.b, true); eq(r.m || r.y || r.h, false); ok(r.err.includes('沒有真實推論'), r.err); eq(r.sim, false, '其他模型的上傳影像不得產生機率');
   });
   await t('深色模式切換', async () => {
     await page.click('#btnTheme'); eq(await page.evaluate(() => document.documentElement.dataset.theme), 'dark'); await page.click('#t2-tab-hier'); await page.screenshot({ path: path.join(SHOT, '09-dark-hier.png'), fullPage: true });
@@ -316,7 +318,7 @@ const overflow = async () => page.evaluate(() => document.documentElement.scroll
   });
   await t('Part 2 頂部說明：互動教學模擬模式（不再說「尚未訓練任何模型」）', async () => {
     await page.goto(base + '#/model/binary'); await page.reload(); await page.waitForSelector('.thumb'); const n = await page.locator('.callout.warn').first().innerText();
-    eq(n.replace(/\s+/g, ''), '目前為互動教學模擬模式：本頁不載入正式研究模型權重，也不執行即時影像推論。滑桿、示範影像與模型輸出均為教學用模擬資料。本頁的階層式ConvNeXt-Tiny架構則依據本研究實際使用的模型設計呈現；正式研究成果請見Part1的OurResearch。'.replace(/\s+/g, ''));
+    eq(n.replace(/\s+/g, ''), '目前為互動教學模擬模式：本頁不載入正式研究模型（階層式ConvNeXt-Tiny）權重，也不執行該模型的即時影像推論。滑桿、示範影像與模型輸出均為教學用模擬資料；唯一的例外是「①二元分類」：上傳自己的鸚鵡照片時，會在您的瀏覽器內以Himmel／MochiResNet18模型（ONNX）執行真實推論，影像不會上傳或儲存。本頁的階層式ConvNeXt-Tiny架構則依據本研究實際使用的模型設計呈現；正式研究成果請見Part1的OurResearch。'.replace(/\s+/g, ''));
   });
   await t('綜合比較：正式研究模型比較表（7 個模型、數據一致、★ 最高值、顯著性、聲明）與教學比較分開', async () => {
     await page.goto(base + '#/model/compare'); await page.reload(); await page.waitForSelector('#formal-compare');

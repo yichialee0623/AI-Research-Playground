@@ -2,9 +2,10 @@
 const fs = require('fs'), cp = require('child_process'), path = require('path');
 const ROOT = path.join(__dirname, '..'), URL = 'https://yichialee0623.github.io/AI-Research-Playground/';
 const r = JSON.parse(fs.readFileSync(path.join(ROOT, 'test-results.json'), 'utf8'));
-const out = cp.spawnSync('node', ['--test', 'tests/unit.test.cjs', 'tests/unit.v2.test.cjs', 'tests/unit.v21.test.cjs'], { cwd: ROOT, encoding: 'utf8' }).stdout;
+const out = cp.spawnSync('node', ['--test', 'tests/unit.test.cjs', 'tests/unit.v2.test.cjs', 'tests/unit.v21.test.cjs', 'tests/unit.v23.test.cjs'], { cwd: ROOT, encoding: 'utf8' }).stdout;
 const g = (k) => Number((out.match(new RegExp('# ' + k + ' (\\d+)')) || [0, 0])[1]);
 const vis = fs.existsSync(path.join(ROOT, 'visual-results.json')) ? JSON.parse(fs.readFileSync(path.join(ROOT, 'visual-results.json'), 'utf8')) : null;
+const live = fs.existsSync(path.join(ROOT, 'live-results.json')) ? JSON.parse(fs.readFileSync(path.join(ROOT, 'live-results.json'), 'utf8')) : null;
 const build = fs.readFileSync(path.join(ROOT, 'dist', 'sw.js'), 'utf8').match(/const BUILD = '(\w+)'/)[1];
 const v22 = ['## V2.2 視覺版面檢查（tests/visual.cjs）',
   vis ? '- 共 **' + vis.checks + ' 組情境**（寬度 320／360／375／390／412／430／768／桌面 × 淺色／深色 × 手機寬度另測系統字體 100%／125%／150%／200% × 5 個頁面），發現問題 **' + vis.failures.length + ' 項**。' : '',
@@ -13,9 +14,33 @@ const v22 = ['## V2.2 視覺版面檢查（tests/visual.cjs）',
   '- 空間使用（手機，淺色）：頁首底部由約 250–260px 降到 160px（320px 窄螢幕為 212px）；Part 1 二元分類的第一個可輸入欄位由 1,290–1,570px 降到 810–930px。',
   '- **限制**：系統字體放大以「html 字級 × 倍率」模擬（網站以 rem 為單位），是對 Android Chrome 字體縮放的近似，不等於在實體 Samsung 手機上測試，請以實機確認。',
   '- 修正前後比較截圖：docs/screenshots/v22/compare-*.png。'].join('\n');
-let md = `# 測試報告（V2.2）\n\n- 日期：${r.date}\n- 建置版本（Service Worker 快取版本）：\`${build}\`\n- 單元測試：**${g('pass')}/${g('tests')} 通過**（\`tests/unit.test.cjs\` 9 項＋\`tests/unit.v2.test.cjs\`）\n- 端對端測試（Playwright + Chromium，測試 \`dist/\` Production Build）：**${r.pass}/${r.total} 通過**\n\n## 單元測試涵蓋\n- 二元：七個指標（手算對照）、經典模型 A／B、分母為 0 → N/A、非法輸入驗證、人群方格比例化、階層式路徑機率（9,261 組組合總和恆為 1）。\n- **多類別**：3×3 手算對照（One-vs-Rest 的 TP／FN／FP／TN、Precision／Recall／Specificity／F1）、Macro／Micro／Weighted 與獨立公式對照（2–5 類 × 150 組隨機矩陣）、Micro＝Accuracy、Weighted Recall＝Accuracy、**Macro F1 ≠ Macro P 與 Macro R 的調和平均**、缺少類別／分母為 0 的排除規則。\n- **高風險合併**：四類口腔情境手算（TP 93／FN 7／FP 9／TN 91；四類錯 36 人其中 20 人不影響篩檢）、任意矩陣與任意分組的守恆性質（200 組）。\n- **ROC／AUROC／Threshold**：相同分數（ties）手算 0.875（梯形法＝配對法）、完美／反向／隨機端點、單一類別 → null、5 組固定種子資料（可重現、AUROC 隨能力遞增、兩種算法一致）、只改 Threshold 不改曲線與 AUROC、操作點必在曲線上。\n- **測驗題庫**：每區 ≥15 題（各 20 題，初階／進階各 10 題）；**每題 × 300 組種子**（共 12,000 個題目實例）驗證結構正確，並以**獨立公式**重新計算答案與程式答案比對；批改容許誤差、百分比／小數提示、非法輸入。\n\n- **V2.1 正式研究內容**：研究成果已確認與來源說明；正式架構三個 Head 的任務／輸出／訓練資料、四類風險層級與公式；設定檔不得含「待確認／暫定／尚未訓練」；正式模型比較表與成果報告逐格一致，並驗證衍生結論（Accuracy 最高者為本研究模型、AUROC 最高者為 DenseNet161、只有 ResNet18 顯著、不含 YOLO 數據）。
+const v23 = ['## V2.3 真實模型（Himmel／Mochi ResNet18，ONNX Runtime Web）',
+  '### 前處理與 PIL 逐位元一致（單元測試，純 Node）',
+  '- 縮放演算法直接依 **Pillow 13.0.0 原始碼**（src/libImaging/Resample.c）實作：浮點權重 → 22 位元定點係數 → 兩次通過之間以 uint8 四捨五入。',
+  '- **先水平或先垂直的順序**取自原始碼：`horizontal_first = !((in_h-out_h) > 0 && (in_h-out_h) > (in_w-out_w)*2)`（高度縮減量大於寬度縮減量 2 倍時先垂直）。這解釋了 333×777 這類案例為何不同；先前的經驗規則只是它的近似，已被取代。',
+  '- **逐階段 SHA-256 全等**（Resize → CenterCrop → ToTensor → Normalize）：208 種尺寸（奇偶尺寸、長寬比 1～13、含 2.0 邊界、4032×3024／5000×3333／4000×300 等高解析度與全景）＋18 組任意目標尺寸的 PIL 雙線性縮放。**未放寬任何一個位元的標準**。',
+  '- **獨立驗證 Pillow 行為**（tests/fixtures/validate_order.py）：隨機 3,994 組（縮小、放大、混合、極端長寬比）中，Pillow 實際使用的順序與原始碼規則 **3,994/3,994 相符**。此腳本需要 Python＋Pillow，不在 CI 執行。',
+  '- 夾具記錄 Pillow 版本（13.0.0）；縮放順序規則依 Pillow 13 原始碼，若未來升級 Pillow 需重新執行 make_fixtures.py 與 validate_order.py。',
+  '- **EXIF 方向**：實測 Chromium 的 imageOrientation:"none" 不會關閉 EXIF 旋轉，但訓練時的 PIL 不套用 EXIF。網站解析 JPEG 的 EXIF 方向並精確還原（純像素搬移）；方向 1–8 與 PIL 轉置定義逐位元一致，並對 300 筆損毀資料做 fuzz（不拋例外）。',
+  '- **JPEG 解碼**：Chromium 解碼 4:2:0 與 4:4:4 JPEG 的像素與 PIL 逐像素相同（程序化合成 JPEG 實測）。',
+  '- 所有測試影像皆為**程序化合成**（公式產生），不含任何真實照片或私人資料。',
+  '### 瀏覽器端真實推論（tests/live.cjs）',
+  live ? '- 結果：**' + live.pass + '/' + live.total + ' 通過**（Chromium、onnxruntime-web 1.31.1 WASM）。' : '',
+  '- 與 PyTorch 參考機率一致（誤差 < 1e-4）：PNG、JPEG 4:2:0、4:4:4、EXIF 方向 1–8 共 14 張合成影像。',
+  '- **隱私**：整個流程所有請求皆為同源 GET、無請求本文、網址不含影像資訊；推論後 localStorage／sessionStorage／IndexedDB／Cache Storage／DOM 都沒有影像資料（Cache Storage 只有公開的模型與網站檔案）。以「突變測試」驗證：暫時加入送出檔名的程式碼或關閉 EXIF 還原，測試都會失敗。',
+  '- **類別對應集中管理**：只改 models/parrot_spec.json 的 classes 順序，介面標籤與機率對應同步交換。',
+  '- 模型完整性：下載後驗證 SHA-256；改 1 byte 即拒絕載入。損毀／零位元組圖片顯示錯誤並可繼續。離線：首次使用後（Service Worker 快取模型與 WASM）斷網仍可真實推論。手機寬度（375px）可操作。',
+  '- 單元測試另含：repository 隱私掃描（只允許 QR、合成測試影像、網站截圖；只允許公開經授權的 ONNX；不得含 PyTorch 權重）。',
+  '### 限制（誠實揭露）',
+  '- **沒有真實鸚鵡照片的測試，沒有 Test Accuracy 數據**；類別對應 Index 0＝Himmel、1＝Mochi 為暫定，**尚待原始訓練資料 class_to_idx 核實**（網站畫面已標示）。',
+  '- 手機實機效能（推論時間、記憶體）未量測；本 VM 桌面級 CPU 單張約 170 ms（WASM 單執行緒）。首次下載約 45 MB。',
+  '- 色彩：已設定 colorSpaceConversion:"none"，但未以非 sRGB 的 ICC 描述檔（如 Display P3）實測；含 alpha 的 PNG 以捨棄 alpha 處理（與 PIL convert("RGB") 相同），半透明像素可能與 PIL 有差異。HEIC 僅在瀏覽器能解碼時可用。',
+  '- file://（離線 ZIP 直接開啟 index.html）無法載入模型；請使用「啟動-本機伺服器」或公開網址。'].filter(Boolean).join('\n');
+let md = `# 測試報告（V2.3：真實模型整合）\n\n- 日期：${r.date}\n- 建置版本（Service Worker 快取版本）：\`${build}\`\n- 單元測試：**${g('pass')}/${g('tests')} 通過**（\`tests/unit.test.cjs\` 9 項＋\`tests/unit.v2.test.cjs\`）\n- 端對端測試（Playwright + Chromium，測試 \`dist/\` Production Build）：**${r.pass}/${r.total} 通過**\n\n## 單元測試涵蓋\n- 二元：七個指標（手算對照）、經典模型 A／B、分母為 0 → N/A、非法輸入驗證、人群方格比例化、階層式路徑機率（9,261 組組合總和恆為 1）。\n- **多類別**：3×3 手算對照（One-vs-Rest 的 TP／FN／FP／TN、Precision／Recall／Specificity／F1）、Macro／Micro／Weighted 與獨立公式對照（2–5 類 × 150 組隨機矩陣）、Micro＝Accuracy、Weighted Recall＝Accuracy、**Macro F1 ≠ Macro P 與 Macro R 的調和平均**、缺少類別／分母為 0 的排除規則。\n- **高風險合併**：四類口腔情境手算（TP 93／FN 7／FP 9／TN 91；四類錯 36 人其中 20 人不影響篩檢）、任意矩陣與任意分組的守恆性質（200 組）。\n- **ROC／AUROC／Threshold**：相同分數（ties）手算 0.875（梯形法＝配對法）、完美／反向／隨機端點、單一類別 → null、5 組固定種子資料（可重現、AUROC 隨能力遞增、兩種算法一致）、只改 Threshold 不改曲線與 AUROC、操作點必在曲線上。\n- **測驗題庫**：每區 ≥15 題（各 20 題，初階／進階各 10 題）；**每題 × 300 組種子**（共 12,000 個題目實例）驗證結構正確，並以**獨立公式**重新計算答案與程式答案比對；批改容許誤差、百分比／小數提示、非法輸入。\n\n- **V2.1 正式研究內容**：研究成果已確認與來源說明；正式架構三個 Head 的任務／輸出／訓練資料、四類風險層級與公式；設定檔不得含「待確認／暫定／尚未訓練」；正式模型比較表與成果報告逐格一致，並驗證衍生結論（Accuracy 最高者為本研究模型、AUROC 最高者為 DenseNet161、只有 ResNet18 顯著、不含 YOLO 數據）。
 
 ${v22}
+
+${v23}
 
 ## 端對端測試結果\n| 狀態 | 項目 |\n|---|---|\n`;
 for (const x of r.results) md += `| ${x.ok ? '✔ 通過' : '✖ 失敗'} | ${x.name}${x.err ? '（' + x.err + '）' : ''} |\n`;

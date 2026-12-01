@@ -1,0 +1,228 @@
+{
+ "classes": [
+  "Himmel",
+  "Mochi"
+ ],
+ "images": {
+  "synth_landscape.png": {
+   "probabilities": {
+    "Himmel": 0.2941736578941345,
+    "Mochi": 0.7058263421058655
+   },
+   "logits": [
+    -0.25389865040779114,
+    0.6213003396987915
+   ],
+   "predicted": "Mochi"
+  },
+  "synth_portrait.png": {
+   "probabilities": {
+    "Himmel": 0.3130497634410858,
+    "Mochi": 0.6869502067565918
+   },
+   "logits": [
+    -0.24677762389183044,
+    0.5391220450401306
+   ],
+   "predicted": "Mochi"
+  },
+  "synth_square.png": {
+   "probabilities": {
+    "Himmel": 0.3593362867832184,
+    "Mochi": 0.6406636834144592
+   },
+   "logits": [
+    -0.1724725365638733,
+    0.40577349066734314
+   ],
+   "predicted": "Mochi"
+  },
+  "synth_exif6.jpg": {
+   "probabilities": {
+    "Himmel": 0.2870384454727173,
+    "Mochi": 0.7129615545272827
+   },
+   "logits": [
+    -0.30767586827278137,
+    0.6021354794502258
+   ],
+   "predicted": "Mochi",
+   "decodedRgbSha": "d23f439a334b2ea3b13f25e1c9d731341a415fbf7d01bddf346435a406ba0f6d",
+   "size": [
+    640,
+    480
+   ],
+   "exifOrientation": 6
+  },
+  "synth_noexif_420.jpg": {
+   "probabilities": {
+    "Himmel": 0.2870384454727173,
+    "Mochi": 0.7129615545272827
+   },
+   "logits": [
+    -0.30767586827278137,
+    0.6021354794502258
+   ],
+   "predicted": "Mochi",
+   "decodedRgbSha": "d23f439a334b2ea3b13f25e1c9d731341a415fbf7d01bddf346435a406ba0f6d",
+   "size": [
+    640,
+    480
+   ],
+   "exifOrientation": null
+  },
+  "synth_444.jpg": {
+   "probabilities": {
+    "Himmel": 0.3014748990535736,
+    "Mochi": 0.698525071144104
+   },
+   "logits": [
+    -0.2701241075992584,
+    0.5701602101325989
+   ],
+   "predicted": "Mochi",
+   "decodedRgbSha": "bfa4905219fd98e459c571b14b23f0b959e6aa4f7ce6806ba2e45bd6fe73cc06",
+   "size": [
+    480,
+    640
+   ],
+   "exifOrientation": null
+  },
+  "exif_o1.jpg": {
+   "probabilities": {
+    "Himmel": 0.048434168100357056,
+    "Mochi": 0.9515658617019653
+   },
+   "logits": [
+    -1.9357880353927612,
+    1.042115330696106
+   ],
+   "predicted": "Mochi",
+   "decodedRgbSha": "e934aa74c474787100317873145c5643cdebb3a4fe427c0dd9f4d3f1b1290fda",
+   "size": [
+    96,
+    64
+   ],
+   "exifOrientation": null
+  },
+  "exif_o2.jpg": {
+   "probabilities": {
+    "Himmel": 0.048434168100357056,
+    "Mochi": 0.9515658617019653
+   },
+   "logits": [
+    -1.9357880353927612,
+    1.042115330696106
+   ],
+   "predicted": "Mochi",
+   "decodedRgbSha": "e934aa74c474787100317873145c5643cdebb3a4fe427c0dd9f4d3f1b1290fda",
+   "size": [
+    96,
+    64
+   ],
+   "exifOrientation": 2
+  },
+  "exif_o3.jpg": {
+   "probabilities": {
+    "Himmel": 0.048434168100357056,
+    "Mochi": 0.9515658617019653
+   },
+   "logits": [
+    -1.9357880353927612,
+    1.042115330696106
+   ],
+   "predicted": "Mochi",
+   "decodedRgbSha": "e934aa74c474787100317873145c5643cdebb3a4fe427c0dd9f4d3f1b1290fda",
+   "size": [
+    96,
+    64
+   ],
+   "exifOrientation": 3
+  },
+  "exif_o4.jpg": {
+   "probabilities": {
+    "Himmel": 0.048434168100357056,
+    "Mochi": 0.9515658617019653
+   },
+   "logits": [
+    -1.9357880353927612,
+    1.042115330696106
+   ],
+   "predicted": "Mochi",
+   "decodedRgbSha": "e934aa74c474787100317873145c5643cdebb3a4fe427c0dd9f4d3f1b1290fda",
+   "size": [
+    96,
+    64
+   ],
+   "exifOrientation": 4
+  },
+  "exif_o5.jpg": {
+   "probabilities": {
+    "Himmel": 0.048434168100357056,
+    "Mochi": 0.9515658617019653
+   },
+   "logits": [
+    -1.9357880353927612,
+    1.042115330696106
+   ],
+   "predicted": "Mochi",
+   "decodedRgbSha": "e934aa74c474787100317873145c5643cdebb3a4fe427c0dd9f4d3f1b1290fda",
+   "size": [
+    96,
+    64
+   ],
+   "exifOrientation": 5
+  },
+  "exif_o6.jpg": {
+   "probabilities": {
+    "Himmel": 0.048434168100357056,
+    "Mochi": 0.9515658617019653
+   },
+   "logits": [
+    -1.9357880353927612,
+    1.042115330696106
+   ],
+   "predicted": "Mochi",
+   "decodedRgbSha": "e934aa74c474787100317873145c5643cdebb3a4fe427c0dd9f4d3f1b1290fda",
+   "size": [
+    96,
+    64
+   ],
+   "exifOrientation": 6
+  },
+  "exif_o7.jpg": {
+   "probabilities": {
+    "Himmel": 0.048434168100357056,
+    "Mochi": 0.9515658617019653
+   },
+   "logits": [
+    -1.9357880353927612,
+    1.042115330696106
+   ],
+   "predicted": "Mochi",
+   "decodedRgbSha": "e934aa74c474787100317873145c5643cdebb3a4fe427c0dd9f4d3f1b1290fda",
+   "size": [
+    96,
+    64
+   ],
+   "exifOrientation": 7
+  },
+  "exif_o8.jpg": {
+   "probabilities": {
+    "Himmel": 0.048434168100357056,
+    "Mochi": 0.9515658617019653
+   },
+   "logits": [
+    -1.9357880353927612,
+    1.042115330696106
+   ],
+   "predicted": "Mochi",
+   "decodedRgbSha": "e934aa74c474787100317873145c5643cdebb3a4fe427c0dd9f4d3f1b1290fda",
+   "size": [
+    96,
+    64
+   ],
+   "exifOrientation": 8
+  }
+ }
+}

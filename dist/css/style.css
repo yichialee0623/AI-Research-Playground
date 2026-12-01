@@ -85,6 +85,7 @@ main { padding-bottom: 48px; }
 .badge.sim { color: var(--sim); background: var(--sim-bg); border: 1px dashed var(--sim); }
 .badge.real { color: var(--real); background: var(--real-bg); border: 1.5px solid var(--real); }
 .badge.pending { color: var(--fp); background: var(--fp-bg); border: 1px solid var(--fp); }
+.badge.live { color: var(--tp); background: var(--tp-bg); border: 1.5px solid var(--tp); }
 .badge.ph { color: var(--ink-2); background: var(--surface-2); border: 1px dashed var(--ink-2); }
 .sim-zone { border: 2px dashed var(--sim); background: linear-gradient(var(--sim-bg), var(--sim-bg)) padding-box; }
 .real-zone { border: 2px solid var(--real); }

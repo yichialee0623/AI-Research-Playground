@@ -3,6 +3,9 @@
 const BUILD = '__BUILD__';
 const ASSETS = __ASSETS__;
 const CACHE = 'pg-' + BUILD;
+// 公開的模型檔與 onnxruntime-web 檔：首次使用才下載，之後快取（離線可用）。與使用者影像完全無關；改版時不會被清除。
+const LIVE_CACHE = 'live-assets-v1';
+const isLiveAsset = (u) => /\/models\/[^/]+\.onnx$/.test(u.pathname) || /\/vendor\/ort\/[^/]+\.wasm$/.test(u.pathname);
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -13,6 +16,11 @@ self.addEventListener('activate', (e) => {
 /* 網路優先：有網路時永遠取得最新版並更新快取（4 秒逾時）；沒有網路時使用預先快取的檔案。 */
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== self.location.origin) return;
+  const u = new URL(e.request.url);
+  if (isLiveAsset(u)) {
+    e.respondWith(caches.open(LIVE_CACHE).then(async (c) => (await c.match(e.request)) || fetch(e.request).then((res) => { if (res.ok) c.put(e.request, res.clone()); return res; })));
+    return;
+  }
   e.respondWith((async () => {
     try {
       const res = await Promise.race([fetch(e.request), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 4000))]);

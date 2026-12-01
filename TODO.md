@@ -16,6 +16,14 @@
 - [x] 簡潔模式、公式展開／收合、區域導覽、舊網址相容
 - [x] 單元測試 25 項、E2E 61 項、Service Worker 快取版本更新、離線 ZIP
 
+## V2.3 待辦（真實模型）
+- [ ] **核實類別索引**：在 研究室伺服器 執行 `datasets.ImageFolder(DATA_DIR).class_to_idx`，或提供有明確標記的 Himmel／Mochi 照片；若順序相反，交換 `models/parrot_spec.json` 的 classes。核實後把 `classMapping.status` 改為 `verified`，網站的「類別對應暫定」提示會自動消失。
+- [ ] 用有標記的真實照片驗證（不要放進 repository）；取得原訓練程式印出的 Test accuracy 後，才可在網站上說明準確率。
+- [ ] 實體手機（Samsung／Chrome）量測推論時間、記憶體、首次下載體驗。
+- [ ] 以非 sRGB ICC（如 Display P3）的真實手機照片驗證色彩處理；HEIC 照片的處理。
+- [ ] 評估 INT8 量化（11 MB）：需要真實照片驗證預測一致率。
+- [ ] 未來「其他鸚鵡」第三類需要重新蒐集資料與訓練（目前是二分類）。
+
 ## 待辦（V2 之後）
 - [ ] **請研究者審閱**：測驗題的醫療情境文字與解析、多類別／合併情境的口腔病灶教學說法（`js/data/quiz.js`、`js/data/config.js`）。
 - [ ] **實體手機再次實測 V2.2**（Samsung／Chrome）：頁首、導覽、研究成果、4×4 矩陣、測驗、字體放大；並在現場網路先開過一次以啟用離線快取。

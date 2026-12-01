@@ -1,0 +1,39 @@
+{
+  "id": "parrot_resnet18_binary",
+  "name": "Himmel / Mochi ResNet18 二分類",
+  "architecture": "torchvision ResNet18（ImageNet 預訓練後微調），fc = Linear(512, 2)",
+  "onnx": {
+    "file": "parrot_resnet18.onnx",
+    "bytes": 44700658,
+    "sha256": "268f65d80cbb85a02f77cdbd373b3c41cc5d7d5dd985f4732d5ddee57409cd17",
+    "opset": 17,
+    "input": "input",
+    "output": "logits",
+    "runtime": "onnxruntime-web 1.31.1（WASM）"
+  },
+  "sourceWeights": {
+    "file": "parrot_resnet18_best.pt",
+    "sha256": "be170d23072fbbaab7081fd6ebe0a2237861eaf7f75fb321a4c14a24ecf8370f",
+    "note": "PyTorch 原始權重不在本 repository；僅公開轉換後的 ONNX（已獲研究者同意）。"
+  },
+  "classes": ["Himmel", "Mochi"],
+  "classMapping": {
+    "status": "unverified",
+    "note": "Index 0 = Himmel、Index 1 = Mochi 為暫定對應，依 ImageFolder 的資料夾名稱排序推得，尚待原始訓練資料的 class_to_idx 核實。若核實後順序相反，只需交換上方 classes 兩個名稱（不需重新訓練或修改權重）。"
+  },
+  "preprocess": {
+    "color": "RGB",
+    "resizeShortSide": 256,
+    "centerCrop": 224,
+    "mean": [0.485, 0.456, 0.406],
+    "std": [0.229, 0.224, 0.225],
+    "interpolation": "bilinear（PIL，縮小時含抗鋸齒）",
+    "exifOrientation": "ignore",
+    "note": "與訓練程式的 eval_tf 相同：Resize(256) → CenterCrop(224) → ToTensor → Normalize。與訓練時的 PIL 讀取一致，不套用 EXIF 旋轉。"
+  },
+  "limitations": [
+    "封閉集合二分類：任何輸入都只會輸出 Himmel 或 Mochi，Confidence 高不代表一定正確。",
+    "目前沒有獨立測試集的準確率數據；Validation Accuracy 不等於 Test Accuracy。",
+    "不是三分類模型，沒有「其他鸚鵡」類別。"
+  ]
+}

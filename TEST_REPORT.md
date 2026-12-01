@@ -1,8 +1,8 @@
-# 測試報告（V2.2）
+# 測試報告（V2.3：真實模型整合）
 
-- 日期：2026-12-01T07:58:40.194Z
-- 建置版本（Service Worker 快取版本）：`d08a55c847`
-- 單元測試：**31/31 通過**（`tests/unit.test.cjs` 9 項＋`tests/unit.v2.test.cjs`）
+- 日期：2026-12-01T09:20:01.109Z
+- 建置版本（Service Worker 快取版本）：`176613971b`
+- 單元測試：**40/40 通過**（`tests/unit.test.cjs` 9 項＋`tests/unit.v2.test.cjs`）
 - 端對端測試（Playwright + Chromium，測試 `dist/` Production Build）：**68/68 通過**
 
 ## 單元測試涵蓋
@@ -21,6 +21,29 @@
 - 空間使用（手機，淺色）：頁首底部由約 250–260px 降到 160px（320px 窄螢幕為 212px）；Part 1 二元分類的第一個可輸入欄位由 1,290–1,570px 降到 810–930px。
 - **限制**：系統字體放大以「html 字級 × 倍率」模擬（網站以 rem 為單位），是對 Android Chrome 字體縮放的近似，不等於在實體 Samsung 手機上測試，請以實機確認。
 - 修正前後比較截圖：docs/screenshots/v22/compare-*.png。
+
+## V2.3 真實模型（Himmel／Mochi ResNet18，ONNX Runtime Web）
+### 前處理與 PIL 逐位元一致（單元測試，純 Node）
+- 縮放演算法直接依 **Pillow 13.0.0 原始碼**（src/libImaging/Resample.c）實作：浮點權重 → 22 位元定點係數 → 兩次通過之間以 uint8 四捨五入。
+- **先水平或先垂直的順序**取自原始碼：`horizontal_first = !((in_h-out_h) > 0 && (in_h-out_h) > (in_w-out_w)*2)`（高度縮減量大於寬度縮減量 2 倍時先垂直）。這解釋了 333×777 這類案例為何不同；先前的經驗規則只是它的近似，已被取代。
+- **逐階段 SHA-256 全等**（Resize → CenterCrop → ToTensor → Normalize）：208 種尺寸（奇偶尺寸、長寬比 1～13、含 2.0 邊界、4032×3024／5000×3333／4000×300 等高解析度與全景）＋18 組任意目標尺寸的 PIL 雙線性縮放。**未放寬任何一個位元的標準**。
+- **獨立驗證 Pillow 行為**（tests/fixtures/validate_order.py）：隨機 3,994 組（縮小、放大、混合、極端長寬比）中，Pillow 實際使用的順序與原始碼規則 **3,994/3,994 相符**。此腳本需要 Python＋Pillow，不在 CI 執行。
+- 夾具記錄 Pillow 版本（13.0.0）；縮放順序規則依 Pillow 13 原始碼，若未來升級 Pillow 需重新執行 make_fixtures.py 與 validate_order.py。
+- **EXIF 方向**：實測 Chromium 的 imageOrientation:"none" 不會關閉 EXIF 旋轉，但訓練時的 PIL 不套用 EXIF。網站解析 JPEG 的 EXIF 方向並精確還原（純像素搬移）；方向 1–8 與 PIL 轉置定義逐位元一致，並對 300 筆損毀資料做 fuzz（不拋例外）。
+- **JPEG 解碼**：Chromium 解碼 4:2:0 與 4:4:4 JPEG 的像素與 PIL 逐像素相同（程序化合成 JPEG 實測）。
+- 所有測試影像皆為**程序化合成**（公式產生），不含任何真實照片或私人資料。
+### 瀏覽器端真實推論（tests/live.cjs）
+- 結果：**12/12 通過**（Chromium、onnxruntime-web 1.31.1 WASM）。
+- 與 PyTorch 參考機率一致（誤差 < 1e-4）：PNG、JPEG 4:2:0、4:4:4、EXIF 方向 1–8 共 14 張合成影像。
+- **隱私**：整個流程所有請求皆為同源 GET、無請求本文、網址不含影像資訊；推論後 localStorage／sessionStorage／IndexedDB／Cache Storage／DOM 都沒有影像資料（Cache Storage 只有公開的模型與網站檔案）。以「突變測試」驗證：暫時加入送出檔名的程式碼或關閉 EXIF 還原，測試都會失敗。
+- **類別對應集中管理**：只改 models/parrot_spec.json 的 classes 順序，介面標籤與機率對應同步交換。
+- 模型完整性：下載後驗證 SHA-256；改 1 byte 即拒絕載入。損毀／零位元組圖片顯示錯誤並可繼續。離線：首次使用後（Service Worker 快取模型與 WASM）斷網仍可真實推論。手機寬度（375px）可操作。
+- 單元測試另含：repository 隱私掃描（只允許 QR、合成測試影像、網站截圖；只允許公開經授權的 ONNX；不得含 PyTorch 權重）。
+### 限制（誠實揭露）
+- **沒有真實鸚鵡照片的測試，沒有 Test Accuracy 數據**；類別對應 Index 0＝Himmel、1＝Mochi 為暫定，**尚待原始訓練資料 class_to_idx 核實**（網站畫面已標示）。
+- 手機實機效能（推論時間、記憶體）未量測；本 VM 桌面級 CPU 單張約 170 ms（WASM 單執行緒）。首次下載約 45 MB。
+- 色彩：已設定 colorSpaceConversion:"none"，但未以非 sRGB 的 ICC 描述檔（如 Display P3）實測；含 alpha 的 PNG 以捨棄 alpha 處理（與 PIL convert("RGB") 相同），半透明像素可能與 PIL 有差異。HEIC 僅在瀏覽器能解碼時可用。
+- file://（離線 ZIP 直接開啟 index.html）無法載入模型；請使用「啟動-本機伺服器」或公開網址。
 
 ## 端對端測試結果
 | 狀態 | 項目 |
@@ -46,7 +69,7 @@
 | ✔ 通過 | YOLO：同框顯示 2 個邊界框，且標示人工標註（非真實推論） |
 | ✔ 通過 | 上傳影像：可預覽、不產生假機率、明確說明無法真實辨識 |
 | ✔ 通過 | 綜合比較：四個模型卡、所有比較項目、免責說明 |
-| ✔ 通過 | 模擬／真實推論明確區分：模式標籤；Live 模式尚未啟用 |
+| ✔ 通過 | 模擬／真實推論明確區分：只有二元分類的上傳影像走真實推論；其餘一律教學模擬 |
 | ✔ 通過 | 深色模式切換 |
 | ✔ 通過 | 全螢幕模式（進入／離開） |
 | ✔ 通過 | 一鍵重設：Tab1 與 Tab2 |

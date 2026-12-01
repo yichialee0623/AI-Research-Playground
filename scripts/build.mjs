@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 
 const root = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const dist = join(root, 'dist');
-const INCLUDE = ['index.html', 'manifest.webmanifest', 'css', 'js', 'assets'];
+const INCLUDE = ['index.html', 'manifest.webmanifest', 'css', 'js', 'assets', 'models', 'vendor'];
 
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
@@ -23,11 +23,23 @@ const hash = createHash('sha256');
 for (const f of files.sort()) hash.update(f).update(readFileSync(join(dist, f)));
 const build = hash.digest('hex').slice(0, 10);
 
-const assets = ['./', ...files.map((f) => './' + f)];
+// 大型模型與 WASM 不預先快取（首次使用才下載；由 Service Worker 於執行期快取）
+const assets = ['./', ...files.filter((f) => !/\.(onnx|wasm)$/.test(f)).map((f) => './' + f)];
 const sw = readFileSync(join(root, 'sw.js'), 'utf8').replaceAll('__BUILD__', build).replaceAll('__ASSETS__', JSON.stringify(assets, null, 2));
 writeFileSync(join(dist, 'sw.js'), sw);
 
-// 安全檢查：dist 不得含模型權重或疑似機密檔案
-const bad = files.filter((f) => /\.(pt|pth|h5|keras|onnx|ckpt|safetensors|env|pem|key)$/i.test(f));
-if (bad.length) { console.error('✖ 發現不應公開的檔案：', bad); process.exit(1); }
-console.log(`✔ build ${build}：${files.length + 1} 個檔案 → dist/`);
+// 安全與隱私檢查：dist 不得含未授權的模型權重、機密檔案或任何影像照片
+import { createHash as _h } from 'node:crypto';
+const spec = JSON.parse(readFileSync(join(dist, 'models/parrot_spec.json'), 'utf8'));
+const ALLOWED_MODEL = 'models/' + spec.onnx.file;
+const badModel = files.filter((f) => /\.(pt|pth|h5|keras|onnx|ckpt|safetensors|env|pem|key)$/i.test(f) && f !== ALLOWED_MODEL);
+const modelSha = _h('sha256').update(readFileSync(join(dist, ALLOWED_MODEL))).digest('hex');
+// 影像白名單：只允許網站圖示與 QR Code；任何照片（jpg/png/heic…）都會使建置失敗
+const badImg = files.filter((f) => /\.(jpe?g|png|gif|webp|heic|heif|bmp|tiff?)$/i.test(f) && !/^assets\/qr\//.test(f));
+if (badModel.length || badImg.length || modelSha !== spec.onnx.sha256) {
+  if (badModel.length) console.error('✖ 發現不應公開的檔案：', badModel);
+  if (badImg.length) console.error('✖ 發現不允許的影像檔（隱私保護：網站不得包含任何照片）：', badImg);
+  if (modelSha !== spec.onnx.sha256) console.error('✖ ONNX 與 parrot_spec.json 的 SHA-256 不一致');
+  process.exit(1);
+}
+console.log(`✔ build ${build}：${files.length + 1} 個檔案 → dist/（預先快取 ${assets.length} 個；ONNX SHA-256 已驗證）`);

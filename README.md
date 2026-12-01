@@ -25,6 +25,16 @@
 - 以 container query（rem 單位）依字體大小自動改排，支援 Android 系統字體放大。
 - `node tests/visual.cjs`：8 種寬度 × 淺色／深色 × 字體 100–200% 的版面檢查（文字超出容器、標題重疊、工具列落單、頁首佔比…）。
 
+## V2.3：真實模型推論（Himmel／Mochi ResNet18，ONNX，瀏覽器內執行）
+- Part 2「① 二元分類」：上傳自己的鸚鵡照片 → 在**您的瀏覽器內**以 ONNX Runtime Web 執行真實 ResNet18 推論 → 顯示 Himmel／Mochi 機率與預測。其他模型仍為教學模擬。
+- **隱私**：影像只在記憶體中處理，不上傳、不儲存（沒有 localStorage／IndexedDB／Cache 寫入，沒有 Base64 或縮圖）；repository、離線 ZIP、README、截圖與測試中**沒有任何私人照片**（測試影像皆由公式程序化合成）。建置腳本與單元測試會擋下任何照片或未授權的權重。
+- **公開的只有轉換後的 ONNX 模型**（`models/parrot_resnet18.onnx`，已獲研究者同意）；PyTorch 原始權重與訓練照片不在 repository。
+- **類別對應集中在 `models/parrot_spec.json` 的 `classes`**（暫定 Index 0＝Himmel、1＝Mochi，**尚待原始訓練資料的 class_to_idx 核實**）。若核實後相反，只需交換該檔案中的兩個名稱。
+- 前處理與訓練時的 PIL＋torchvision `eval_tf` **逐位元一致**（`js/lib/preprocess.js`，依 Pillow 原始碼實作，含縮放順序規則與 EXIF 處理）；請勿改用 Canvas 縮放，否則預測可能翻轉。
+- 首次使用需下載約 45 MB 模型（使用者按下「執行真實推論」後才下載，之後由 Service Worker 快取，離線可用）。
+- 限制：封閉集合二分類（任何輸入都只會輸出 Himmel 或 Mochi）、**沒有獨立測試集準確率數據**、不是三分類。需透過網址（http／https）開啟，直接開啟 `index.html`（file://）無法載入模型。
+- 測試：`node --test tests/unit.v23.test.cjs`（前處理逐位元比對、EXIF、隱私掃描）、`node tests/live.cjs`（瀏覽器端真實推論、隱私、離線、完整性）。重新產生夾具需要 Python：`python tests/fixtures/make_fixtures.py <含 infer_parrot.py 的資料夾>`。
+
 ## 本機使用（離線）
 | 平台 | 方式 |
 |---|---|
@@ -83,5 +93,5 @@ TEST_REPORT.md        測試報告；TODO.md 待完成事項
 
 ## 隱私與安全
 - 所有計算在瀏覽器完成；上傳的影像只做本機預覽，不送往任何伺服器。
-- repo 內沒有 API Key、帳密、模型權重或醫療影像；`.gitignore` 擋下常見權重格式，`build.mjs` 偵測到時會中止。
+- repo 內沒有 API Key、帳密、PyTorch 權重、醫療影像或任何照片；`.gitignore` 擋下常見權重格式（僅放行經授權的 `models/parrot_resnet18.onnx`），`build.mjs` 偵測到其他權重或任何照片時會中止。
 - 未取得授權的模型、照片與研究室資料不得加入本 repo。
