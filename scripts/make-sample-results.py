@@ -8,6 +8,7 @@ pt = {os.path.basename(r['image'])[:-4]: r for r in json.load(open(sys.argv[1]))
 br = json.load(open(os.path.join(root, 'docs/SAMPLE_INFERENCE_RESULTS.json')))
 man = json.load(open(os.path.join(root, 'assets/samples/manifest.json'))); alt = {s['id']: s['alt'] for s in man['samples']}
 names = {'himmel': 'Himmel', 'mochi': 'Mochi', 'both': 'Himmel 與 Mochi 同框', 'other-bird': '其他鳥類', 'empty-cage': '空鳥籠', 'non-bird': '非鳥類物品'}
+fmt = lambda v: '> 99.9%' if v >= 99.95 else '< 0.1%' if v < 0.05 else '%.1f%%' % v  # 與網站相同：極端值不寫成 100.0%／0.0%
 mx = 0; diff = 0
 for b in br:
     p = pt[b['id']]['probabilities']; mx = max(mx, abs(p['Himmel'] * 100 - b['himmel'])); diff += pt[b['id']]['predicted_class'] != b['predicted']
@@ -23,7 +24,7 @@ md = f"""# 公開範例照片：逐張真實推論結果
 |---|---|---:|---:|---|---|
 """
 for x in br:
-    md += "| %s | %s | %.1f%% | %.1f%% | %s | %s |\n" % (x['id'], names[x['category']], x['himmel'], x['mochi'], x['predicted'], alt[x['id']])
+    md += "| %s | %s | %s | %s | %s | %s |\n" % (x['id'], names[x['category']], fmt(x['himmel']), fmt(x['mochi']), x['predicted'], alt[x['id']])
 md += "\n重新產生：`npm run build && node scripts/sample-results.cjs`（瀏覽器結果），再以 `python3 scripts/make-sample-results.py <PyTorch 結果>` 合併 PyTorch 比對並產生本檔。\n"
 open(os.path.join(root, 'docs/SAMPLE_INFERENCE_RESULTS.md'), 'w', encoding='utf-8').write(md)
 print('最大差異(百分點)', round(mx, 3), '預測不同', diff)

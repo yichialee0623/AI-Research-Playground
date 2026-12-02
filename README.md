@@ -1,6 +1,6 @@
 # AI Research Playground｜人工智慧互動實驗室
 
-**版本：V3.0.4 — Live AI Inference**（版本紀錄見 [CHANGELOG.md](CHANGELOG.md)）。Part 2「① 二元分類」預設為「真實模型推論」：上傳照片後在您的瀏覽器內以真實 ResNet18（ONNX）推論，影像不上傳、不儲存；也可切換為「教學模擬」。標題列標籤會依內容顯示「真實模型推論／教學模擬／正式研究成果」。公開範例照片（點選即推論）由 `assets/samples/manifest.json` 提供，目前為空；未經研究者授權不放任何照片，上架流程見 [docs/PUBLIC_SAMPLES.md](docs/PUBLIC_SAMPLES.md)。
+**版本：V3.0.5 — Live AI Inference**（版本紀錄見 [CHANGELOG.md](CHANGELOG.md)）。Part 2「① 二元分類」預設為「真實模型推論」：上傳照片後在您的瀏覽器內以真實 ResNet18（ONNX）推論，影像不上傳、不儲存；也可切換為「教學模擬」。標題列標籤會依內容顯示「真實模型推論／教學模擬／正式研究成果」。公開範例照片（點選即推論）由 `assets/samples/manifest.json` 提供，目前為空；未經研究者授權不放任何照片，上架流程見 [docs/PUBLIC_SAMPLES.md](docs/PUBLIC_SAMPLES.md)。
 
 2026/12/02 工業工程與工程管理學系專題展 — 口腔病灶 AI 影像辨識研究的互動教學網站。
 純前端（HTML／CSS／JavaScript，**零相依套件、無需建置工具即可執行**），不需要資料庫、登入或任何付費服務。
@@ -35,16 +35,29 @@
 - 前處理與訓練時的 PIL＋torchvision `eval_tf` **逐位元一致**（`js/lib/preprocess.js`，依 Pillow 原始碼實作，含縮放順序規則與 EXIF 處理）；請勿改用 Canvas 縮放，否則預測可能翻轉。
 - 首次使用需下載約 45 MB 模型（使用者按下「執行真實推論」後才下載，之後由 Service Worker 快取，離線可用）。
 - **額外照片功能驗證**（20 張有標記照片，僅數值，見 `docs/EXTRA_PHOTO_VALIDATION.md`）：瀏覽器端與 PyTorch 前處理張量逐位元相同、預測類別 20/20 一致。這**不是**原始獨立測試集的 Accuracy；照片不在 repository、網站或 ZIP 中。
-- 限制：封閉集合二分類（任何輸入都只會輸出 Himmel 或 Mochi）、**沒有獨立測試集準確率數據**、不是三分類。需透過網址（http／https）開啟，直接開啟 `index.html`（file://）無法載入模型。
+- 限制：封閉集合二分類（任何輸入都只會輸出 Himmel 或 Mochi）、**沒有獨立測試集準確率數據**、不是三分類。需透過網址（http／https，包含本機伺服器 `http://localhost`）開啟；直接開啟 `index.html`（file://）只有基本教學模式，無法載入模型與範例照片（見「本機使用（離線）」）。
 - 測試：`node --test tests/unit.v23.test.cjs`（前處理逐位元比對、EXIF、隱私掃描）、`node tests/live.cjs`（瀏覽器端真實推論、隱私、離線、完整性）。重新產生夾具需要 Python：`python tests/fixtures/make_fixtures.py <含 infer_parrot.py 的資料夾>`。
 
 ## 本機使用（離線）
+離線 ZIP 有兩種開啟方式，功能不同：
+
+| 模式 | 可以使用 | 不能使用 |
+|---|---|---|
+| **完整模式**（本機伺服器 `http://localhost:8080/`） | 全部功能：Part 1 教學、公開範例照片、**真實模型推論**（模型已包含在 ZIP 中，不需要網路） | — |
+| **基本教學模式**（直接開啟檔案 `file://`） | Part 1 評估指標教學、Part 2 教學模擬 | 公開範例照片、真實模型推論（瀏覽器不允許 `file://` 讀取模型與照片清單） |
+
+**完整模式（展場建議）**：需要 Node.js（優先）或 Python 3。
+
 | 平台 | 方式 |
 |---|---|
-| Windows | 雙擊 `啟動-Windows.bat` |
-| macOS | 雙擊 `啟動-macOS.command`（若被擋：終端機執行 `chmod +x 啟動-macOS.command`） |
-| 任何系統 | 直接用瀏覽器開啟 `dist/index.html`（`file://` 即可運作，不需要網路或伺服器） |
-| 需要 PWA／Service Worker 時 | `node scripts/serve.mjs dist 8080`，開啟 http://localhost:8080/（或雙擊 `啟動-本機伺服器.command`） |
+| Windows | 雙擊 `啟動-本機伺服器-Windows.bat`（自動開啟瀏覽器；要停止時關閉黑色視窗） |
+| macOS | 雙擊 `啟動-本機伺服器.command`（若被擋：終端機執行 `chmod +x 啟動-本機伺服器.command`，或按右鍵 →「打開」） |
+| 手動（任何系統） | 在 ZIP 解壓縮後的資料夾執行 `node scripts/serve.mjs dist 8080` 或 `python3 scripts/serve.py dist 8080`（Windows 可用 `py -3`），再開啟 http://localhost:8080/ |
+
+- 8080 埠若被占用，手動指令可改用其他埠號，例如 `node scripts/serve.mjs dist 8090`。
+- 第一次按「載入模型」或「執行真實推論」時，從本機讀取約 45 MB 的模型；之後由 Service Worker 快取。即使本機伺服器停止，已開啟過的頁面與模型仍可使用。
+
+**基本教學模式**：Windows 雙擊 `啟動-Windows.bat`；macOS 雙擊 `啟動-macOS.command`；或直接用瀏覽器開啟 `dist/index.html`。不需要安裝任何東西，但沒有範例照片與真實推論。
 
 ## 開發與建置
 ```bash

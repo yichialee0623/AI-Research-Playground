@@ -20,6 +20,7 @@ const junk = (page) => page.evaluate(() => {
   return bad;
 });
 
+const pct = (loc) => loc.evaluateAll((bs) => bs.map((b) => +b.dataset.p * 100)); // 顯示文字可能是「> 99.9%」，比對一律用完整機率 data-p
 const clean = async (page, where) => { const b = await junk(page); if (b.length) throw new Error(where + '：出現非預期文字 ' + JSON.stringify(b)); };
 
 (async () => {
@@ -88,12 +89,12 @@ const clean = async (page, where) => { const b = await junk(page); if (b.length)
     const txt = await p.locator('#live-binary').innerText(); for (const k of ['Himmel', 'Mochi', '最終預測', '封閉集合二分類', '尚無準確率數據', '真實推論', 'EXIF'.slice(0, 0)]) ok(txt.includes(k), '缺少 ' + k);
     ok(!txt.includes('類別對應暫定') && await p.locator('#live-mapping').count() === 0, '類別對應已核實，不應再顯示「暫定」提示'); ok((await p.locator('#live-binary').innerText()).includes('已依原始訓練資料的 class_to_idx 核實'), '模型資訊應註明已核實'); ok(await p.locator('#live-extra').count() === 1, '模型資訊應有額外照片功能驗證'); const ex = await p.locator('#live-extra').innerText(); ok(ex.includes('20/20 張辨識正確') && ex.includes('Himmel 10 張、Mochi 10 張') && ex.includes('這不是原始獨立測試集的正式準確率'), '額外照片驗證說明：' + ex);
     ok((await p.locator('#live-binary').innerText()).includes('原始獨立測試集'), '準確率說明');
-    const pcts = (await p.locator('#live-binary .prog b').allInnerTexts()).map(parseFloat); ok(Math.abs(pcts[0] + pcts[1] - 100) < 0.11, '機率總和 ' + pcts);
+    const pcts = (await pct(p.locator('#live-binary .prog b'))); ok(Math.abs(pcts[0] + pcts[1] - 100) < 0.11, '機率總和 ' + pcts);
     const e = ref.images['synth_landscape.png']; ok(Math.abs(pcts[0] - e.probabilities.Himmel * 100) < 0.06 && Math.abs(pcts[1] - e.probabilities.Mochi * 100) < 0.06, `畫面機率 ${pcts} vs PyTorch ${JSON.stringify(e.probabilities)}`);
     ok(!(await p.locator('.panel').innerText()).includes('教學模擬結果'), '真實推論不應標示為教學模擬結果'); await p.screenshot({ path: path.join(SHOT, '27-live-result.png'), fullPage: true });
     // 再上傳第二張：模型已載入，應自動推論（不需再按按鈕、不再下載）
     const n1 = log.length; await upload(p, 'synth_portrait.png'); await p.waitForSelector('#live-final', { timeout: 60000 }); ok(!log.slice(n1).some((r) => /\.onnx$/.test(r.path)), '第二次不應再次下載模型');
-    const e2 = ref.images['synth_portrait.png']; const p2 = (await p.locator('#live-binary .prog b').allInnerTexts()).map(parseFloat); ok(Math.abs(p2[0] - e2.probabilities.Himmel * 100) < 0.06, '第二張機率');
+    const e2 = ref.images['synth_portrait.png']; const p2 = (await pct(p.locator('#live-binary .prog b'))); ok(Math.abs(p2[0] - e2.probabilities.Himmel * 100) < 0.06, '第二張機率');
     await ctx.close();
   });
 
@@ -131,7 +132,7 @@ const clean = async (page, where) => { const b = await junk(page); if (b.length)
     // 1. 模型未載入：點選照片 → 顯示按鈕、不自動下載；按「載入模型」才下載並推論
     await p.click('[data-sample="himmel-1"]'); await p.waitForSelector('#live-load'); eq(nOnnx(), n0, '點選照片不下載模型'); eq(await p.locator('#live-final').count(), 0);
     await p.click('#live-load'); await p.waitForSelector('#live-final', { timeout: 120000 }); eq(nOnnx(), n0 + 1, '下載一次');
-    const read = async () => ({ pct: (await p.locator('#live-out .prog b').allInnerTexts()).join('|'), final: await p.locator('#live-final').innerText() });
+    const read = async () => ({ pct: (await pct(p.locator('#live-out .prog b'))).join('|'), final: await p.locator('#live-final').innerText() });
     // 2. 人工標記與模型預測分開
     const truth = p.locator('#live-truth'); ok((await truth.innerText()).includes('人工標記') && (await truth.innerText()).includes('Himmel'), '人工標記 Himmel');
     ok(await p.evaluate(() => { const f = document.getElementById('live-final'), t = document.getElementById('live-truth'); return !f.contains(t) && !t.contains(f); }), '人工標記與模型預測是不同區塊'); ok((await p.locator('#live-final').innerText()).startsWith('模型最終預測'), '預測區標示為模型預測'); eq(await p.locator('#live-closed-demo').count(), 0, '目標個體不顯示限制展示');
@@ -158,8 +159,9 @@ const clean = async (page, where) => { const b = await junk(page); if (b.length)
     for (let i = 0; i < man.samples.length; i++) {
       const s = man.samples[i]; await p.click(`[data-sample="${s.id}"]`); if (i === 0) { await p.waitForSelector('#live-run:not([disabled])'); await p.click('#live-run'); }
       await p.waitForFunction((id) => document.querySelector(`[data-sample="${id}"]`).getAttribute('aria-pressed') === 'true' && document.querySelector('#live-final') && document.querySelector('#live-truth'), s.id, { timeout: 120000 }); await p.waitForTimeout(100);
-      const pc = (await p.locator('#live-out .prog b').allInnerTexts()).map(parseFloat); ok(Math.abs(pc[0] - byId[s.id].pytorch_himmel) < 0.06, `${s.id}：瀏覽器 ${pc[0]} vs PyTorch ${byId[s.id].pytorch_himmel}`); ok(Math.abs(pc[0] + pc[1] - 100) < 0.11, s.id);
+      const pc = (await pct(p.locator('#live-out .prog b'))); ok(Math.abs(pc[0] - byId[s.id].pytorch_himmel) < 0.06, `${s.id}：瀏覽器 ${pc[0]} vs PyTorch ${byId[s.id].pytorch_himmel}`); ok(Math.abs(pc[0] + pc[1] - 100) < 0.11, s.id);
       ok((await p.locator('#live-truth').innerText()).includes(names[s.category]), s.id + ' 人工標記'); eq(await p.locator('#live-closed-demo').count(), ['himmel', 'mochi'].includes(s.category) ? 0 : 1, s.id + ' 限制展示');
+      { const txt = await p.locator('#live-out').innerText(), ex = pc.some((v) => v >= 99.95 || v < 0.05); ok(!/100\.0%|(^|[^\d.])0\.0%/.test(txt), s.id + '：不得把四捨五入後的 100.0%／0.0% 當成完全確定'); eq(await p.locator('#live-extreme-note').count(), ex ? 1 : 0, s.id + ' 極端值說明'); if (ex) ok(/> 99\.9%/.test(txt) && /< 0\.1%/.test(txt), s.id + ' 應顯示「> 99.9%」與「< 0.1%」'); }
       eq(await p.locator('#live-out .callout.bad').count(), 1); eq(await p.locator('#live-out .callout.warn').count(), 1); eq(await p.locator('#live-credit').count(), 0); await clean(p, s.id);
     }
     await ctx.close();
@@ -210,7 +212,7 @@ const clean = async (page, where) => { const b = await junk(page); if (b.length)
     const { ctx, p } = await newPage({ serviceWorkers: 'allow' }); await p.goto(base + '#/model/binary'); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await p.waitForSelector('#live-file', { state: 'attached' });
     await upload(p, 'synth_landscape.png'); await p.click('#live-run'); await p.waitForSelector('#live-final', { timeout: 120000 });
     await ctx.setOffline(true); await p.reload(); await p.waitForSelector('#live-file', { state: 'attached' }); await upload(p, 'synth_portrait.png'); await p.click('#live-run'); await p.waitForSelector('#live-final', { timeout: 120000 });
-    const e = ref.images['synth_portrait.png']; const p1 = parseFloat((await p.locator('#live-binary .prog b').first().innerText())); ok(Math.abs(p1 - e.probabilities.Himmel * 100) < 0.06, '離線結果機率'); await ctx.close();
+    const e = ref.images['synth_portrait.png']; const p1 = (await pct(p.locator('#live-binary .prog b')))[0]; ok(Math.abs(p1 - e.probabilities.Himmel * 100) < 0.06, '離線結果機率'); await ctx.close();
   });
   await t('手機尺寸（375px）：上傳、下載模型、推論可操作且版面無橫向溢出', async () => {
     const { ctx, p } = await newPage({ viewport: { width: 375, height: 780 }, isMobile: true, hasTouch: true }); await p.goto(base + '#/model/binary'); await upload(p, 'synth_portrait.png'); await p.locator('#live-run').tap(); await p.waitForSelector('#live-final', { timeout: 120000 });
@@ -228,7 +230,7 @@ const clean = async (page, where) => { const b = await junk(page); if (b.length)
     await p.route('**/assets/samples/synth_landscape.png', (r) => r.fulfill({ contentType: 'image/png', body: fs.readFileSync(path.join(FX, 'synth_landscape.png')) }));
     await p.goto(base + '#/model/binary'); await p.waitForSelector('[data-sample="s1"]'); eq(await p.locator('#live-final').count(), 0, '點選前沒有結果'); const n0 = log.length;
     await p.click('[data-sample="s1"]'); await p.waitForSelector('#live-run:not([disabled])'); eq(await p.locator('#live-final').count(), 0, '模型未載入：點選照片不會自動下載或推論'); await p.click('#live-run'); await p.waitForSelector('#live-final', { timeout: 120000 });
-    const e = ref.images['synth_landscape.png'], pc = (await p.locator('#live-binary .prog b').allInnerTexts()).map(parseFloat); ok(Math.abs(pc[0] - e.probabilities.Himmel * 100) < 0.06, `範例照片機率 ${pc}`);
+    const e = ref.images['synth_landscape.png'], pc = (await pct(p.locator('#live-binary .prog b'))); ok(Math.abs(pc[0] - e.probabilities.Himmel * 100) < 0.06, `範例照片機率 ${pc}`);
     ok((await p.locator('#live-truth').innerText()).includes('不代表模型準確率'), '標記說明'); ok((await p.locator('.imgbox').innerText()).includes('公開範例照片'), '標示為公開範例');
     ok(log.slice(n0).every((r) => r.method === 'GET'), '只有 GET'); await p.screenshot({ path: path.join(SHOT, '29-live-sample.png'), fullPage: true }); await ctx.close();
   });

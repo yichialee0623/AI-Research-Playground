@@ -18,3 +18,5 @@ test-results/
 dist/models/
 dist/vendor/
 release/*.zip
+__pycache__/
+*.pyc

@@ -11,7 +11,7 @@ const srv = http.createServer((q, r) => { let p = new URL(q.url, 'http://x').pat
     const s = man.samples[i]; await p.click(`[data-sample="${s.id}"]`);
     if (i === 0) { await p.waitForSelector('#live-run:not([disabled])'); await p.click('#live-run'); }
     await p.waitForFunction((id) => document.querySelector(`[data-sample="${id}"]`).getAttribute('aria-pressed') === 'true' && document.querySelector('#live-final') && document.querySelector('#live-truth'), s.id, { timeout: 120000 }); await p.waitForTimeout(150);
-    const pr = (await p.locator('#live-out .prog b').allInnerTexts()).map(parseFloat), pred = (await p.locator('#live-final b').innerText()).trim();
+    const pr = (await p.locator('#live-out .prog b').evaluateAll((bs) => bs.map((b) => +(+b.dataset.p * 100).toFixed(1)))), pred = (await p.locator('#live-final b').innerText()).trim();
     out.push({ id: s.id, category: s.category, label: s.alt, himmel: pr[0], mochi: pr[1], predicted: pred });
   }
   fs.writeFileSync(path.join(ROOT, 'docs/SAMPLE_INFERENCE_RESULTS.json'), JSON.stringify(out, null, 1)); console.table(out.map((o) => ({ ...o, label: o.label.slice(0, 18) }))); await b.close(); srv.close();

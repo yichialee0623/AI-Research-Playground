@@ -9,6 +9,9 @@
   function curInput() { return st.img === 'upload' ? { type: 'upload', url: st.uploadUrl, file: st.uploadFile } : { type: 'preset', id: st.img }; }
   function sceneInner(im) { return im.photo ? '<image href="' + esc(im.photo) + '" width="400" height="300" preserveAspectRatio="xMidYMid slice"/>' : im.scene; }
   function fmt1(x) { return (x * 100).toFixed(1) + '%'; }
+  /** 真實推論的機率：四捨五入會變成 100.0%／0.0% 的極端值改顯示「> 99.9%」「< 0.1%」，避免被讀成「模型完全確定」 */
+  function fmtLive(x) { return x >= 0.9995 ? '> 99.9%' : x < 0.0005 ? '< 0.1%' : fmt1(x); }
+  function isExtreme(x) { return x >= 0.9995 || x < 0.0005; }
 
   /* 影像顯示（含可選的 SVG 疊圖，例如 YOLO 邊界框） */
   function imageView(overlay) {
@@ -23,11 +26,11 @@
     return box;
   }
 
-  function bars(labels, probs, colors) {
+  function bars(labels, probs, colors, fmt) {
     var top = probs.indexOf(Math.max.apply(null, probs));
     return el('div', { class: 'bars', role: 'list', 'aria-label': '各類別預測機率' }, labels.map(function (l, i) {
       return el('div', { class: 'prog', role: 'listitem' }, el('span', {}, l + (i === top ? ' ★' : '')),
-        el('div', { class: 'track' }, el('div', { class: 'fill', style: 'width:' + (probs[i] * 100) + '%;' + (colors ? 'background:' + colors[i] : '') })), el('b', {}, fmt1(probs[i])));
+        el('div', { class: 'track' }, el('div', { class: 'fill', style: 'width:' + (probs[i] * 100) + '%;' + (colors ? 'background:' + colors[i] : '') })), el('b', { 'data-p': String(probs[i]) }, (fmt || fmt1)(probs[i])));
     }));
   }
   function flow(blocks) {
@@ -154,7 +157,7 @@
     // 公開範例照片：只顯示研究者授權公開的照片（assets/samples/manifest.json，由 PG Samples 驗證）；沒有授權的照片一律不顯示
     function drawGallery(items) {
       samplesBox.innerHTML = '';
-      if (!items || !items.length) { samplesBox.append(el('p', { class: 'muted', id: 'live-samples-none', style: 'font-size:.88rem' }, '公開範例照片：目前尚未提供。（研究者指定並授權公開的照片後，點選即可直接推論，不需上傳。）')); return; }
+      if (!items || !items.length) { samplesBox.append(el('p', { class: 'muted', id: 'live-samples-none', style: 'font-size:.88rem' }, location.protocol === 'file:' ? '公開範例照片與真實模型推論需要以本機伺服器（http://localhost）或公開網址開啟；目前是直接開啟檔案（file://）的基本教學模式，無法讀取範例照片。請改用「啟動-本機伺服器」或公開網址。' : '公開範例照片：目前尚未提供。（研究者指定並授權公開的照片後，點選即可直接推論，不需上傳。）')); return; }
       samplesBox.append(el('p', { class: 'muted', style: 'font-size:.88rem;margin:0 0 6px' }, '點選一張範例照片，再由真實的 ResNet18 模型辨識（不需上傳）。其中「陌生鸚鵡、其他鳥類、空鳥籠、非鳥類」是用來展示封閉集合分類的限制。'));
       var wrap = el('div', { class: 'sgroups' }); samplesBox.append(wrap);
       Samples.group(items).forEach(function (g) {
@@ -199,8 +202,9 @@
     function fail(e) { if (stale()) return; out.innerHTML = ''; out.append(el('div', { class: 'callout bad', role: 'alert' }, el('b', {}, '無法執行推論：'), e.message || String(e), ' ', el('button', { type: 'button', class: 'btn sm', id: 'live-retry', onclick: retry }, '重試'))); renderCtl(); }
     function render(r) {
       if (stale()) return; var d = r.data; out.innerHTML = '';
-      PG.ui.add(out, bars(d.labels, d.probs, d.labels.map(function (l) { return LIVE_COLORS[l] || '#64748b'; })), // 含條件式（可能為 null）的子節點：必須用 PG.ui.add，原生 append(null) 會顯示「null」文字
-        el('div', { class: 'final', id: 'live-final' }, '模型最終預測：', el('b', {}, d.predicted), '（信心 ' + fmt1(d.confidence) + '）'),
+      PG.ui.add(out, bars(d.labels, d.probs, d.labels.map(function (l) { return LIVE_COLORS[l] || '#64748b'; }), fmtLive), // 含條件式（可能為 null）的子節點：必須用 PG.ui.add，原生 append(null) 會顯示「null」文字
+        el('div', { class: 'final', id: 'live-final' }, '模型最終預測：', el('b', {}, d.predicted), '（信心 ' + fmtLive(d.confidence) + '）'),
+        d.probs.some(isExtreme) ? el('p', { class: 'muted', id: 'live-extreme-note', style: 'font-size:.85rem' }, '「> 99.9%」「< 0.1%」表示機率非常接近 100% 或 0%，不代表模型完全確定；信心高也不等於一定正確。') : null,
         cur && cur.kind === 'sample' && cur.truth ? el('div', { class: 'truth-box', id: 'live-truth' }, el('span', { class: 'badge ph' }, '人工標記'), ' ', el('b', {}, cur.truth), el('p', { class: 'muted', style: 'margin:4px 0 0;font-size:.85rem' }, '人工標記是研究者提供的照片內容，與上方「模型預測」是兩件事；單張結果不代表模型準確率。')) : null,
         cur && cur.kind === 'sample' && (cur.cat === 'outside' || cur.cat === 'multi') ? el('div', { class: 'callout', id: 'live-closed-demo' }, el('b', {}, '封閉集合限制展示：'), cur.note, cur.cat === 'outside' ? '模型沒有「都不是」可以選，仍然在 Himmel 與 Mochi 之間挑了一個。' : '', '上方是模型真實的輸出，本網站沒有做任何修改。') : null,
         el('p', { class: 'muted', style: 'font-size:.85rem' }, '● 真實推論（ResNet18 ONNX，您的瀏覽器）・影像 ' + d.size.w + '×' + d.size.h + (d.exifOrientation > 1 ? '・EXIF 方向 ' + d.exifOrientation + ' 已依訓練時的讀取方式處理（不旋轉）' : '') + '・前處理 ' + Math.round(d.preprocessMs) + ' ms・推論 ' + Math.round(d.inferMs) + ' ms'),

@@ -488,13 +488,23 @@ const overflow = async () => page.evaluate(() => document.documentElement.scroll
     await page.goto(base + '#/metrics/multi'); await page.reload(); await page.waitForSelector('.mx'); await (await cellAt(0, 0)).fill('1'); ok((await txt('#mc-acc')) !== '82.0%');
     await page.click('#btnReset'); await page.waitForSelector('.mx'); eq(await txt('#mc-acc'), '82.0%'); eq(await page.locator('#quiz-multi .quiz-start').count(), 1);
   });
-  await t('Service Worker：快取清單涵蓋所有新檔案；快取版本已更新', async () => {
+  await t('Service Worker：快取清單涵蓋所有新檔案；快取版本＝內容雜湊（內容改變才更新，推送後仍成立）', async () => {
     const sw = fs.readFileSync(path.join(DIST, 'sw.js'), 'utf8'); const assets = JSON.parse(sw.match(/const ASSETS = (\[[\s\S]*?\]);/)[1]);
     for (const f of ['js/lib/multi.js', 'js/lib/roc.js', 'js/lib/quiz.js', 'js/data/quiz.js', 'js/tab1-multi.js', 'js/tab1-roc.js', 'js/quiz-ui.js']) ok(assets.includes('./' + f), '缺少 ' + f);
     assets.filter((a) => a !== './').forEach((a) => ok(fs.existsSync(path.join(DIST, a)), '清單中的檔案不存在 ' + a));
     const html = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8'); [...html.matchAll(/src="(js\/[^"]+)"/g)].forEach((m) => ok(assets.includes('./' + m[1]), 'index.html 的 ' + m[1] + ' 不在快取清單'));
-    const build = sw.match(/const BUILD = '(\w+)'/)[1]; let old = null; try { old = require('node:child_process').execSync('git show origin/main:dist/sw.js', { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString().match(/const BUILD = '(\w+)'/)[1]; } catch (e) { /* 無遠端紀錄則略過 */ }
-    ok(/^[0-9a-f]{10}$/.test(build), build); if (old) ok(old !== build, '快取版本應與已部署版本不同：' + old + ' vs ' + build);
+    const build = sw.match(/const BUILD = '(\w+)'/)[1]; ok(/^[0-9a-f]{10}$/.test(build), build);
+    // 快取版本是 dist 內容的雜湊（與 scripts/build.mjs 相同的算法）：任何檔案改變，版本必定改變
+    const files = []; (function walk(d) { for (const n of fs.readdirSync(d)) { const q = path.join(d, n); if (fs.statSync(q).isDirectory()) walk(q); else { const rel = path.relative(DIST, q).split(path.sep).join('/'); if (rel !== 'sw.js') files.push(rel); } } })(DIST);
+    const h = require('node:crypto').createHash('sha256'); for (const f of files.sort()) h.update(f).update(fs.readFileSync(path.join(DIST, f)));
+    eq(build, h.digest('hex').slice(0, 10), '快取版本必須等於 dist 內容雜湊（內容改變時版本才會更新）');
+    // 與已部署版本（origin/main）比較：內容不同 → 版本必須不同；內容相同（例如推送之後）→ 版本必須相同
+    const git = (a) => require('node:child_process').execSync('git ' + a, { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString();
+    let old = null; try { old = git('show origin/main:dist/sw.js').match(/const BUILD = '(\w+)'/)[1]; } catch (e) { /* 沒有遠端紀錄則略過這一段 */ }
+    if (old) {
+      let changed; try { git('diff --quiet origin/main -- dist models vendor'); changed = git('ls-files --others --exclude-standard -- dist').trim() !== ''; } catch (e) { changed = true; }
+      if (changed) ok(old !== build, '內容已改變，但快取版本與已部署版本相同：' + old); else eq(build, old, '內容與已部署版本相同時，快取版本也應相同');
+    }
   });
 
   // 截圖（桌面）
@@ -546,7 +556,7 @@ const overflow = async () => page.evaluate(() => document.documentElement.scroll
   });
   await t('本機備份：直接以 file:// 開啟 dist/index.html 可運作', async () => {
     const c4 = await browser.newContext(); const p4 = await c4.newPage(); const e4 = []; p4.on('pageerror', (e) => e4.push(e.message));
-    await p4.goto('file://' + path.join(DIST, 'index.html')); await p4.waitForSelector('.metric'); eq(await p4.locator('.metric', { hasText: 'Recall' }).locator('.val').first().innerText(), '90.0%'); await p4.click('#main-tab-model'); await p4.waitForSelector('#live-binary'); eq(e4.length, 0, e4.join()); await c4.close();
+    await p4.goto('file://' + path.join(DIST, 'index.html')); await p4.waitForSelector('.metric'); eq(await p4.locator('.metric', { hasText: 'Recall' }).locator('.val').first().innerText(), '90.0%'); await p4.click('#main-tab-model'); await p4.waitForSelector('#live-binary'); await p4.waitForSelector('#live-samples-none'); { const tx = await p4.locator('#live-samples-none').innerText(); ok(tx.includes('localhost') && tx.includes('啟動-本機伺服器') && !tx.includes('目前尚未提供'), 'file:// 範例區說明：' + tx); } eq(e4.length, 0, e4.join()); await c4.close();
   });
   await t('相對路徑：以子路徑（/repo-name/）部署仍可載入', async () => {
     const sub = http.createServer((q, r) => { const u = new URL(q.url, 'http://x').pathname.replace(/^\/AI-Research-Playground/, ''); let p = u.endsWith('/') ? u + 'index.html' : u; try { r.writeHead(200, { 'Content-Type': types[path.extname(p)] || 'application/octet-stream' }); r.end(fs.readFileSync(path.join(DIST, p))); } catch { r.writeHead(404); r.end(); } });
