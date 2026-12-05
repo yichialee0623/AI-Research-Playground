@@ -476,3 +476,13 @@ details.intro { padding: 0; }
 .credit-line { font-size: .8rem; margin: 6px 0 0; word-break: break-word; }
 .credits { margin-top: 10px; }
 .credits summary { cursor: pointer; font-weight: 600; font-size: .9rem; min-height: 32px; }
+
+/* V3.1.1 模型②的效能表：手機寬度下不需要左右捲動（欄位縮小間距、標題可換行） */
+.ctable.m3 { font-size: .86rem; }
+.ctable.m3 th, .ctable.m3 td { padding: 7px 8px; }
+@media (max-width: 480px) {
+  .ctable.m3 { font-size: .8rem; }
+  .ctable.m3 th, .ctable.m3 td { padding: 6px 4px; white-space: normal; }
+  .ctable.m3 thead th { font-size: .74rem; }
+}
+@media (max-width: 340px) { .ctable.m3 { font-size: .74rem; } .ctable.m3 th, .ctable.m3 td { padding: 5px 3px; } .ctable.m3 thead th { font-size: .68rem; } }

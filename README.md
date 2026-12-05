@@ -1,6 +1,6 @@
 # AI Research Playground｜人工智慧互動實驗室
 
-**版本：V3.1.0 — Live AI Inference**（版本紀錄見 [CHANGELOG.md](CHANGELOG.md)）。Part 2「① 二元分類」與「② 多類別分類（三分類）」皆為**真實模型推論**（ResNet18 ONNX，在瀏覽器內執行）；① 預設為真實推論：上傳照片後在您的瀏覽器內以真實 ResNet18（ONNX）推論，影像不上傳、不儲存；也可切換為「教學模擬」。標題列標籤會依內容顯示「真實模型推論／教學模擬／正式研究成果」。公開範例照片（點選即推論）由 `assets/samples/manifest.json` 提供，目前為空；未經研究者授權不放任何照片，上架流程見 [docs/PUBLIC_SAMPLES.md](docs/PUBLIC_SAMPLES.md)。
+**版本：V3.1.1 — Live AI Inference**（版本紀錄見 [CHANGELOG.md](CHANGELOG.md)）。Part 2「① 二元分類」與「② 多類別分類（三分類）」皆為**真實模型推論**（ResNet18 ONNX，在瀏覽器內執行）；① 預設為真實推論：上傳照片後在您的瀏覽器內以真實 ResNet18（ONNX）推論，影像不上傳、不儲存；也可切換為「教學模擬」。標題列標籤會依內容顯示「真實模型推論／教學模擬／正式研究成果」。公開範例照片（點選即推論）由 `assets/samples/manifest.json` 提供，目前為空；未經研究者授權不放任何照片，上架流程見 [docs/PUBLIC_SAMPLES.md](docs/PUBLIC_SAMPLES.md)。
 
 2026/12/02 工業工程與工程管理學系專題展 — 口腔病灶 AI 影像辨識研究的互動教學網站。
 純前端（HTML／CSS／JavaScript，**零相依套件、無需建置工具即可執行**），不需要資料庫、登入或任何付費服務。

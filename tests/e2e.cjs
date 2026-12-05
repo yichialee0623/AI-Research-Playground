@@ -282,6 +282,15 @@ const overflow = async () => page.evaluate(() => document.documentElement.scroll
     // 二分類與三分類各自載入：進到二分類不會要求三分類的模型，反之亦然
     await page.click('#t2-tab-binary'); await page.waitForSelector('#live-binary'); ok((await page.locator('#live-binary').innerText()).includes('二分類'), '二分類功能不受影響');
   });
+  await t('V3.1.1 模型②的效能表、各類別表與混淆矩陣：手機寬度 320–430px 都不需要左右捲動，所有欄位完整可見', async () => {
+    for (const w of [320, 340, 360, 375, 390, 412, 430]) {
+      const ctx = await browser.newContext({ viewport: { width: w, height: 800 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, serviceWorkers: 'block' }), p = await ctx.newPage();
+      await p.goto(base + '#/model/multi'); await p.waitForSelector('#m3-perf'); await p.waitForTimeout(250);
+      const r = await p.evaluate(() => ({ over: document.documentElement.scrollWidth - document.documentElement.clientWidth, tables: ['m3-metrics', 'm3-perclass', 'm3-cm'].map((id) => { const t = document.getElementById(id), sc = t.closest('.table-scroll'); return { id, need: sc.scrollWidth - sc.clientWidth, cols: t.rows[0].cells.length, shown: [...t.rows[0].cells].every((c) => c.getBoundingClientRect().right <= innerWidth + 1) }; }) }));
+      ok(r.over <= 1, w + 'px 頁面橫向溢出 ' + r.over); for (const t of r.tables) { ok(t.need <= 1, `${w}px 的 ${t.id} 需要左右捲動（多出 ${t.need}px），最右邊的欄位會被切掉`); ok(t.shown, `${w}px 的 ${t.id} 有欄位超出畫面`); }
+      if (w === 360) { await p.locator('#m3-perf').scrollIntoViewIfNeeded(); await p.locator('#m3-perf').screenshot({ path: path.join(SHOT, '38-multi-tables-phone.png') }); } await ctx.close();
+    }
+  });
   await t('綜合比較：四個模型卡、所有比較項目、免責說明', async () => {
     await page.click('#t2-tab-compare'); eq(await page.locator('.compare .model-card').count(), 4); const txt = await page.locator('.compare').innerText();
     for (const k of ['是否支援非目標類別', '是否能定位物件', '是否具備階層式分類結構', '所需標註資料', '適合的應用情境']) ok(txt.includes(k), k);
