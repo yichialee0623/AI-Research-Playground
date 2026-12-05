@@ -61,12 +61,39 @@ const zh = { Normal: '正常', Benign: '良性', OPMD: 'OPMD', 'Oral Cancer': '�
     await p.click('#hier-mode-oral'); await p.waitForFunction(() => !PG.LiveHier.isReady(), null, { timeout: 15000 }); await p.click('#hier-mode-parrot'); await p.waitForSelector('#live-hier'); ok(!(await p.evaluate(() => PG.LiveHier.isReady())), '返回後 Session 已釋放');
     await p.click('#hl-model-resnet18'); await p.click('[data-sample="himmel-01"]'); await p.waitForTimeout(200); await p.click('#hl-run'); await p.waitForSelector('#hl-result', { timeout: 120000 }); eq(await p.locator('#hl-result').getAttribute('data-leaf'), 'Himmel'); await ctx.close();
   });
+  await t('④ 教學模擬（五階段六類別）：五個滑桿、六類公式與 HierLib 一致、總和 100%、p5 方向（Himmel）、Hard／Soft', async () => {
+    const { ctx, p } = await open('#/model/hier'); await p.click('#hier-mode-sim'); await p.waitForSelector('#sim5-calc');
+    eq(await p.locator('input[type=range]').count(), 5); eq(await p.locator('svg#arch5 [id^=hv]').count(), 5); eq(await p.locator('svg#arch5 [id^=ov]').count(), 6);
+    ok((await p.locator('#sim5-defs').innerText()).includes('p5 是 Himmel'), '正類定義');
+    const L = ['Non-Bird', 'Other Bird', 'Other Parrot', 'Other Budgerigar', 'Mochi', 'Himmel'];
+    const calc = (q) => [1 - q[0], q[0] * (1 - q[1]), q[0] * q[1] * (1 - q[2]), q[0] * q[1] * q[2] * (1 - q[3]), q[0] * q[1] * q[2] * q[3] * (1 - q[4]), q[0] * q[1] * q[2] * q[3] * q[4]];
+    for (const v of [[95, 90, 85, 80, 70], [100, 100, 100, 100, 100], [100, 100, 100, 100, 0], [0, 50, 50, 50, 50], [60, 55, 50, 45, 50], [70, 70, 70, 70, 70], [50, 50, 50, 50, 50]]) {
+      for (let i = 0; i < 5; i++) await p.locator('#sl-p' + (i + 1)).fill(String(v[i]));
+      const q = v.map((x) => x / 100), pr = calc(q), shown = await p.evaluate(() => [...document.querySelectorAll('svg#arch5 [id^=ov]')].map((e) => parseFloat(e.textContent)));
+      shown.forEach((x, i) => ok(Math.abs(x - pr[i] * 100) <= 0.051, `${v} ${L[i]} 顯示 ${x} 預期 ${pr[i] * 100}`));
+      const sum = await p.evaluate(() => +document.querySelector('#sim5-calc').innerText.match(/六類合計 = ([\d.]+)%/)[1]); eq(sum, 100, v + ' 合計');
+      const best = pr.indexOf(Math.max(...pr)), hard = q[0] < 0.5 ? 0 : q[1] < 0.5 ? 1 : q[2] < 0.5 ? 2 : q[3] < 0.5 ? 3 : q[4] < 0.5 ? 4 : 5;
+      ok((await p.locator('#sim5-final').innerText()).includes(L[best]), `${v} 最終 ${L[best]}`); const hs = (await p.locator('#sim5-hardsoft').innerText()).replace(/\s+/g, ' ');
+      ok(new RegExp('→ ' + L[hard] + ' Soft').test(hs), `${v} Hard ${L[hard]}：${hs}`); ok(hs.includes('正式決策）：' + L[best]), 'Soft');
+      eq(await p.locator('#sim5-hs-note').getAttribute('class').then((c) => c.includes('warn')), hard !== best, 'Hard/Soft 提示');
+    }
+    for (let i = 0; i < 5; i++) await p.locator('#sl-p' + (i + 1)).fill(i === 4 ? '100' : '100'); ok((await p.locator('#sim5-final').innerText()).includes('Himmel'), 'p5=100% → Himmel'); await p.locator('#sl-p5').fill('0'); ok((await p.locator('#sim5-final').innerText()).includes('Mochi'), 'p5=0% → Mochi');
+    const w0 = await p.locator('svg#arch5 #hb4').getAttribute('width'); await p.locator('#sl-p5').fill('80'); ok((await p.locator('svg#arch5 #hb4').getAttribute('width')) !== w0, '架構圖隨滑桿更新');
+    await p.locator('.picker .thumb').nth(2).click(); await p.click('#sim5-load'); eq(await p.locator('#sl-p5').inputValue(), '52'); ok((await p.locator('.callout.warn').allInnerTexts()).join().includes('同框限制'));
+    await p.locator('.picker .thumb').nth(7).click(); await p.click('#sim5-load'); ok((await p.locator('.callout.warn').allInnerTexts()).join().includes('模糊或遮擋'));
+    await p.click('#sim5-reset'); eq(await p.locator('#sl-p4').inputValue(), '80'); await ctx.close();
+  });
+  await t('④ 教學模擬：八個示意場景皆可載入五維數值，六類加總為 100%', async () => {
+    const { ctx, p } = await open('#/model/hier'); await p.click('#hier-mode-sim'); await p.waitForSelector('#sim5-calc'); const n = await p.locator('.picker .thumb:not(.upload-thumb)').count(); ok(n >= 8, '場景數 ' + n);
+    for (let i = 0; i < 8; i++) { await p.locator('.picker .thumb').nth(i).click(); await p.click('#sim5-load'); const sum = await p.evaluate(() => +document.querySelector('#sim5-calc').innerText.match(/六類合計 = ([\d.]+)%/)[1]); eq(sum, 100); ok(!/NaN|undefined|null/.test(await p.locator('#sim5-calc').innerText())); }
+    await ctx.close();
+  });
   for (const w of [320, 375, 412]) await t(`手機版面（${w}px viewport 模擬，非真機）：② 教學模擬與 ④ 三種模式無橫向捲動`, async () => {
     const { ctx, p } = await open('#/model/multi', { width: w, height: 800 }); await p.click('#multi-mode-sim'); await p.waitForSelector('#multi-sim-banner'); await noOverflow(p);
     if (w === 375) await p.screenshot({ path: path.join(SHOT, '20-multi-sim-phone.png'), fullPage: true });
     await p.goto(base + '#/model/hier'); await p.waitForSelector('#hier-mode'); await noOverflow(p); await p.click('#hier-mode-oral'); await p.waitForSelector('#oral-disclaimer'); await noOverflow(p);
     if (w === 375) await p.screenshot({ path: path.join(SHOT, '21-hier-oral-phone.png'), fullPage: true });
-    await p.click('#hier-mode-sim'); await p.waitForSelector('#hier-sim-banner'); await noOverflow(p); if (w === 375) await p.screenshot({ path: path.join(SHOT, '22-hier-sim-phone.png'), fullPage: true });
+    await p.click('#hier-mode-sim'); await p.waitForSelector('#hier-sim-banner'); await noOverflow(p); await p.screenshot({ path: path.join(SHOT, '22-hier-sim5-' + w + '.png'), fullPage: true }); if (w === 375) await p.screenshot({ path: path.join(SHOT, '22-hier-sim-phone.png'), fullPage: true });
     await ctx.close();
   });
   await t('桌面截圖與全頁面無 null／undefined／NaN', async () => {

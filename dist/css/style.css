@@ -196,8 +196,8 @@ ul.plain li { margin-bottom: 4px; }
 .final b { color: var(--primary); }
 .bar-swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
 .slider-row { margin: 12px 0; }
-.slider-row label { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; }
-.slider-row label output { font-family: var(--mono); color: var(--primary); }
+.slider-row label { display: flex; justify-content: space-between; gap: 8px; overflow-wrap: anywhere; font-weight: 700; }
+.slider-row label output { font-family: var(--mono); color: var(--primary); flex: none; }
 .slider-row input[type="range"] { width: 100%; accent-color: var(--primary); min-height: 32px; }
 .calc-lines { font-family: var(--mono); font-size: .88rem; display: grid; gap: 6px; }
 .calc-lines > div { background: var(--surface-2); border-radius: 8px; padding: 6px 10px; border-left: 5px solid; overflow-wrap: anywhere; }

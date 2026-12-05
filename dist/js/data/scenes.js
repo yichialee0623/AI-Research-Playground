@@ -55,28 +55,28 @@ window.PG = window.PG || {};
   /* 教學模擬輸出：所有數值皆為人為設定，用來示範模型「可能」出現的行為 */
   PG.IMAGES = [
     { id: 'himmel', name: 'Himmel 單獨', short: 'Himmel', target: true,
-      sim: { binary: [0.93, 0.07], multi: [0.90, 0.06, 0.04], hier: [0.98, 0.95, 0.08],
+      sim: { binary: [0.93, 0.07], multi: [0.90, 0.06, 0.04], hier: [0.98, 0.95, 0.08], hier5: [0.99, 0.98, 0.97, 0.96, 0.95],
         yolo: [{ cls: 'Himmel', conf: 0.94, box: pb(200, 150, 1) }] } },
     { id: 'mochi', name: 'Mochi 單獨', short: 'Mochi', target: true,
-      sim: { binary: [0.06, 0.94], multi: [0.05, 0.91, 0.04], hier: [0.98, 0.95, 0.92],
+      sim: { binary: [0.06, 0.94], multi: [0.05, 0.91, 0.04], hier: [0.98, 0.95, 0.92], hier5: [0.99, 0.98, 0.97, 0.96, 0.06],
         yolo: [{ cls: 'Mochi', conf: 0.93, box: pb(200, 150, 1) }] } },
     { id: 'both', name: 'Himmel 與 Mochi 同框', short: '同框', target: true, multiBird: true,
-      sim: { binary: [0.55, 0.45], multi: [0.46, 0.41, 0.13], hier: [0.97, 0.93, 0.50],
+      sim: { binary: [0.55, 0.45], multi: [0.46, 0.41, 0.13], hier: [0.97, 0.93, 0.50], hier5: [0.98, 0.96, 0.93, 0.90, 0.52],
         yolo: [{ cls: 'Himmel', conf: 0.91, box: pb(120, 160, .82) }, { cls: 'Mochi', conf: 0.89, box: pb(285, 160, .82) }] } },
     { id: 'stranger', name: '陌生虎皮鸚鵡', short: '陌生鸚鵡', target: false,
       note: '這是別隻鸚鵡，不是 Himmel 或 Mochi。',
-      sim: { binary: [0.71, 0.29], multi: [0.52, 0.21, 0.27], hier: [0.96, 0.25, 0.50], yolo: [] } },
+      sim: { binary: [0.71, 0.29], multi: [0.52, 0.21, 0.27], hier: [0.96, 0.25, 0.50], hier5: [0.97, 0.95, 0.93, 0.12, 0.50], yolo: [] } },
     { id: 'otherbird', name: '其他種類的鳥', short: '其他鳥類', target: false,
       note: '這是另一種鳥，不是虎皮鸚鵡。',
-      sim: { binary: [0.62, 0.38], multi: [0.10, 0.07, 0.83], hier: [0.97, 0.06, 0.50], yolo: [] } },
+      sim: { binary: [0.62, 0.38], multi: [0.10, 0.07, 0.83], hier: [0.97, 0.06, 0.50], hier5: [0.96, 0.08, 0.50, 0.50, 0.50], yolo: [] } },
     { id: 'cat', name: '貓咪（非鳥類）', short: '貓咪', target: false,
       note: '這是貓咪，不是鳥。',
-      sim: { binary: [0.81, 0.19], multi: [0.08, 0.05, 0.87], hier: [0.03, 0.50, 0.50], yolo: [] } },
+      sim: { binary: [0.81, 0.19], multi: [0.08, 0.05, 0.87], hier: [0.03, 0.50, 0.50], hier5: [0.03, 0.50, 0.50, 0.50, 0.50], yolo: [] } },
     { id: 'cage', name: '空鳥籠', short: '空鳥籠', target: false,
       note: '畫面中沒有任何鳥。',
-      sim: { binary: [0.52, 0.48], multi: [0.30, 0.25, 0.45], hier: [0.08, 0.50, 0.50], yolo: [] } },
+      sim: { binary: [0.52, 0.48], multi: [0.30, 0.25, 0.45], hier: [0.08, 0.50, 0.50], hier5: [0.08, 0.50, 0.50, 0.50, 0.50], yolo: [] } },
     { id: 'blurry', name: '模糊或遮擋', short: '模糊遮擋', target: false,
       note: '影像模糊且被樹葉遮住，連人也難以判斷。',
-      sim: { binary: [0.58, 0.42], multi: [0.34, 0.27, 0.39], hier: [0.60, 0.50, 0.50], yolo: [] } }
+      sim: { binary: [0.58, 0.42], multi: [0.34, 0.27, 0.39], hier: [0.60, 0.50, 0.50], hier5: [0.60, 0.55, 0.50, 0.45, 0.50], yolo: [] } }
   ].map(function (im) { im.scene = scenes[im.id]; im.placeholder = true; return im; });
 })();

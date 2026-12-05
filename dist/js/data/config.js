@@ -83,26 +83,32 @@ PG.HIERARCHY = {
     note: '架構依據本研究的正式模型。滑桿的機率數值為教學模擬，不是正式研究模型的實際推論；本頁不是診斷工具。'
   },
   parrot: {
-    label: '🦜 鸚鵡教學類比',
+    label: '🦜 鸚鵡階層式教學模擬',
     formal: false,
-    title: '鸚鵡教學類比：同一個階層式架構',
-    en: 'Teaching analogy of the hierarchical architecture',
-    backbone: { name: '共享特徵擷取主幹', sub: 'Shared Backbone（教學類比）' },
+    title: '教學模擬：五階段、六類別的鸚鵡階層式分類',
+    en: 'Teaching simulation of the 5-stage, 6-leaf parrot hierarchy',
+    backbone: { name: '共享 Backbone', sub: 'Shared Backbone（教學模擬，不是真實模型）' },
     input: '輸入影像 Input Image',
+    /* 正類定義與真實模型 ④ 完全一致：S1 Bird、S2 Parrot、S3 Budgerigar、S4 Own Budgerigar、S5 Himmel（p5 是 Himmel，不是 Mochi） */
     heads: [
-      { id: 'p1', code: 'S1', title: 'Head 1（S1）', task: '非鳥類 vs 鳥類', yes: '鳥類', no: '非鳥類', output: 'p1 = 鳥類機率', train: '全部影像', trainShort: '訓練：全部影像', cond: '無條件機率', sliderLabel: 'p1：影像為鳥類的示範機率' },
-      { id: 'p2', code: 'S2', title: 'Head 2（S2）', task: '其他鳥類 vs 自家鸚鵡', yes: '自家鸚鵡', no: '其他鳥類', output: 'p2 = 自家鸚鵡機率（條件：鳥類）', train: '僅鳥類影像', trainShort: '訓練：僅鳥類影像', cond: '條件機率（鳥類中）', sliderLabel: 'p2：在鳥類條件下，為自家鸚鵡的示範機率' },
-      { id: 'p3', code: 'S3', title: 'Head 3（S3）', task: 'Himmel vs Mochi', yes: 'Mochi', no: 'Himmel', output: 'p3 = Mochi 機率（條件：自家鸚鵡）', train: '僅自家鸚鵡影像', trainShort: '訓練：僅自家鸚鵡影像', cond: '條件機率（自家鸚鵡中）', sliderLabel: 'p3：在自家鸚鵡條件下，為 Mochi 的示範機率' }
+      { id: 'p1', code: 'S1', title: 'S1', task: 'Bird vs Non-Bird', yes: 'Bird', no: 'Non-Bird', trainShort: '全部影像', cond: '無條件機率', sliderLabel: 'p1：影像為鳥類（Bird）的示範機率' },
+      { id: 'p2', code: 'S2', title: 'S2', task: 'Parrot vs Other Bird', yes: 'Parrot', no: 'Other Bird', trainShort: '僅鳥類影像', cond: '條件：是鳥類', sliderLabel: 'p2：在鳥類條件下，為鸚鵡（Parrot）的示範機率' },
+      { id: 'p3', code: 'S3', title: 'S3', task: 'Budgerigar vs Other Parrot', yes: 'Budgerigar', no: 'Other Parrot', trainShort: '僅鸚鵡影像', cond: '條件：是鸚鵡', sliderLabel: 'p3：在鸚鵡條件下，為虎皮鸚鵡（Budgerigar）的示範機率' },
+      { id: 'p4', code: 'S4', title: 'S4', task: 'Own vs Other Budgerigar', yes: 'Own Budgerigar', no: 'Other Budgerigar', trainShort: '僅虎皮鸚鵡影像', cond: '條件：是虎皮鸚鵡', sliderLabel: 'p4：在虎皮鸚鵡條件下，為自家鸚鵡（Own Budgerigar）的示範機率' },
+      { id: 'p5', code: 'S5', title: 'S5', task: 'Himmel vs Mochi', yes: 'Himmel', no: 'Mochi', trainShort: '僅自家鸚鵡影像', cond: '條件：是自家鸚鵡', sliderLabel: 'p5：在自家鸚鵡條件下，為 Himmel（不是 Mochi）的示範機率' }
     ],
+    /* 依路徑由淺到深排列；在 HierLib.LEAVES 中的索引為 5 − 位置 */
     classes: [
-      { key: 'nonBird', name: '非鳥類', en: 'Not a bird', formula: '1 − p1', color: '#64748b' },
-      { key: 'otherBird', name: '其他鳥類', en: 'Other bird', formula: 'p1 × (1 − p2)', color: '#16a34a' },
-      { key: 'himmel', name: 'Himmel', en: 'Himmel', formula: 'p1 × p2 × (1 − p3)', color: '#2f7de1' },
-      { key: 'mochi', name: 'Mochi', en: 'Mochi', formula: 'p1 × p2 × p3', color: '#d99a0b' }
+      { key: 'Non_Bird', name: 'Non-Bird', en: '非鳥類', formula: '1 − p1', color: '#64748b' },
+      { key: 'Other_Bird', name: 'Other Bird', en: '其他鳥類', formula: 'p1 × (1 − p2)', color: '#16a34a' },
+      { key: 'Other_Parrot', name: 'Other Parrot', en: '其他鸚鵡', formula: 'p1 × p2 × (1 − p3)', color: '#0e7490' },
+      { key: 'Other_Budgerigar', name: 'Other Budgerigar', en: '其他虎皮鸚鵡', formula: 'p1×p2×p3×(1 − p4)', color: '#7c3aed' },
+      { key: 'Mochi', name: 'Mochi', en: 'Mochi', formula: 'p1×p2×p3×p4×(1 − p5)', color: '#d99a0b' },
+      { key: 'Himmel', name: 'Himmel', en: 'Himmel', formula: 'p1 × p2 × p3 × p4 × p5', color: '#2f7de1' }
     ],
-    intro: '把同一個階層式架構換成鸚鵡來類比：拆成三個簡單問題——是不是鳥？是不是自家鸚鵡？是 Himmel 還是 Mochi？三個問題共用同一個特徵擷取主幹，最後把條件機率沿著路徑相乘，得到四類機率。',
+    intro: '與目前的真實鸚鵡模型相同的架構：一個共享 Backbone 同時接五個平行的二元分類頭——是鳥嗎？是鸚鵡嗎？是虎皮鸚鵡嗎？是自家的嗎？是 Himmel 嗎？再把五個條件機率沿路徑相乘，得到六個最終類別，取最大者為最終預測，並對應回 Himmel／Mochi／Others 三類。',
     keyFacts: [],
-    note: '這是為了方便理解而設計的鸚鵡類比，不是已訓練的模型；所有數值皆為教學模擬。'
+    note: '這是預先設定的教學模擬：所有數值都是教學用示意數據，不是真實模型對影像的推論，也不會下載或執行任何模型。想看真實模型，請切換到「鸚鵡真實模型」。'
   }
 };
 

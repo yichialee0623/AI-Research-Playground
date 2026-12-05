@@ -1,6 +1,6 @@
 {
   "name": "ai-research-playground",
-  "version": "3.2.1",
+  "version": "3.2.2",
   "private": true,
   "description": "AI Research Playground V3.0 — Live AI Inference｜2026 工業工程專題展（純前端，無相依套件）",
   "scripts": {

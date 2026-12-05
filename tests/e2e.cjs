@@ -117,15 +117,15 @@ const overflow = async () => page.evaluate(() => document.documentElement.scroll
   });
   await t('階層式：可切換為鸚鵡教學類比並切回；不再有「暫定／待確認」標籤', async () => {
     await page.click('#hier-mode-sim'); const s1 = await page.locator('svg.arch').innerHTML();
-    for (const k of ['Himmel', 'Mochi', '非鳥類', '其他鳥類', '訓練：僅鳥類影像']) ok(s1.includes(k), '鸚鵡類比缺少 ' + k); ok((await page.locator('.panel').innerText()).includes('鸚鵡教學類比：同一個階層式架構'), '類比標題');
-    ok((await page.locator('.panel').innerText()).includes('不是已訓練的模型'), '類比聲明'); eq(await page.locator('.badge.pending').count(), 0);
+    for (const k of ['Himmel', 'Mochi', 'Non-Bird', 'Other Bird', 'Other Parrot', 'Other Budgerigar', '訓練：僅鳥類影像']) ok(s1.includes(k), '教學模擬缺少 ' + k); ok((await page.locator('.panel').innerText()).includes('五階段、六類別'), '教學模擬標題');
+    ok((await page.locator('.panel').innerText()).includes('不是真實模型'), '教學模擬聲明'); eq(await page.locator('.badge.pending').count(), 0);
     await page.screenshot({ path: path.join(SHOT, '08-hier-parrot.png'), fullPage: true });
     await page.click('#hier-mode-oral'); ok((await page.locator('svg.arch').innerHTML()).includes('ConvNeXt-Tiny'), '切回正式模型');
     eq(await page.locator('.badge.pending').count(), 0); await page.screenshot({ path: path.join(SHOT, '08-hier-oral.png'), fullPage: true });
   });
   await t('階層式：載入影像教學數值與回到預設', async () => {
     await page.click('#t2-tab-hier'); await page.click('#hier-mode-oral'); eq(await page.locator('button', { hasText: '載入目前影像的教學數值' }).count(), 0, '正式模型模式不提供載入鸚鵡數值'); await page.click('#hier-mode-sim'); await page.locator('button', { hasText: '載入目前影像的教學數值' }).click();
-    eq(await page.locator('#sl-p1').inputValue(), '98'); await page.locator('button', { hasText: '回到預設' }).click(); eq(await page.locator('#sl-p1').inputValue(), '95'); await page.click('#hier-mode-oral');
+    eq(await page.locator('#sl-p1').inputValue(), '99'); await page.locator('button', { hasText: '回到預設' }).click(); eq(await page.locator('#sl-p1').inputValue(), '95'); await page.click('#hier-mode-oral');
   });
   await t('模型一（教學模擬）：封閉集合警示；模型二：單標籤與封閉集合限制在推論前就已揭露', async () => {
     await page.click('#t2-tab-binary'); await page.click('#bin-mode-sim'); await page.locator('.thumb', { hasText: '貓咪' }).click(); await page.waitForSelector('.final');

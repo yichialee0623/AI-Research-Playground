@@ -2,7 +2,7 @@
 (function () {
   var el = PG.ui.el, esc = PG.ui.esc, pct = PG.ui.pct;
   var st; // 分頁狀態（重設時重建）
-  function freshState() { return { binMode: 'live', live: null, autorun: false, img: 'himmel', uploadUrl: null, uploadFile: null, uploadName: '', hierMode: 'oral', hierView: 'parrot', multiMode: 'live', p: { p1: 0.95, p2: 0.90, p3: 0.20 } }; }
+  function freshState() { return { binMode: 'live', live: null, autorun: false, img: 'himmel', uploadUrl: null, uploadFile: null, uploadName: '', hierMode: 'oral', hierView: 'parrot', multiMode: 'live', p5: [0.95, 0.90, 0.85, 0.80, 0.70], p: { p1: 0.95, p2: 0.90, p3: 0.20 } }; }
   var tok = 0;
 
   function curImage() { return PG.IMAGES.filter(function (x) { return x.id === st.img; })[0]; }
@@ -521,6 +521,112 @@
     return root;
   }
 
+  /* ---------- ④ 教學模擬：五階段、六類別（與真實鸚鵡模型同架構；機率公式一律使用 HierLib，不另寫一套） ---------- */
+  var P5_DEFAULT = [0.95, 0.90, 0.85, 0.80, 0.70];
+  var H5X = [105, 260, 415], H5X2 = [182, 338], H5LX = [105, 260, 415];
+  function hierSvg5(cfg) {
+    var s = '<svg class="arch" id="arch5" viewBox="0 0 520 1220" role="img" aria-labelledby="archT archD"><title id="archT">五階段六類別階層式分類架構圖（教學模擬）</title><desc id="archD">輸入影像通過一個共享 Backbone，五個平行的二元分類頭（S1 到 S5）共用同一組特徵，再以路徑機率整合成六個最終類別並取最大者。</desc>';
+    function arrow(x, y, dir) { return dir === 'r' ? '<polygon points="' + (x - 6) + ',' + (y - 5) + ' ' + (x - 6) + ',' + (y + 5) + ' ' + x + ',' + y + '" fill="var(--primary)"/>' : dir === 'l' ? '<polygon points="' + (x + 6) + ',' + (y - 5) + ' ' + (x + 6) + ',' + (y + 5) + ' ' + x + ',' + y + '" fill="var(--primary)"/>' : '<polygon points="' + (x - 5) + ',' + (y - 8) + ' ' + (x + 5) + ',' + (y - 8) + ' ' + x + ',' + y + '" fill="var(--primary)"/>'; }
+    s += '<rect class="box" x="150" y="8" width="220" height="52" rx="12"/>' + T(260, 40, 17, cfg.input, { bold: true }) + '<line class="flowline" x1="260" y1="60" x2="260" y2="92" stroke="var(--ink-2)" stroke-width="3"/>';
+    s += '<rect class="bb" x="20" y="92" width="480" height="128" rx="16"/>' + T(260, 120, 18, cfg.backbone.name, { bold: true }) + T(260, 142, 13, cfg.backbone.sub, { cls: 't2' });
+    for (var i = 0; i < 5; i++) s += '<rect x="' + (40 + i * 92) + '" y="154" width="76" height="26" rx="6" fill="var(--primary)" opacity="' + (0.25 + i * 0.15) + '"/>';
+    s += T(260, 204, 12, '只計算一次：五個 Head 平行共用同一組特徵（不是五個 CNN 依序執行）', { cls: 't2' });
+    function head(h, k, cx, y0) {
+      var tp = h.task.split(' vs '), t = '<rect class="box" x="' + (cx - 70) + '" y="' + y0 + '" width="140" height="172" rx="12"/>' + T(cx, y0 + 22, 15, h.code, { bold: true }) + T(cx, y0 + 40, 12, tp[0], { bold: true }) + T(cx, y0 + 55, 12, 'vs ' + tp[1], { bold: true });
+      t += T(cx, y0 + 72, 11.5, '訓練：' + h.trainShort, { cls: 't2' }) + T(cx, y0 + 88, 11.5, h.cond, { fill: 'var(--accent)', bold: true });
+      t += T(cx, y0 + 117, 21, h.id + ' = 0%', { bold: true, id: 'hv' + k });
+      t += '<rect x="' + (cx - 58) + '" y="' + (y0 + 125) + '" width="116" height="10" rx="5" fill="#64748b"/><rect id="hb' + k + '" class="outbar" x="' + (cx - 58) + '" y="' + (y0 + 125) + '" width="0" height="10" rx="5" fill="var(--primary)"/>';
+      t += '<text x="' + (cx - 62) + '" y="' + (y0 + 152) + '" font-size="11.5"><tspan fill="var(--primary)">■</tspan> ' + esc(h.yes) + ' <tspan id="hy' + k + '"></tspan></text>';
+      t += '<text x="' + (cx - 62) + '" y="' + (y0 + 167) + '" font-size="11.5"><tspan fill="#64748b">■</tspan> ' + esc(h.no) + ' <tspan id="hn' + k + '"></tspan></text>';
+      return t;
+    }
+    [0, 1, 2].forEach(function (k) { var cx = H5X[k]; s += '<line class="flowline" x1="' + cx + '" y1="220" x2="' + cx + '" y2="250" stroke="var(--primary)" stroke-width="3"/>' + arrow(cx, 258, 'd') + head(cfg.heads[k], k, cx, 258); });
+    s += '<path class="flowline" d="M20 186 H10 V556 H106" fill="none" stroke="var(--primary)" stroke-width="3"/>' + arrow(112, 556, 'r') + '<path class="flowline" d="M500 186 H510 V556 H414" fill="none" stroke="var(--primary)" stroke-width="3"/>' + arrow(408, 556, 'l');
+    [3, 4].forEach(function (k) { s += head(cfg.heads[k], k, H5X2[k - 3], 470); });
+    s += '<path d="M105 430 V448 H415 V430 M260 430 V690 M182 642 V662 H338 V642" fill="none" stroke="var(--ink-2)" stroke-width="3"/>' + arrow(260, 690, 'd');
+    s += '<rect class="bb" x="20" y="690" width="480" height="88" rx="14" style="stroke:var(--accent)"/>' + T(260, 716, 17, '路徑機率整合', { bold: true }) + T(260, 735, 12, 'Path Probability Integration', { cls: 't2' }) + T(260, 760, 12.5, '沿路徑把五個 Head 的條件機率相乘：六類機率總和 = 100%', { cls: 't2' });
+    var pos = [[H5LX[0], 818], [H5LX[1], 818], [H5LX[2], 818], [H5LX[0], 990], [H5LX[1], 990], [H5LX[2], 990]];
+    var lines = ['M105 778 V818', 'M260 778 V818', 'M415 778 V818', 'M24 770 V1040 H33', 'M182 778 V1040 H188', 'M502 770 V1040 H487'];
+    cfg.classes.forEach(function (c, k) {
+      var cx = pos[k][0], y0 = pos[k][1], x = cx - 72;
+      s += '<path id="ol' + k + '" class="flowline" d="' + lines[k] + '" fill="none" stroke="' + c.color + '" stroke-width="4"/>';
+      s += '<rect id="ob' + k + '" class="box" x="' + x + '" y="' + y0 + '" width="144" height="150" rx="12"/>' + T(cx, y0 + 25, 14, c.name, { bold: true }) + T(cx, y0 + 41, 11, c.en, { cls: 't2' }) + T(cx, y0 + 57, 10, c.formula, { cls: 't2' });
+      s += T(cx, y0 + 96, 22, '0%', { bold: true, id: 'ov' + k });
+      s += '<rect x="' + (x + 12) + '" y="' + (y0 + 106) + '" width="120" height="10" rx="5" fill="var(--surface-2)" stroke="var(--line)"/><rect id="of' + k + '" class="outbar" x="' + (x + 12) + '" y="' + (y0 + 106) + '" width="0" height="10" rx="5" fill="' + c.color + '"/>';
+      s += T(cx, y0 + 138, 12, '★ 機率最高', { bold: true, id: 'ot' + k });
+    });
+    s += T(260, 1182, 19, '', { bold: true, id: 'final' }) + T(260, 1206, 12, '線條粗細與顏色會隨您調整的示範機率即時改變', { cls: 't2' });
+    return s + '</svg>';
+  }
+
+  /** 由五個示範機率算六類：一律使用 HierLib（leafProbs／argmax／hard）；顯示順序為路徑順序（索引 = 5 − LEAVES 索引） */
+  function sim5Calc(p) {
+    var leaf = HierLib.leafProbs(p), top = HierLib.argmax(leaf), hard = HierLib.hard(p, HierLib.HARD_THRESHOLD);
+    return { leaf: leaf, path: [5, 4, 3, 2, 1, 0].map(function (i) { return leaf[i]; }), topPath: 5 - top, top: top, hard: hard, soft: HierLib.soft(p) };
+  }
+  function updateHier5(host, cfg, p) {
+    var c = sim5Calc(p), set = function (id, t) { var n = host.querySelector('#' + id); if (n) n.textContent = t; };
+    p.forEach(function (v, k) { set('hv' + k, cfg.heads[k].id + ' = ' + Math.round(v * 100) + '%'); host.querySelector('#hb' + k).setAttribute('width', 116 * v); set('hy' + k, fmt1(v)); set('hn' + k, fmt1(1 - v)); });
+    c.path.forEach(function (v, k) {
+      set('ov' + k, fmt1(v)); host.querySelector('#of' + k).setAttribute('width', 120 * v);
+      var ln = host.querySelector('#ol' + k); ln.setAttribute('stroke-width', 2 + v * 18); ln.style.opacity = 0.25 + v * 0.75;
+      var b = host.querySelector('#ob' + k), isTop = k === c.topPath; b.style.stroke = isTop ? cfg.classes[k].color : ''; b.style.strokeWidth = isTop ? 4 : ''; host.querySelector('#ot' + k).style.opacity = isTop ? 1 : 0;
+    });
+    set('final', '最終預測：' + cfg.classes[c.topPath].name + '（' + fmt1(c.path[c.topPath]) + '）');
+    return c;
+  }
+  function buildHierSim5() {
+    var cfg = PG.HIERARCHY.parrot, inputs = {}, outs = {};
+    var svgHost = el('div', { html: hierSvg5(cfg) }), calc = el('div', { class: 'calc-lines', id: 'sim5-calc', 'aria-live': 'polite' }), finalBox = el('div', { 'aria-live': 'polite', id: 'sim5-final' }), hsBox = el('div', { id: 'sim5-hardsoft', 'aria-live': 'polite' });
+    var sliders = cfg.heads.map(function (h, k) {
+      var o = el('output', { for: 'sl-' + h.id }, '');
+      var inp = el('input', { type: 'range', min: 0, max: 100, step: 1, id: 'sl-' + h.id, value: Math.round(st.p5[k] * 100), 'aria-label': h.sliderLabel });
+      inp.addEventListener('input', function () { st.p5[k] = Number(inp.value) / 100; refresh(); });
+      inputs[h.id] = inp; outs[h.id] = o;
+      return el('div', { class: 'slider-row' }, el('label', { for: 'sl-' + h.id }, h.sliderLabel, o), inp);
+    });
+    function refresh() {
+      var p = st.p5, c = updateHier5(svgHost, cfg, p), tc = cfg.classes[c.topPath];
+      cfg.heads.forEach(function (h, k) { outs[h.id].textContent = Math.round(p[k] * 100) + '%'; inputs[h.id].value = Math.round(p[k] * 100); });
+      calc.innerHTML = '';
+      cfg.classes.forEach(function (cl, k) {
+        var sub = cl.formula.replace(/p(\d)/g, function (_, d) { return p[+d - 1].toFixed(2); });
+        calc.append(el('div', { style: 'border-color:' + cl.color }, cl.name + ' = ' + cl.formula + ' = ' + sub + ' = ' + fmt1(c.path[k])));
+      });
+      calc.append(el('div', { style: 'border-color:var(--ink-2)' }, '六類合計 = ' + (c.leaf.reduce(function (a, b) { return a + b; }, 0) * 100).toFixed(1) + '%'));
+      finalBox.innerHTML = '';
+      finalBox.append(el('div', { class: 'final' }, '機率最高的類別（六類 Argmax）：', el('b', {}, tc.name), '（' + fmt1(c.path[c.topPath]) + '）'), el('p', { class: 'muted', style: 'margin:6px 0 0' }, '對應三類：', el('b', {}, c.soft.three)));
+      var hardIdx = 5 - c.hard.leafIndex, passes = p.map(function (v, k) { return 'p' + (k + 1) + (v >= 0.5 ? ' ≥ ' : ' < ') + '0.5'; });
+      hsBox.innerHTML = '';
+      hsBox.append(el('p', { style: 'margin:0 0 6px' }, el('b', {}, 'Hard Hierarchical（固定 0.5 門檻）：'), passes.slice(0, Math.min(5, c.hard.leafIndex === 5 ? 1 : c.hard.leafIndex === 4 ? 2 : c.hard.leafIndex === 3 ? 3 : c.hard.leafIndex === 2 ? 4 : 5)).join('，') + ' → ', el('b', {}, cfg.classes[hardIdx].name)),
+        el('p', { style: 'margin:0 0 6px' }, el('b', {}, 'Soft Hierarchical（六類路徑機率 Argmax，正式決策）：'), el('b', {}, tc.name)),
+        el('div', { class: 'callout ' + (hardIdx === c.topPath ? '' : 'warn'), id: 'sim5-hs-note' }, hardIdx === c.topPath ? '兩種方式在這組示範機率下結果相同。' : '兩種方式結果不同：Hard 在每一關只看是否過 0.5，Soft 則把整條路徑的機率相乘後再比較。這是教學比較，不是模型輸出。'));
+    }
+    var chips = el('div', { class: 'chips' },
+      el('button', { type: 'button', class: 'btn sm', id: 'sim5-load', onclick: function () {
+        var im = curImage(); if (!im || !im.sim || !im.sim.hier5) { PG.ui.toast('上傳影像無法載入教學數值'); return; }
+        st.p5 = im.sim.hier5.slice(); refresh(); PG.ui.toast('已載入「' + im.name + '」的教學模擬數值（預先設定，不是模型推論）');
+      } }, '載入目前影像的教學數值'),
+      el('button', { type: 'button', class: 'btn sm', id: 'sim5-reset', onclick: function () { st.p5 = P5_DEFAULT.slice(); refresh(); } }, '回到預設 95／90／85／80／70'));
+    var im0 = curImage();
+    var root = el('div', { class: 'stack' },
+      el('div', { class: 'card' }, el('h3', {}, cfg.title, ' ', PG.ui.simBadge()), el('div', { class: 'muted', style: 'margin:-4px 0 8px' }, cfg.en), el('p', {}, cfg.intro),
+        el('div', { class: 'callout', id: 'sim5-defs' }, el('b', {}, '五個 Head 的正類：'), 'S1 Bird、S2 Parrot、S3 Budgerigar、S4 Own Budgerigar、S5 Himmel（p5 是 Himmel 的機率，不是 Mochi）。'), el('p', { class: 'muted', style: 'margin-top:10px' }, cfg.note)),
+      el('div', { class: 'hier-grid' },
+        el('section', { class: 'card', 'aria-label': '動態架構圖' }, el('h4', {}, '動態架構圖'), svgHost,
+          el('div', { class: 'callout warn' }, el('b', {}, '注意：'), '這不是五個 CNN 依序執行。影像只通過共享 Backbone 一次，五個 Head 是 Backbone 上並列的二元分類頭。')),
+        el('div', { class: 'stack' },
+          el('section', { class: 'card sim-zone', 'aria-label': '路徑機率互動模擬' }, el('h4', {}, '路徑機率互動模擬 ', PG.ui.simBadge()),
+            el('p', { class: 'muted' }, '調整五個分類頭的示範輸出機率，觀察六類最終機率如何變化；也可載入目前影像的預設教學數值。'), sliders, chips, finalBox,
+            el('div', { class: 'callout', role: 'note' }, '以下為使用者設定或預先設定的教學模擬結果，非真實模型的實際推論。'),
+            im0 && st.img !== 'upload' && im0.multiBird ? el('div', { class: 'callout warn' }, el('b', {}, '同框限制：'), '分類模型一次只輸出整張影像的一個答案，兩隻鳥同框時結果不可靠。') : null,
+            im0 && st.img !== 'upload' && im0.id === 'blurry' ? el('div', { class: 'callout warn' }, el('b', {}, '模糊或遮擋：'), '影像品質不佳時，各階段分數都可能不可靠。') : null),
+          el('section', { class: 'card', 'aria-label': '計算過程' }, el('h4', {}, '計算過程（教學模擬）'), calc),
+          el('section', { class: 'card', 'aria-label': 'Hard 與 Soft 比較' }, el('h4', {}, 'Hard ／ Soft 階層式比較（教學）'), hsBox))));
+    refresh();
+    return root;
+  }
+
   /* 模型④：真實推論面板（js/tab2-hier.js）＋ 原有的教學模擬（口腔病灶三階段類比，預先設定的示範資料） */
   var hierEnv = { st: function () { return st; }, newTok: function () { return ++tok; }, isCurrent: function (t) { return t === tok; }, creditLine: creditLine, liveFileInput: liveFileInput, loadSamples: loadSamples,
     samplesCache: function () { return samplesCache; }, rerender: function () { rerenderPanel(); }, flow: flow };
@@ -535,8 +641,8 @@
       el('div', { class: 'callout bad', id: 'oral-disclaimer', role: 'note' }, el('b', {}, '重要聲明：'), '本區為口腔癌研究架構及條件機率教學展示，並非真實醫療影像推論，不提供醫療診斷。網站不含任何醫療影像、病患資料或醫療模型權重，下方滑桿的數值是您自行設定的示範機率。'),
       buildHierSim('oral'), formalCompare());
     return el('div', { class: 'stack' }, bar,
-      el('div', { class: 'callout', id: 'hier-sim-banner' }, el('b', {}, '教學模擬：'), '以下是預先設定的示範資料與互動滑桿（鸚鵡三階段概念類比），不是模型推論，也不會下載或執行任何真實模型。'),
-      buildHierSim('parrot'));
+      el('div', { class: 'callout', id: 'hier-sim-banner' }, el('b', {}, '教學模擬：'), '以下是預先設定的示範資料與互動滑桿（五階段、六類別，與真實鸚鵡模型同架構），不是模型推論，也不會下載或執行任何真實模型。'),
+      buildHierSim5());
   }
 
   /* ---------- 四種模型綜合比較 ---------- */
