@@ -135,7 +135,7 @@ const SHARD = /\/models\/hier\/.*\.part\d{3}$/, ENGINE = /\.onnx$|\.wasm$|ort\.w
     const j = fs.readFileSync(path.join(ROOT, 'models/parrot_hier_research.json'), 'utf8'); ok(!/[A-Z]:\\|\/home\/|\.csv|manifest/i.test(j), '研究摘要不得含路徑／檔名'); await ctx.close();
   });
   await t('既有功能不退化：①②③ 分頁可開、④ 下方的教學模擬仍可操作；階層式 hier-lab 不在 dist', async () => {
-    const { ctx, p } = await open(); await p.click('#hier-sim summary'); ok(await p.locator('svg.arch').count() >= 1 && await p.locator('#sl-p1').count() === 1); await p.locator('#sl-p2').fill('10'); for (const s of ['binary', 'multi', 'yolo']) { await p.click('#t2-tab-' + s); await p.waitForSelector('.panel > *'); }
+    const { ctx, p } = await open(); await p.click('#hier-mode-sim'); ok(await p.locator('svg.arch').count() >= 1 && await p.locator('#sl-p1').count() === 1); await p.locator('#sl-p2').fill('10'); for (const s of ['binary', 'multi', 'yolo']) { await p.click('#t2-tab-' + s); await p.waitForSelector('.panel > *'); }
     ok(!fs.existsSync(path.join(DIST, 'hier-lab.html')), 'hier-lab.html 不得進入 dist'); await ctx.close();
   });
   for (const w of [320, 360, 375, 412]) await t(`手機版面（${w}px viewport 模擬，非真機）：結果頁無橫向捲動、表格與長條可讀`, async () => {

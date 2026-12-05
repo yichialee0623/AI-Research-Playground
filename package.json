@@ -1,6 +1,6 @@
 {
   "name": "ai-research-playground",
-  "version": "3.2.0",
+  "version": "3.2.1",
   "private": true,
   "description": "AI Research Playground V3.0 — Live AI Inference｜2026 工業工程專題展（純前端，無相依套件）",
   "scripts": {
@@ -16,6 +16,7 @@
     "test:hier": "node tests/hier.cjs",
     "test:hier-ui": "node tests/hier-ui.cjs",
     "test:offline": "node tests/offline.cjs",
+    "test:modes": "node tests/modes.cjs",
     "audit": "node scripts/audit-public.mjs"
   }
 }

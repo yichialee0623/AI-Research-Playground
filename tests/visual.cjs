@@ -8,7 +8,7 @@ const __openSim = () => new MutationObserver(() => { const d = document.getEleme
 const __wrap = (b) => { const o = b.newContext.bind(b); b.newContext = async (...a) => { const c = await o(...a); await c.addInitScript(__openSim); return c; }; return b; };
 const ROOT = path.join(__dirname, '..'), base = 'file://' + (process.env.VISUAL_DIST ? path.join(process.env.VISUAL_DIST, 'index.html') : path.join(ROOT, 'dist/index.html'));
 const WIDTHS = [320, 360, 375, 390, 412, 430, 768, 1280], SCALES = [1, 1.25, 1.5, 2];
-const ROUTES = ['metrics/confusion', 'metrics/research', 'metrics/multi', 'model/binary', 'model/binary+sim', 'model/multi', 'model/hier', 'model/compare'];
+const ROUTES = ['metrics/confusion', 'metrics/research', 'metrics/multi', 'model/binary', 'model/binary+sim', 'model/multi', 'model/multi+sim', 'model/hier', 'model/hier+oral', 'model/hier+sim', 'model/compare'];
 const fails = []; let checks = 0;
 
 /* 在頁面內執行：回傳所有版面問題 */
@@ -74,7 +74,7 @@ function metrics() {
       const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, isMobile: phone, hasTouch: phone });
       const p = await c.newPage(); await p.addInitScript((t) => { try { localStorage.setItem('pg-theme', t); } catch (e) {} }, theme);
       for (const route of ROUTES) {
-        await p.goto(base + '#/' + route.replace('+sim', '')); await p.reload(); if (route.endsWith('+sim')) await p.click('#bin-mode-sim'); await p.waitForTimeout(120);
+        await p.goto(base + '#/' + route.replace(/\+(sim|oral)$/, '')); await p.reload(); if (route.endsWith('+sim') || route.endsWith('+oral')) await p.click(route.startsWith('model/binary') ? '#bin-mode-sim' : route.startsWith('model/multi') ? '#multi-mode-sim' : route.endsWith('+oral') ? '#hier-mode-oral' : '#hier-mode-sim'); await p.waitForTimeout(120);
         for (const sc of (phone ? SCALES : [1])) {
           await p.evaluate((s) => { let st = document.getElementById('scale-style'); if (!st) { st = document.createElement('style'); st.id = 'scale-style'; document.head.append(st); } st.textContent = s === 1 ? '' : 'html{font-size:' + 16 * s + 'px !important}'; }, sc);
           await p.waitForTimeout(40);

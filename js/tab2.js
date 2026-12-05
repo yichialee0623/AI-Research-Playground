@@ -2,7 +2,7 @@
 (function () {
   var el = PG.ui.el, esc = PG.ui.esc, pct = PG.ui.pct;
   var st; // 分頁狀態（重設時重建）
-  function freshState() { return { binMode: 'live', live: null, autorun: false, img: 'himmel', uploadUrl: null, uploadFile: null, uploadName: '', hierMode: 'oral', p: { p1: 0.95, p2: 0.90, p3: 0.20 } }; }
+  function freshState() { return { binMode: 'live', live: null, autorun: false, img: 'himmel', uploadUrl: null, uploadFile: null, uploadName: '', hierMode: 'oral', hierView: 'parrot', multiMode: 'live', p: { p1: 0.95, p2: 0.90, p3: 0.20 } }; }
   var tok = 0;
 
   function curImage() { return PG.IMAGES.filter(function (x) { return x.id === st.img; })[0]; }
@@ -321,11 +321,40 @@
   function buildBinaryLive() { return buildLive(LIVE_CFG.binary); }
 
   /* ---------- 模型二：多類別分類（真實推論：Himmel／Mochi／Others ResNet18，ONNX；沒有模擬機率） ---------- */
+  function modeSeg(label, cur, items, onpick, idp) {
+    return el('div', { class: 'seg', role: 'group', 'aria-label': label, id: idp + '-mode' }, items.map(function (o) {
+      return el('button', { type: 'button', id: idp + '-mode-' + o[0], 'aria-pressed': String(cur === o[0]), onclick: function () { if (cur !== o[0]) onpick(o[0]); } }, o[1] + ' ', el('small', {}, o[2]));
+    }));
+  }
+  function multiLive() { return st.multiMode === 'live' && PG.Inference.hasLive('multi'); }
+  function setMultiMode(m) { st.multiMode = m; rerenderPanel(); }
   function buildMulti() {
+    var live = multiLive();
     return el('div', { class: 'stack' },
-      el('div', { class: 'card' }, el('h3', {}, '模型二：多類別分類 Multi-class Classification', ' ', el('span', { class: 'badge live' }, '● 真實模型推論')),
-        el('p', {}, '輸出三個選項：Himmel、Mochi、Others。照片由真實的 ResNet18 三分類模型（ONNX）辨識，推論完全在您的瀏覽器內執行：影像不會上傳到任何伺服器，也不會被儲存。三分類的前處理與二分類不同：會套用照片的 EXIF 方向，並把整張照片等比例縮放、補邊後送入模型，不裁切。')),
-      buildLive(LIVE_CFG.multi));
+      el('div', { class: 'card' }, el('h3', {}, '模型二：多類別分類 Multi-class Classification', ' ', live ? el('span', { class: 'badge live' }, '● 真實模型推論') : PG.ui.simBadge()),
+        modeSeg('多類別分類的運作模式', st.multiMode, [['live', '真實模型推論', 'Live Inference'], ['sim', '教學模擬', 'Simulation']], setMultiMode, 'multi'),
+        el('p', { style: 'margin-top:10px' }, live ? '輸出三個選項：Himmel、Mochi、Others。照片由真實的 ResNet18 三分類模型（ONNX）辨識，推論完全在您的瀏覽器內執行：影像不會上傳到任何伺服器，也不會被儲存。三分類的前處理與二分類不同：會套用照片的 EXIF 方向，並把整張照片等比例縮放、補邊後送入模型，不裁切。' : '輸出三個選項：Himmel、Mochi、Others。多了 Others，模型才有機會說「都不是」。此模式使用共用示範影像與預先設定的三類示意分數，不是模型推論，也不會下載或執行真實模型。')),
+      live ? buildLive(LIVE_CFG.multi) : buildMultiSim());
+  }
+  function buildMultiSim() {
+    if (st.img === 'upload') {
+      return el('div', { class: 'card', id: 'multi-sim-upload' }, el('div', { class: 'callout warn', role: 'status' }, el('b', {}, '教學模擬不會辨識上傳的影像。'), '教學模擬只使用示範影像與預先設定的分數，不會產生假的辨識結果。要辨識您上傳的照片，請改用「真實模型推論」。'),
+        el('button', { type: 'button', class: 'btn primary', id: 'multi-to-live', style: 'margin-top:10px', onclick: function () { setMultiMode('live'); } }, '改用真實模型推論'));
+    }
+    return modelSection({
+      id: 'multi', noHead: true,
+      banner: el('div', { class: 'callout', id: 'multi-sim-banner' }, el('b', {}, '教學模擬：'), '下方分數是預先設定的示範資料，不是模型對這張影像的推論結果。想看真實 ResNet18 三分類模型的辨識，請切換到「真實模型推論」。'),
+      arch: [['輸入影像', '調整尺寸'], ['CNN 特徵擷取', '卷積層'], ['全連接層', '3 個輸出'], ['Softmax', '機率總和 = 1'], ['Himmel／Mochi／Others', '取最大者', true]],
+      result: function (d, im) {
+        var top = d.probs.indexOf(Math.max.apply(null, d.probs));
+        var n = el('div', {}, bars(d.labels, d.probs, ['#2f7de1', '#d99a0b', '#64748b']),
+          el('div', { class: 'final' }, '最終分類：', el('b', {}, d.labels[top]), '（' + fmt1(d.probs[top]) + '）'));
+        if (!im.target && d.labels[top] !== 'Others') n.append(el('div', { class: 'callout bad' }, el('b', {}, 'Others 也會失手：'), im.note, '（教學模擬）假設訓練資料裡沒有類似的影像，模型就可能把它當成目標之一。'));
+        else if (!im.target && d.labels[top] === 'Others') n.append(el('div', { class: 'callout' }, im.note, '加入 Others 後，模型有機會把這類影像歸為「都不是」。'));
+        n.append(el('div', { class: 'callout' }, el('b', {}, '教學重點：'), '加入 Others 類別後，模型有機會辨識非目標影像，但仍受訓練資料與泛化能力限制，不代表能正確處理所有未知影像。'));
+        return n;
+      }
+    });
   }
 
   /* ---------- 模型三：YOLO ---------- */
@@ -417,10 +446,10 @@
     return probs;
   }
 
-  function buildHierSim() {
-    var cfg = PG.HIERARCHY[st.hierMode], inputs = {}, outs = {}, formal = !!cfg.formal;
+  function buildHierSim(modeKey) {
+    var cfg = PG.HIERARCHY[modeKey], inputs = {}, outs = {}, formal = !!cfg.formal;
     var svgHost = el('div', { html: hierSvg(cfg) });
-    var calc = el('div', { class: 'calc-lines', 'aria-live': 'polite' }), finalBox = el('div', { 'aria-live': 'polite' });
+    var calc = el('div', { class: 'calc-lines', 'aria-live': 'polite' }), finalBox = el('div', { 'aria-live': 'polite' }), hsBox = el('div', { id: 'oral-hardsoft', 'aria-live': 'polite' });
 
     var sliders = cfg.heads.map(function (h) {
       var o = el('output', { for: 'sl-' + h.id }, '');
@@ -440,6 +469,13 @@
       });
       var sum = Metrics.PATH_KEYS.reduce(function (a, k) { return a + probs[k]; }, 0);
       calc.append(el('div', { style: 'border-color:var(--ink-2)' }, '四類合計 = ' + (sum * 100).toFixed(1) + '%'));
+      if (formal) {
+        var names = cfg.classes.map(function (c) { return c.name; }), hi = p.p1 < 0.5 ? 0 : p.p2 < 0.5 ? 1 : p.p3 < 0.5 ? 2 : 3, si = Metrics.PATH_KEYS.indexOf(top);
+        hsBox.innerHTML = '';
+        hsBox.append(el('p', { style: 'margin:0 0 6px' }, el('b', {}, 'Hard Hierarchical（固定 0.5 門檻）：'), 'p1 ' + (p.p1 >= 0.5 ? '≥' : '<') + ' 0.5' + (hi > 0 ? '，p2 ' + (p.p2 >= 0.5 ? '≥' : '<') + ' 0.5' : '') + (hi > 1 ? '，p3 ' + (p.p3 >= 0.5 ? '≥' : '<') + ' 0.5' : '') + ' → ', el('b', {}, names[hi])),
+          el('p', { style: 'margin:0 0 6px' }, el('b', {}, 'Soft Hierarchical（四類路徑機率 Argmax，正式決策）：'), el('b', {}, names[si])),
+          el('div', { class: 'callout ' + (hi === si ? '' : 'warn'), id: 'oral-hs-note' }, hi === si ? '兩種方式在這組示範機率下結果相同。' : '兩種方式結果不同：Hard 在每一關只看是否過 0.5，Soft 則把整條路徑的機率相乘後再比較。這是教學比較，不是模型輸出。'));
+      }
       finalBox.innerHTML = '';
       finalBox.append(el('div', { class: 'final' }, '機率最高的類別：', el('b', {}, tc.name + (tc.en !== tc.name ? ' ' + tc.en : '')), '（' + fmt1(probs[top]) + '）', tc.risk ? ['・', el('b', {}, tc.risk)] : null));
     }
@@ -454,11 +490,6 @@
     } }, '載入目前影像的教學數值'));
     chips.append(resetBtn);
 
-    var seg = el('div', { class: 'seg', role: 'group', 'aria-label': '切換正式研究模型或鸚鵡教學類比' });
-    ['oral', 'parrot'].forEach(function (m) {
-      seg.append(el('button', { type: 'button', 'aria-pressed': st.hierMode === m, onclick: function () { st.hierMode = m; rerenderPanel(); } }, PG.HIERARCHY[m].label));
-    });
-
     var headTable = !formal ? null : el('section', { class: 'card real-zone', 'aria-label': '三個分類 Head 的任務' },
       el('h3', {}, '三個分類 Head 的任務', ' ', el('span', { class: 'badge real' }, '● 正式研究架構')),
       el('div', { class: 'table-scroll' }, el('table', { class: 'ctable txt', id: 'head-table' }, el('caption', { class: 'sr-only' }, '三個分類 Head 的任務、輸出機率與訓練資料'),
@@ -472,7 +503,7 @@
         el('h3', {}, cfg.title, ' ', formal ? el('span', { class: 'badge real' }, '● 正式研究架構') : null, ' ', PG.ui.simBadge()),
         el('div', { class: 'muted', style: 'margin:-4px 0 8px' }, cfg.en, formal ? '　｜　紫色虛線標籤：互動機率為教學模擬' : ''),
         el('p', {}, cfg.intro), cfg.keyFacts.length ? el('ul', { class: 'plain' }, cfg.keyFacts.map(function (t) { return el('li', {}, t); })) : null,
-        seg, el('p', { class: 'muted', style: 'margin-top:10px' }, cfg.note)),
+        el('p', { class: 'muted', style: 'margin-top:10px' }, cfg.note)),
       headTable,
       el('div', { class: 'hier-grid' },
         el('section', { class: 'card', 'aria-label': '動態架構圖' }, el('h4', {}, '動態架構圖'), svgHost,
@@ -481,7 +512,8 @@
           el('section', { class: 'card sim-zone', 'aria-label': '路徑機率互動模擬' }, el('h4', {}, '路徑機率互動模擬 ', PG.ui.simBadge()),
             el('p', { class: 'muted' }, '調整三個分類 Head 的示範輸出機率，觀察四類最終機率如何變化。'), sliders, chips, finalBox,
             el('div', { class: 'callout', role: 'note' }, '以下為使用者設定的教學模擬結果，非正式研究模型的實際推論。')),
-          el('section', { class: 'card', 'aria-label': '計算過程' }, el('h4', {}, '計算過程（教學模擬）'), calc))),
+          el('section', { class: 'card', 'aria-label': '計算過程' }, el('h4', {}, '計算過程（教學模擬）'), calc),
+          formal ? el('section', { class: 'card', 'aria-label': 'Hard 與 Soft 比較' }, el('h4', {}, 'Hard ／ Soft 階層式比較（教學）'), hsBox) : null)),
       el('section', { class: 'card', 'aria-label': '研究動機' },
         el('h3', {}, '為什麼採用階層式分類？'),
         el('ol', { class: 'plain' }, M.items.map(function (it) { return el('li', {}, el('b', {}, it[0] + '：'), it[1]); })), el('div', { class: 'callout' }, M.caution)));
@@ -492,9 +524,19 @@
   /* 模型④：真實推論面板（js/tab2-hier.js）＋ 原有的教學模擬（口腔病灶三階段類比，預先設定的示範資料） */
   var hierEnv = { st: function () { return st; }, newTok: function () { return ++tok; }, isCurrent: function (t) { return t === tok; }, creditLine: creditLine, liveFileInput: liveFileInput, loadSamples: loadSamples,
     samplesCache: function () { return samplesCache; }, rerender: function () { rerenderPanel(); }, flow: flow };
+  function hierLive() { return st.hierView === 'parrot'; }
+  function setHierView(v) { if (st.hierView === 'parrot' && v !== 'parrot') leaveHier(); st.hierView = v; rerenderPanel(); }
   function buildHier() {
-    return el('div', { class: 'stack' }, PG.tab2Hier.build(hierEnv),
-      el('details', { class: 'card fold', id: 'hier-sim' }, el('summary', { id: 'hier-sim-title' }, '原有概念模擬：階層式分類的概念類比（預先設定的示範資料，不是模型推論）'), el('p', { class: 'muted' }, '以下是預先設定的示範資料與互動滑桿，不是上方真實模型的推論結果。'), buildHierSim()));
+    var v = st.hierView, bar = el('div', { class: 'card' },
+      el('h3', {}, '模型四：階層式分類 Hierarchical Classification', ' ', v === 'parrot' ? el('span', { class: 'badge live' }, '● 鸚鵡真實模型推論') : v === 'oral' ? el('span', { class: 'badge ph' }, '研究架構展示・非醫療推論') : PG.ui.simBadge()),
+      modeSeg('階層式分類的展示模式', v, [['parrot', '鸚鵡真實模型', 'Parrot Live Inference'], ['oral', '口腔癌研究展示', 'Oral Cancer Research'], ['sim', '教學模擬', 'Simulation']], setHierView, 'hier'));
+    if (v === 'parrot') return el('div', { class: 'stack' }, PG.tab2Hier.build(hierEnv, bar));
+    if (v === 'oral') return el('div', { class: 'stack' }, bar,
+      el('div', { class: 'callout bad', id: 'oral-disclaimer', role: 'note' }, el('b', {}, '重要聲明：'), '本區為口腔癌研究架構及條件機率教學展示，並非真實醫療影像推論，不提供醫療診斷。網站不含任何醫療影像、病患資料或醫療模型權重，下方滑桿的數值是您自行設定的示範機率。'),
+      buildHierSim('oral'), formalCompare());
+    return el('div', { class: 'stack' }, bar,
+      el('div', { class: 'callout', id: 'hier-sim-banner' }, el('b', {}, '教學模擬：'), '以下是預先設定的示範資料與互動滑桿（鸚鵡三階段概念類比），不是模型推論，也不會下載或執行任何真實模型。'),
+      buildHierSim('parrot'));
   }
 
   /* ---------- 四種模型綜合比較 ---------- */
@@ -536,7 +578,7 @@
   /** 離開第四分頁（切換子分頁、切換 Part、重設）：使舊的非同步結果失效，並取消下載／安全釋放階層式模型的 Session */
   function leaveHier() { if (st && st.hl) { st.hl.req++; st.hl.phase = 'idle'; } tok++; if (PG.LiveHier) PG.LiveHier.dispose().catch(function () {}); }
   function showPanel(id) { if (curSub === 'hier' && id !== 'hier') leaveHier(); curSub = id; panel.innerHTML = ''; panel.setAttribute('aria-labelledby', 't2-tab-' + id); panel.append(BUILD[id]()); PG.ui.compactIntros(panel); syncChrome(); }
-  function syncChrome() { var live = (curSub === 'binary' && binLive()) || (curSub === 'multi' && PG.Inference.hasLive('multi')) || curSub === 'hier'; if (pickerCard) pickerCard.hidden = live; PG.ui.setMode(live ? 'live' : 'sim'); }
+  function syncChrome() { var live = (curSub === 'binary' && binLive()) || (curSub === 'multi' && multiLive()) || (curSub === 'hier' && st.hierView !== 'sim'); var oral = curSub === 'hier' && st.hierView === 'oral'; if (pickerCard) pickerCard.hidden = live || oral; PG.ui.setMode(live && !oral ? 'live' : 'sim'); }
   function rerenderPanel() { showPanel(curSub); }
   function selectImage(id) {
     st.img = id; Object.keys(pickerBtns).forEach(function (k) { pickerBtns[k].setAttribute('aria-pressed', k === id); });
@@ -569,7 +611,7 @@
       tabsApi = PG.ui.tabs(SUBS, { prefix: 't2', panelId: 't2-panel', label: 'AI 模型比較實驗室子分頁', onSelect: function (id) { showPanel(id); onSub(id); } });
       root.append(el('h2', {}, el('span', { class: 't-d' }, 'AI Model Playground｜AI 模型比較實驗室'), el('span', { class: 't-m' }, 'AI 模型比較實驗室')),
         el('p', { class: 'muted lead' }, '同一張影像，四種模型架構會怎麼看？主角是我飼養的兩隻虎皮鸚鵡：Himmel 與 Mochi。'),
-        el('div', { class: 'callout', id: 'part2-notice' }, el('b', {}, '兩種內容，請分辨：'), '「① 二元分類」與「② 多類別分類」預設為真實模型推論：以 Himmel／Mochi ResNet18 模型（ONNX）辨識您上傳的照片或公開範例照片，推論在您的瀏覽器內執行，影像不會上傳或儲存。「④ 階層式分類」上方的面板也是真實推論（ConvNeXt-Tiny 或 ResNet18，按下執行才會下載）。其餘內容（二元分類的「教學模擬」切換、YOLO、階層式頁面下方的概念模擬）都是預先設定的教學示範資料，不是模型推論結果。正式研究成果請見 Part 1 的 Our Research。'),
+        el('div', { class: 'callout', id: 'part2-notice' }, el('b', {}, '兩種內容，請分辨：'), '「① 二元分類」與「② 多類別分類」預設為真實模型推論：以 Himmel／Mochi ResNet18 模型（ONNX）辨識您上傳的照片或公開範例照片，推論在您的瀏覽器內執行，影像不會上傳或儲存。「④ 階層式分類」預設為鸚鵡真實推論（ConvNeXt-Tiny 或 ResNet18，按下執行才會下載）。其餘內容（「教學模擬」模式、YOLO、「口腔癌研究展示」的互動機率）都是預先設定的教學示範資料，不是模型推論結果（口腔癌研究展示的滑桿數值由您自行設定，不是醫療影像推論）。正式研究成果請見 Part 1 的 Our Research。'),
         (pickerCard = el('section', { class: 'card', 'aria-label': '共用影像選擇區' }, el('h3', {}, '1. 選一張影像，四種模型共用'), buildPicker(), noteBox)),
         tabsApi.el, panel);
       var id = tabsApi.select(sub, false); showPanel(id); return id;

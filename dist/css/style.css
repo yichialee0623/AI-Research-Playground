@@ -508,3 +508,8 @@ details.intro { padding: 0; }
 /* V3.2 第四分頁：可折疊區塊（預設折疊：架構、研究成果、概念模擬） */
 details.card.fold > summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
 details.card.fold[open] > summary { margin-bottom: 8px; }
+
+/* V3.2.1：②④ 模式切換（較長的標籤在窄螢幕／大字體時換行，不撐出頁面） */
+#hier-mode, #multi-mode { display: flex; flex-wrap: wrap; max-width: 100%; }
+#hier-mode button, #multi-mode button { flex: 1 1 auto; min-width: 0; padding: 8px 10px; }
+@media (max-width: 480px) { #hier-mode button, #multi-mode button { flex: 1 1 100%; } }

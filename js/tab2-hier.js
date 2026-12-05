@@ -37,7 +37,7 @@ window.PG = window.PG || {};
   }
 
   /** env：由 tab2.js 提供的共用函式 */
-  function build(env) {
+  function build(env, head) {
     var st = env.st(); var H = st.hl = st.hl || { model: 'convnext_tiny', method: 'soft', result: null, resultImg: null, req: 0, phase: 'idle' };
     if (H.phase === 'loading' || H.phase === 'infer' || H.phase === 'error') H.phase = 'idle';   // 面板重建後，舊的非同步回呼已失效
     var mine = env.newTok(), cur = st.live && st.live.file ? st.live : null;
@@ -244,10 +244,14 @@ window.PG = window.PG || {};
     }
     loadResearch().then(function (d) { if (!stale()) drawResearch(d); }, function () { if (!stale()) { resBox.innerHTML = ''; resBox.append(el('p', { class: 'muted' }, '無法載入研究成果摘要。')); } });
 
+    function headCard() {
+      var c = head || el('div', { class: 'card' }, el('h3', {}, '模型四：階層式分類 Hierarchical Classification', ' ', el('span', { class: 'badge live' }, '● 真實模型推論')));
+      c.append(el('p', {}, '一張照片、一次 CNN 運算，同時回答五個由粗到細的問題：是鳥嗎？是鸚鵡嗎？是虎皮鸚鵡嗎？是我們飼養的嗎？是 Himmel 還是 Mochi？再把五個分數沿路徑相乘，得到六個最終類別的分數。推論完全在您的瀏覽器內執行：影像不會上傳，也不會被儲存。'),
+        el('div', { class: 'callout', id: 'hl-offline' }, el('b', {}, '離線使用：'), '階層式模型（ConvNeXt-Tiny 約 106 MiB、ResNet18 約 43 MiB）不會在進入網站時下載，只在您按下執行時才下載並快取。輕量離線 ZIP 不包含階層式模型；離線且尚未下載模型時，這一頁無法執行真實推論。'));
+      return c;
+    }
     var node = el('div', { class: 'stack', id: 'live-hier' },
-      el('div', { class: 'card' }, el('h3', {}, '模型四：階層式分類 Hierarchical Classification', ' ', el('span', { class: 'badge live' }, '● 真實模型推論')),
-        el('p', {}, '一張照片、一次 CNN 運算，同時回答五個由粗到細的問題：是鳥嗎？是鸚鵡嗎？是虎皮鸚鵡嗎？是我們飼養的嗎？是 Himmel 還是 Mochi？再把五個分數沿路徑相乘，得到六個最終類別的分數。推論完全在您的瀏覽器內執行：影像不會上傳，也不會被儲存。'),
-        el('div', { class: 'callout', id: 'hl-offline' }, el('b', {}, '離線使用：'), '階層式模型（ConvNeXt-Tiny 約 106 MiB、ResNet18 約 43 MiB）不會在進入網站時下載，只在您按下執行時才下載並快取。輕量離線 ZIP 不包含階層式模型；離線且尚未下載模型時，這一頁無法執行真實推論。')),
+      headCard(),
       el('section', { class: 'card', 'aria-label': '選擇 Backbone' }, el('h4', {}, '選擇 Backbone'), el_.models),
       el('section', { class: 'card', 'aria-label': '公開範例照片' }, el('h4', {}, '公開範例照片'), el_.samples),
       el('div', { class: 'grid-2' },

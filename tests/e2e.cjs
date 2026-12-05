@@ -90,11 +90,11 @@ const overflow = async () => page.evaluate(() => document.documentElement.scroll
 
   await t('分頁切換 Tab1 ↔ Tab2，網址 hash 更新並可重新整理還原', async () => {
     await page.click('#main-tab-model'); await page.waitForSelector('#live-binary'); ok(page.url().includes('#/model/binary'), page.url());
-    await page.click('#t2-tab-hier'); await page.reload(); await page.waitForSelector('svg.arch'); ok(page.url().includes('#/model/hier'), '重新整理後仍在階層式分類');
+    await page.click('#t2-tab-hier'); await page.reload(); await page.waitForSelector('#live-hier'); ok(page.url().includes('#/model/hier'), '重新整理後仍在階層式分類');
     await page.click('#main-tab-metrics'); await page.waitForSelector('.metric');
   });
   await t('階層式：預設顯示本研究正式模型；p1/p2/p3 = 95/90/20 → 5.0 / 9.5 / 68.4 / 17.1，最高為 OPMD', async () => {
-    await page.click('#main-tab-model'); await page.click('#t2-tab-hier'); const html = await page.locator('svg.arch').innerHTML();
+    await page.click('#main-tab-model'); await page.click('#t2-tab-hier'); await page.click('#hier-mode-oral'); const html = await page.locator('svg.arch').innerHTML();
     const g = (id) => page.locator('svg.arch #' + id).textContent();
     eq(await g('ov0'), '5.0%'); eq(await g('ov1'), '9.5%'); eq(await g('ov2'), '68.4%'); eq(await g('ov3'), '17.1%'); ok((await g('final')).includes('OPMD（68.4%）') && (await g('final')).includes('中高風險'), '最終預測 ' + await g('final'));
     for (const k of ['ConvNeXt-Tiny', 'ImageNet', '768', 'Head 1（S1）', 'Head 2（S2）', 'Head 3（S3）', '正常 vs 異常', '良性 vs 高風險', 'OPMD vs 口腔癌', '訓練：全部影像', '訓練：僅異常影像', '訓練：僅高風險影像', '條件機率（異常中）', '條件機率（高風險中）', 'Path Probability Integration', '低風險', '中低風險', '中高風險', '高風險']) ok(html.includes(k), 'SVG 缺少 ' + k);
@@ -116,16 +116,16 @@ const overflow = async () => page.evaluate(() => document.documentElement.scroll
     const w = await page.locator('svg.arch #ol2').getAttribute('stroke-width'); ok(Number(w) > 0, 'stroke-width');
   });
   await t('階層式：可切換為鸚鵡教學類比並切回；不再有「暫定／待確認」標籤', async () => {
-    await page.locator('.seg button', { hasText: '鸚鵡教學類比' }).click(); const s1 = await page.locator('svg.arch').innerHTML();
+    await page.click('#hier-mode-sim'); const s1 = await page.locator('svg.arch').innerHTML();
     for (const k of ['Himmel', 'Mochi', '非鳥類', '其他鳥類', '訓練：僅鳥類影像']) ok(s1.includes(k), '鸚鵡類比缺少 ' + k); ok((await page.locator('.panel').innerText()).includes('鸚鵡教學類比：同一個階層式架構'), '類比標題');
     ok((await page.locator('.panel').innerText()).includes('不是已訓練的模型'), '類比聲明'); eq(await page.locator('.badge.pending').count(), 0);
     await page.screenshot({ path: path.join(SHOT, '08-hier-parrot.png'), fullPage: true });
-    await page.locator('.seg button', { hasText: '本研究正式模型' }).click(); ok((await page.locator('svg.arch').innerHTML()).includes('ConvNeXt-Tiny'), '切回正式模型');
+    await page.click('#hier-mode-oral'); ok((await page.locator('svg.arch').innerHTML()).includes('ConvNeXt-Tiny'), '切回正式模型');
     eq(await page.locator('.badge.pending').count(), 0); await page.screenshot({ path: path.join(SHOT, '08-hier-oral.png'), fullPage: true });
   });
   await t('階層式：載入影像教學數值與回到預設', async () => {
-    await page.click('#t2-tab-hier'); eq(await page.locator('button', { hasText: '載入目前影像的教學數值' }).count(), 0, '正式模型模式不提供載入鸚鵡數值'); await page.locator('.seg button', { hasText: '鸚鵡教學類比' }).click(); await page.locator('button', { hasText: '載入目前影像的教學數值' }).click();
-    eq(await page.locator('#sl-p1').inputValue(), '98'); await page.locator('button', { hasText: '回到預設' }).click(); eq(await page.locator('#sl-p1').inputValue(), '95'); await page.locator('.seg button', { hasText: '本研究正式模型' }).click();
+    await page.click('#t2-tab-hier'); await page.click('#hier-mode-oral'); eq(await page.locator('button', { hasText: '載入目前影像的教學數值' }).count(), 0, '正式模型模式不提供載入鸚鵡數值'); await page.click('#hier-mode-sim'); await page.locator('button', { hasText: '載入目前影像的教學數值' }).click();
+    eq(await page.locator('#sl-p1').inputValue(), '98'); await page.locator('button', { hasText: '回到預設' }).click(); eq(await page.locator('#sl-p1').inputValue(), '95'); await page.click('#hier-mode-oral');
   });
   await t('模型一（教學模擬）：封閉集合警示；模型二：單標籤與封閉集合限制在推論前就已揭露', async () => {
     await page.click('#t2-tab-binary'); await page.click('#bin-mode-sim'); await page.locator('.thumb', { hasText: '貓咪' }).click(); await page.waitForSelector('.final');
@@ -219,7 +219,7 @@ const overflow = async () => page.evaluate(() => document.documentElement.scroll
     await page.click('#bin-mode-sim'); await page.waitForSelector('.final'); b = await junk(); ok(b.length === 0, '教學模擬（曾上傳）：' + JSON.stringify(b));
     await page.locator('.upload-btn input:visible').setInputFiles({ name: 'u2.png', mimeType: 'image/png', buffer: png }); await page.waitForSelector('#bin-sim-upload'); b = await junk(); ok(b.length === 0, '教學模擬＋共用區上傳：' + JSON.stringify(b));
     for (const sub of ['multi', 'yolo', 'hier']) { await page.click('#t2-tab-' + sub); await page.waitForTimeout(100); b = await junk(); ok(b.length === 0, sub + '＋上傳：' + JSON.stringify(b)); }
-    await page.locator('.seg button', { hasText: '鸚鵡教學類比' }).click(); b = await junk(); ok(b.length === 0, '階層式鸚鵡類比：' + JSON.stringify(b));
+    await page.click('#hier-mode-sim'); b = await junk(); ok(b.length === 0, '階層式鸚鵡類比：' + JSON.stringify(b));
     // 檢查器本身有效：注入原生 append(null) 必須被抓到
     await page.evaluate(() => { document.querySelector('main').append(null, undefined); }); b = await junk(); ok(b.length >= 2, '檢查器必須能抓到原生 append(null)：' + JSON.stringify(b));
   });
@@ -309,7 +309,7 @@ const overflow = async () => page.evaluate(() => document.documentElement.scroll
     eq(r.set, false); eq(r.mode, 'simulation'); eq(r.b, true); eq(r.m, true, '三分類走真實推論'); eq(r.y || r.h, false); eq(r.engines.join(), 'true,true,true', '二元與三分類使用各自的模型實例'); ok(r.err.includes('沒有真實推論'), r.err); eq(r.sim, false, '其他模型的上傳影像不得產生機率');
   });
   await t('深色模式切換', async () => {
-    await page.click('#btnTheme'); eq(await page.evaluate(() => document.documentElement.dataset.theme), 'dark'); await page.click('#t2-tab-hier'); await page.screenshot({ path: path.join(SHOT, '09-dark-hier.png'), fullPage: true });
+    await page.click('#btnTheme'); eq(await page.evaluate(() => document.documentElement.dataset.theme), 'dark'); await page.click('#t2-tab-hier'); await page.click('#hier-mode-oral'); await page.screenshot({ path: path.join(SHOT, '09-dark-hier.png'), fullPage: true });
     await page.click('#btnTheme'); eq(await page.evaluate(() => document.documentElement.dataset.theme), 'light');
   });
   await t('全螢幕模式（進入／離開）', async () => {
@@ -319,7 +319,7 @@ const overflow = async () => page.evaluate(() => document.documentElement.scroll
   });
   await t('一鍵重設：Tab1 與 Tab2', async () => {
     await page.click('#main-tab-metrics'); await page.click('#t1-tab-confusion'); await setCell('tp', 77); await page.click('#btnReset'); eq(await page.locator('.cell.tp input.num').inputValue(), '9'); eq(await val('Recall'), '90.0%');
-    await page.click('#main-tab-model'); await page.click('#t2-tab-hier'); await page.locator('#sl-p2').fill('10'); await page.click('#btnReset'); await page.click('#t2-tab-hier'); eq(await page.locator('#sl-p2').inputValue(), '90');
+    await page.click('#main-tab-model'); await page.click('#t2-tab-hier'); await page.click('#hier-mode-oral'); await page.locator('#sl-p2').fill('10'); await page.click('#btnReset'); await page.click('#t2-tab-hier'); await page.click('#hier-mode-oral'); eq(await page.locator('#sl-p2').inputValue(), '90');
   });
   await t('鍵盤操作：分頁以方向鍵切換；上傳按鈕可聚焦', async () => {
     await page.focus('#t2-tab-binary'); await page.keyboard.press('ArrowRight'); eq(await page.getAttribute('#t2-tab-multi', 'aria-selected'), 'true');
@@ -478,7 +478,7 @@ const overflow = async () => page.evaluate(() => document.documentElement.scroll
   });
   await t('Part 2 頂部說明：預設真實推論、其餘為教學示範（不再說「尚未訓練任何模型」）', async () => {
     await page.goto(base + '#/model/binary'); await page.reload(); await page.waitForSelector('#live-binary'); const n = await page.locator('#part2-notice').innerText();
-    const flat = n.replace(/\s+/g, ''); for (const k of ['「①二元分類」與「②多類別分類」預設為真實模型推論', 'Himmel／MochiResNet18模型（ONNX）', '影像不會上傳或儲存', '都是預先設定的教學示範資料，不是模型推論結果', '「④階層式分類」上方的面板也是真實推論（ConvNeXt-Tiny或ResNet18，按下執行才會下載）', '正式研究成果請見Part1的OurResearch']) ok(flat.includes(k), '缺少：' + k);
+    const flat = n.replace(/\s+/g, ''); for (const k of ['「①二元分類」與「②多類別分類」預設為真實模型推論', 'Himmel／MochiResNet18模型（ONNX）', '影像不會上傳或儲存', '都是預先設定的教學示範資料，不是模型推論結果', '「④階層式分類」預設為鸚鵡真實推論（ConvNeXt-Tiny或ResNet18，按下執行才會下載）', '正式研究成果請見Part1的OurResearch']) ok(flat.includes(k), '缺少：' + k);
     ok(!flat.includes('目前為互動教學模擬模式'), '舊文字（預設即模擬）已移除');
   });
   await t('綜合比較：正式研究模型比較表（7 個模型、數據一致、★ 最高值、顯著性、聲明）與教學比較分開', async () => {
@@ -502,10 +502,10 @@ const overflow = async () => page.evaluate(() => document.documentElement.scroll
   await t('各頁面不得出現「待研究者確認／暫定／待確認／尚未訓練」', async () => {
     const routes = ['metrics/confusion', 'metrics/trap', 'metrics/roc', 'metrics/multi', 'metrics/merge', 'metrics/research', 'model/binary', 'model/multi', 'model/yolo', 'model/hier', 'model/compare'];
     for (const r of routes) { await page.goto(base + '#/' + r); await page.reload(); await page.waitForTimeout(150); const tx = await page.locator('body').innerText(); for (const w of ['待研究者確認', '暫定', '待確認', '尚未訓練', '並非已訓練', '尚未載入任何模型']) ok(!tx.includes(w), r + ' 仍出現「' + w + '」'); }
-    await page.goto(base + '#/model/hier'); await page.reload(); await page.locator('.seg button', { hasText: '鸚鵡教學類比' }).click(); const tx = await page.locator('body').innerText(); for (const w of ['待研究者確認', '暫定', '待確認', '尚未訓練']) ok(!tx.includes(w), '鸚鵡類比出現「' + w + '」');
+    await page.goto(base + '#/model/hier'); await page.reload(); await page.click('#hier-mode-sim'); const tx = await page.locator('body').innerText(); for (const w of ['待研究者確認', '暫定', '待確認', '尚未訓練']) ok(!tx.includes(w), '鸚鵡類比出現「' + w + '」');
   });
   await t('階層式：研究動機五點（確定敘述）與不誇大聲明', async () => {
-    await page.goto(base + '#/model/hier'); await page.reload(); const sec = page.locator('section[aria-label="研究動機"]'); const tx = await sec.innerText();
+    await page.goto(base + '#/model/hier'); await page.reload(); await page.click('#hier-mode-oral'); const sec = page.locator('section[aria-label="研究動機"]'); const tx = await sec.innerText();
     for (const k of ['符合病灶風險層級', '共享特徵擷取主幹', '保留階段機率', '同時提供分類與風險資訊', '已完成實際研究驗證', '獨立測試集', '扁平式 ConvNeXt-Tiny']) ok(tx.includes(k), k);
     eq(await sec.locator('ol li').count(), 5); ok(tx.includes('不代表階層式分類在所有情況下都優於其他模型'), '不誇大'); ok(!/一定比|一定優於/.test(tx), '不得宣稱一定較準');
   });
@@ -546,7 +546,7 @@ const overflow = async () => page.evaluate(() => document.documentElement.scroll
   // 截圖（桌面）
   await page.click('#btnReset'); await page.click('#main-tab-metrics'); await page.screenshot({ path: path.join(SHOT, '01-metrics-desktop.png'), fullPage: true });
   await page.click('#t1-tab-trap'); await page.locator('button', { hasText: '我選模型 A' }).click(); await page.screenshot({ path: path.join(SHOT, '02-trap-reveal.png'), fullPage: true });
-  await page.click('#main-tab-model'); await page.click('#t2-tab-hier'); await page.screenshot({ path: path.join(SHOT, '05-hier-desktop.png'), fullPage: true });
+  await page.click('#main-tab-model'); await page.click('#t2-tab-hier'); await page.click('#hier-mode-oral'); await page.screenshot({ path: path.join(SHOT, '05-hier-desktop.png'), fullPage: true });
 
   for (const [r, n] of [['roc', '12-binary-roc'], ['multi', '13-multi'], ['merge', '14-merge']]) { await page.goto(base + '#/metrics/' + r); await page.reload(); await page.waitForTimeout(250); await page.screenshot({ path: path.join(SHOT, n + '.png'), fullPage: true }); }
 
@@ -578,7 +578,7 @@ const overflow = async () => page.evaluate(() => document.documentElement.scroll
       await p2.goto(base + '#/metrics/roc'); await p2.reload(); await p2.waitForSelector('#roc-pt'); await p2.locator('#thr').fill('0.3'); eq(await p2.locator('#thr-out').innerText(), '0.30'); await p2.screenshot({ path: path.join(SHOT, `12-${name}-roc.png`), fullPage: true });
     });
     await p2.goto(base + '#/metrics/confusion'); await p2.waitForSelector('.metric'); await p2.screenshot({ path: path.join(SHOT, `10-${name}-metrics.png`), fullPage: true });
-    await p2.goto(base + '#/model/hier'); await p2.waitForSelector('svg.arch'); await p2.screenshot({ path: path.join(SHOT, `11-${name}-hier.png`), fullPage: true });
+    await p2.goto(base + '#/model/hier'); await p2.waitForSelector('#hier-mode'); await p2.click('#hier-mode-oral'); await p2.waitForSelector('svg.arch'); await p2.screenshot({ path: path.join(SHOT, `11-${name}-hier.png`), fullPage: true });
     if (name === 'phone') { await p2.goto(base + '#/model/compare'); await p2.waitForSelector('.compare'); const cols = await p2.locator('.compare').evaluate((e) => getComputedStyle(e).gridTemplateColumns.split(' ').length); await t('手機：綜合比較垂直排列', async () => eq(cols, 1)); }
     await c2.close();
   }
@@ -588,7 +588,7 @@ const overflow = async () => page.evaluate(() => document.documentElement.scroll
     const c3 = await browser.newContext(); const p3 = await c3.newPage(); await p3.goto(base); await p3.waitForSelector('.metric');
     await p3.evaluate(() => Promise.race([navigator.serviceWorker.ready, new Promise((_, rej) => setTimeout(() => rej(new Error('SW 註冊逾時')), 10000))])); await p3.reload(); await p3.waitForTimeout(500);
     ok(await p3.evaluate(() => !!navigator.serviceWorker.controller), 'SW 未接管'); await c3.setOffline(true); await p3.reload(); await p3.waitForSelector('.metric');
-    await p3.locator('.cell.tp input.num').fill('20'); eq(await p3.locator('.metric', { hasText: 'Recall' }).locator('.val').first().innerText(), '95.2%'); await p3.goto(base + '#/model/hier'); await p3.waitForSelector('svg.arch'); await p3.goto(base + '#/metrics/multi'); await p3.reload(); await p3.waitForSelector('.mx'); await p3.goto(base + '#/metrics/roc'); await p3.reload(); await p3.waitForSelector('#roc-pt'); await c3.close();
+    await p3.locator('.cell.tp input.num').fill('20'); eq(await p3.locator('.metric', { hasText: 'Recall' }).locator('.val').first().innerText(), '95.2%'); await p3.goto(base + '#/model/hier'); await p3.waitForSelector('#live-hier'); await p3.goto(base + '#/metrics/multi'); await p3.reload(); await p3.waitForSelector('.mx'); await p3.goto(base + '#/metrics/roc'); await p3.reload(); await p3.waitForSelector('#roc-pt'); await c3.close();
   });
   await t('本機備份：直接以 file:// 開啟 dist/index.html 可運作', async () => {
     const c4 = await browser.newContext(); const p4 = await c4.newPage(); const e4 = []; p4.on('pageerror', (e) => e4.push(e.message));
