@@ -11,7 +11,7 @@
 window.PG = window.PG || {};
 (function () {
   var U = PG.LiveUtil, SPEC_PATH = 'models/parrot_hier_spec.json', RETRIES = 2;
-  var S = { spec: null, specP: null, ort: null, ortP: null, id: null, session: null, status: 'idle', loading: null, loadingId: null, error: null, stats: {}, queue: Promise.resolve() };
+  var S = { spec: null, specP: null, ort: null, ortP: null, id: null, session: null, status: 'idle', loading: null, loadingId: null, error: null, stats: {}, queue: Promise.resolve(), busy: 0, idle: [] };
 
   function loadSpec() {
     if (!S.specP) S.specP = fetch(U.url(SPEC_PATH)).then(function (r) { if (!r.ok) throw new Error('找不到模型規格檔'); return r.json(); }).then(function (sp) {
@@ -94,7 +94,9 @@ window.PG = window.PG || {};
           return fetchModel(m, onProgress, onStage, tk).then(function (bytes) {
             if (tk.cancelled) throw cancelErr();
             var t1 = performance.now(); S.stats.downloadVerifyMs = t1 - t0; if (onStage) onStage('init');
-            return ort.InferenceSession.create(bytes, { executionProviders: ['wasm'] }).then(function (sess) { S.stats.sessionMs = performance.now() - t1; S.session = sess; S.id = id; S.status = 'ready'; S.stats.totalMs = performance.now() - t0; return api; });
+            return ort.InferenceSession.create(bytes, { executionProviders: ['wasm'] })  .then(function (sess) {
+              if (tk.cancelled) { try { sess.release(); } catch (e) { /* 已取消的載入：立刻釋放剛建立的 Session */ } throw cancelErr(); }
+              S.stats.sessionMs = performance.now() - t1; S.session = sess; S.id = id; S.status = 'ready'; S.stats.totalMs = performance.now() - t0; return api; });
           });
         });
       });
@@ -112,6 +114,10 @@ window.PG = window.PG || {};
   function predict(blob, opts) {
     if (!S.session) return Promise.reject(new Error('模型尚未載入'));
     var spec = S.spec, pp = spec.preprocess, t0 = performance.now(), session = S.session, id = S.id;
+    S.busy++; function done() { if (--S.busy === 0) { var w = S.idle; S.idle = []; w.forEach(function (f) { f(); }); } }
+    return predictInner(blob, opts, spec, pp, t0, session, id).then(function (r) { done(); return r; }, function (e) { done(); throw e; });
+  }
+  function predictInner(blob, opts, spec, pp, t0, session, id) {
     return U.decode(blob, 'apply').then(function (img) {
       var rgb = Preprocess.rgbaToRgb(img.rgba, img.w, img.h), pre = Preprocess.preprocessLetterbox(rgb, img.w, img.h, pp), tPre = performance.now();
       if (!pre) throw new Error('影像的長寬比過於極端（超過約 448：1，例如很細長的全景圖），無法處理。請改用一般比例的照片。');
@@ -125,7 +131,17 @@ window.PG = window.PG || {};
     });
   }
 
+  /** 離開第四分頁時呼叫：取消尚未完成的下載、等進行中的推論結束後再釋放 Session（不會在推論途中釋放）。
+   *  只釋放 JS 端的 Session；onnxruntime-web 的 WASM 線性記憶體不保證歸還給作業系統（見 docs/HIERARCHICAL_MODEL.md）。公開模型的快取（Service Worker）不受影響。 */
+  function dispose() {
+    if (S.cancel) S.cancel.cancelled = true;
+    var chain = S.queue.then(function () { return S.busy ? new Promise(function (r) { S.idle.push(r); }) : null; }).then(function () { return release(); });
+    S.queue = chain.catch(function () {}); S.status = S.session ? S.status : 'idle';
+    return chain;
+  }
+
   var api = {
+    dispose: dispose,
     /** 目前載入中的模型 id（沒有則 null） */
     get loadingModel() { return S.loading ? S.loadingId : null; },
     support: U.support, loadSpec: loadSpec, load: load, predict: predict, release: release,

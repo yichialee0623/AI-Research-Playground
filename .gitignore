@@ -21,3 +21,5 @@ dist/vendor/
 release/*.zip
 __pycache__/
 *.pyc
+hier-ui-results.json
+offline-results.json

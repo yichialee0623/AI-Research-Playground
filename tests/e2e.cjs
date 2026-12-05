@@ -1,5 +1,9 @@
 // 端對端測試：node tests/e2e.cjs  （需要 Playwright + Chromium；先 npm run build）
 const { chromium } = require('playwright');
+
+// V3.2：④ 的「原有概念模擬」預設折疊；舊測試要操作它，所以每個 context 都在其出現時自動展開（只影響測試）
+const __openSim = () => new MutationObserver(() => { const d = document.getElementById('hier-sim'); if (d && !d.dataset.t) { d.dataset.t = '1'; d.open = true; } }).observe(document, { childList: true, subtree: true });
+const __wrap = (b) => { const o = b.newContext.bind(b); b.newContext = async (...a) => { const c = await o(...a); await c.addInitScript(__openSim); return c; }; return b; };
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path');
 const ROOT = path.join(__dirname, '..'), DIST = path.join(ROOT, 'dist'), SHOT = path.join(ROOT, 'docs', 'screenshots');
 fs.mkdirSync(SHOT, { recursive: true });
@@ -24,7 +28,7 @@ const overflow = async () => page.evaluate(() => document.documentElement.scroll
 
 (async () => {
   await new Promise((r) => server.listen(0, r)); const base = `http://localhost:${server.address().port}/index.html`;
-  const browser = await chromium.launch();
+  const browser = __wrap(await chromium.launch());
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'allow' });
   page = await ctx.newPage();
   const errors = []; page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));

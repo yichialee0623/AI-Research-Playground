@@ -2,6 +2,10 @@
 // 寬度 320/360/375/390/412/430/768/桌面 × 淺色/深色 × 系統字體 100/125/150/200%（手機寬度）
 // 字體放大以「html 字級 × 倍率」模擬（網站以 rem 為單位，近似 Android Chrome 的字體縮放）。
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs');
+
+// V3.2：④ 的「原有概念模擬」預設折疊；舊測試要操作它，所以每個 context 都在其出現時自動展開（只影響測試）
+const __openSim = () => new MutationObserver(() => { const d = document.getElementById('hier-sim'); if (d && !d.dataset.t) { d.dataset.t = '1'; d.open = true; } }).observe(document, { childList: true, subtree: true });
+const __wrap = (b) => { const o = b.newContext.bind(b); b.newContext = async (...a) => { const c = await o(...a); await c.addInitScript(__openSim); return c; }; return b; };
 const ROOT = path.join(__dirname, '..'), base = 'file://' + (process.env.VISUAL_DIST ? path.join(process.env.VISUAL_DIST, 'index.html') : path.join(ROOT, 'dist/index.html'));
 const WIDTHS = [320, 360, 375, 390, 412, 430, 768, 1280], SCALES = [1, 1.25, 1.5, 2];
 const ROUTES = ['metrics/confusion', 'metrics/research', 'metrics/multi', 'model/binary', 'model/binary+sim', 'model/multi', 'model/hier', 'model/compare'];
@@ -63,7 +67,7 @@ function metrics() {
 }
 
 (async () => {
-  const b = await chromium.launch();
+  const b = __wrap(await chromium.launch());
   for (const w of WIDTHS) {
     const phone = w <= 430, h = phone ? 780 : (w === 768 ? 1024 : 900);
     for (const theme of ['light', 'dark']) {

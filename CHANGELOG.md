@@ -1,10 +1,14 @@
 # 版本紀錄
 
-## 未發布 — 模型④ 階層式分類 Phase 1（feature/hierarchical-classification-v1）
-- 新增 ConvNeXt-Tiny（預設）與 ResNet18 兩個階層式模型的 FP32 ONNX、無損分片（≤25 MiB）、`models/parrot_hier_spec.json`、`js/lib/hier.js`（六類路徑機率與 Hard／Soft）、`js/live-hier.js`（瀏覽器推論引擎）、開發用 `hier-lab.html`。**沒有前端分頁、尚未部署**；模型①②與既有頁面行為不變。
-- **Phase 2：④ 階層式分類前端**（`js/tab2-hier.js`）：ConvNeXt-Tiny（預設）／ResNet18 選擇與延遲載入（顯示實際大小、下載→驗證→初始化進度）；每次推論完整顯示 S1–S5 五個分類頭的正負類分數、六類路徑機率、最終六類預測與三類映射（正式答案＝六類 Argmax）；可展開的公式代入與三類合併分布；Soft（預設）／Hard（教學比較）切換不重新推論；研究成果（原始 PyTorch 評估，`models/parrot_hier_research.json`）；模型結構教學；ConvNeXt 載入失敗時提供重試與「改用 ResNet18」，不默默切換；切換模型會取消未完成的下載並丟棄舊結果。原有概念模擬保留在頁面下方。
-- 引擎：`PG.LiveHier.load()` 新增取消機制（改選其他模型時中止進行中的下載）。CI 單元測試清單納入 v303／v305／hier。輕量離線 ZIP 仍不含階層式模型。
-- 詳見 `docs/HIERARCHICAL_MODEL.md`。
+## V3.2.0 — 模型④：階層式分類（ConvNeXt-Tiny／ResNet18，真實推論）
+- **新增 ④ 階層式分類真實推論**（Part 2）：ConvNeXt-Tiny（預設）／ResNet18（輕量對照）的 FP32 ONNX 在瀏覽器內推論，影像不上傳、不儲存。五個分類頭（S1 Bird、S2 Parrot、S3 Budgerigar、S4 Own Budgerigar、S5 Himmel）同一次運算平行輸出；**正式答案＝六類路徑機率 Argmax，再映射為 Himmel／Mochi／Others**；Soft（預設）與 Hard（固定 0.5 門檻，教學比較）共用同一份輸出，切換不重新推論。
+- **模型檔**：兩個模型以無損方式切成 ≤25 MiB 分片（ConvNeXt-Tiny 5 片、ResNet18 2 片，合計約 149 MiB），逐片與合併後都驗 SHA-256；只在使用者按下執行時才下載，由 Service Worker 於執行期快取（不預先快取）。規格檔 `models/parrot_hier_spec.json`；研究摘要 `models/parrot_hier_research.json`（原始 PyTorch 評估，不是網站端重測）。
+- **介面**：Backbone 選擇與大型模型提示、載入進度（下載／驗證／初始化）、失敗時「重新嘗試」與明確的「改用 ResNet18」（不默默切換）；S1–S5 完整顯示；六類路徑機率；公式代入、三類合併分布、模型架構與訓練方法、研究成果、概念模擬皆預設折疊（手機版較短）；Hard 與 Soft 不同時使用橘黃色的教學資訊框。
+- **資源管理**：離開 ④（切換子分頁、切換 Part、重設）會取消未完成的下載、等進行中的推論結束後釋放 Session、使舊的非同步結果失效；已下載的模型快取保留。WASM 線性記憶體不保證歸還給作業系統。
+- **離線**：輕量版 ZIP（不含階層分片）與可選的完整版 ZIP（`bash scripts/make-offline-zip.sh --full`，含全部分片，可完全離線推論）；兩者皆為本機產物，不進 Git。
+- **工程**：`scripts/hier/`（匯出、分片、研究摘要）、`scripts/audit-public.mjs`（公開檔案稽核）、CI 納入 v303／v305／階層單元測試；`hier-lab.html` 僅供開發，不進 dist。
+- **測試（本機）**：單元 80、④ E2E 23、階層引擎 17、既有 E2E 79、模型①② 25、視覺 416、離線 3；45 張部署一致性（21 張公開範例＋24 張合成影像）與 PyTorch 逐位元前處理一致、六類與三類預測 45/45 一致。這不是原始 50＋6 張研究測試集的重測。
+- 未改動：模型①②、研究數據、模型權重與前處理、決策規則。
 
 ## V3.1.1 — 模型②效能表的手機版修正
 - 修正：手機寬度（360px 以下）時，模型②的「各類別成績」表與效能表比畫面寬，最右邊的欄位（F1-score、張數、數值）被切掉、需要在表格內左右滑動。改為縮小欄距與字級、標題可換行、「測試張數」縮短為「張數」；320–430px 全部完整可見、不需捲動。

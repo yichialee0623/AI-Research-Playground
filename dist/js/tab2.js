@@ -494,7 +494,7 @@
     samplesCache: function () { return samplesCache; }, rerender: function () { rerenderPanel(); }, flow: flow };
   function buildHier() {
     return el('div', { class: 'stack' }, PG.tab2Hier.build(hierEnv),
-      el('h3', { id: 'hier-sim-title', style: 'margin:18px 0 0' }, '教學模擬：階層式分類的概念類比'), el('p', { class: 'muted', style: 'margin:0' }, '以下是預先設定的示範資料與互動滑桿，不是上方真實模型的推論結果。'), buildHierSim());
+      el('details', { class: 'card fold', id: 'hier-sim' }, el('summary', { id: 'hier-sim-title' }, '原有概念模擬：階層式分類的概念類比（預先設定的示範資料，不是模型推論）'), el('p', { class: 'muted' }, '以下是預先設定的示範資料與互動滑桿，不是上方真實模型的推論結果。'), buildHierSim()));
   }
 
   /* ---------- 四種模型綜合比較 ---------- */
@@ -533,7 +533,9 @@
   var BUILD = { binary: buildBinary, multi: buildMulti, yolo: buildYolo, hier: buildHier, compare: buildCompare };
   var panel, tabsApi, curSub, onSubCb, pickerBtns = {}, noteBox, pickerCard, pickerRow;
 
-  function showPanel(id) { curSub = id; panel.innerHTML = ''; panel.setAttribute('aria-labelledby', 't2-tab-' + id); panel.append(BUILD[id]()); PG.ui.compactIntros(panel); syncChrome(); }
+  /** 離開第四分頁（切換子分頁、切換 Part、重設）：使舊的非同步結果失效，並取消下載／安全釋放階層式模型的 Session */
+  function leaveHier() { if (st && st.hl) { st.hl.req++; st.hl.phase = 'idle'; } tok++; if (PG.LiveHier) PG.LiveHier.dispose().catch(function () {}); }
+  function showPanel(id) { if (curSub === 'hier' && id !== 'hier') leaveHier(); curSub = id; panel.innerHTML = ''; panel.setAttribute('aria-labelledby', 't2-tab-' + id); panel.append(BUILD[id]()); PG.ui.compactIntros(panel); syncChrome(); }
   function syncChrome() { var live = (curSub === 'binary' && binLive()) || (curSub === 'multi' && PG.Inference.hasLive('multi')) || curSub === 'hier'; if (pickerCard) pickerCard.hidden = live; PG.ui.setMode(live ? 'live' : 'sim'); }
   function rerenderPanel() { showPanel(curSub); }
   function selectImage(id) {
@@ -557,7 +559,9 @@
   }
 
   PG.tab2 = {
+    leave: function () { if (curSub === 'hier') { leaveHier(); curSub = null; } },
     mount: function (root, sub, onSub) {
+      if (curSub === 'hier') leaveHier();
       if (st && st.uploadUrl) URL.revokeObjectURL(st.uploadUrl);
       st = freshState(); pickerBtns = {}; onSubCb = onSub; root.innerHTML = '';
       panel = el('div', { class: 'panel', role: 'tabpanel', id: 't2-panel' });

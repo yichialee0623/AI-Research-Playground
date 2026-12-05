@@ -504,3 +504,7 @@ details.intro { padding: 0; }
 @media (max-width: 480px) { .card.inner { padding: 10px 8px; } .mcards { grid-template-columns: 1fr; } .row-between .seg { width: 100%; } .row-between .seg button { flex: 1; padding: 8px 6px; } }
 @media (max-width: 480px) { .ctable.st6 th, .ctable.st6 td { padding: 5px 2px; } .ctable.st6 thead th { font-size: .68rem; } .ctable.st6 { font-size: .74rem; } }
 @media (max-width: 340px) { .ctable.st6 th, .ctable.st6 td { padding: 5px 1px; } .ctable.st6 { font-size: .68rem; } .ctable.st6 thead th { font-size: .62rem; } .card.inner { padding: 8px 6px; } }
+
+/* V3.2 第四分頁：可折疊區塊（預設折疊：架構、研究成果、概念模擬） */
+details.card.fold > summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+details.card.fold[open] > summary { margin-bottom: 8px; }

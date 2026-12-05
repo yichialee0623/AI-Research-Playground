@@ -21,6 +21,7 @@
   var bar = document.getElementById('mainTabs'); bar.replaceWith(mainTabs.el); mainTabs.el.id = 'mainTabs';
 
   function go(tabId, sub) {
+    if (cur && cur.mod === 'tab2' && tabId !== 'model' && PG.tab2.leave) PG.tab2.leave();   // 離開 Part 2：釋放階層式模型的 Session
     cur = TABS.filter(function (x) { return x.id === tabId; })[0] || TABS[0];
     mainTabs.select(cur.id, false);
     curSub = PG[cur.mod].mount(app, sub || cur.def, function (s) { curSub = s; setHash(cur, s); });

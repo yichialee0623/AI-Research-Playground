@@ -2,7 +2,7 @@
 只在非公開資料夾讀寫權重；公開 repo 只收轉換後的 ONNX 分片。不重新訓練、不量化。
 
 用法（需 torch / torchvision / onnx / onnxruntime）：
-  python scripts/hier/export_hier_onnx.py --src /home/user/parrot_model_import_hier --out /home/user/parrot_model_import_hier/onnx_export
+  python scripts/hier/export_hier_onnx.py --src <hier 匯入資料夾> --out <onnx_export 資料夾>
 模型架構直接用訓練程式 parrot_classifier_hierarchical_v1.py 的 HierarchicalCNN（以 AST 抽出，不執行其訓練主程式、不下載 ImageNet 權重）。
 """
 import argparse, ast, glob, hashlib, json, os, sys, time

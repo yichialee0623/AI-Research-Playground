@@ -47,6 +47,15 @@
 - 21 張公開範例照片的逐張結果：[`docs/SAMPLE_INFERENCE_RESULTS_3CLASS.md`](docs/SAMPLE_INFERENCE_RESULTS_3CLASS.md)（單張結果，不是準確率）。
 
 ## 本機使用（離線）
+**兩種離線版本**（皆為本機產生、不納入 Git；實測輕量版約 85 MiB、完整版約 223 MiB（階層分片原始約 149 MiB，ZIP 壓縮後約 138 MiB））：
+
+| 版本 | 產生指令 | 包含階層式模型④？ | 離線可執行④真實推論？ |
+|---|---|---|---|
+| **Lite Offline Edition（輕量版）** | `bash scripts/make-offline-zip.sh` | 否 | 只有「先前在同一瀏覽器線上下載並快取過」的模型才可離線使用；沒有快取就無法推論，頁面會顯示錯誤 |
+| **Full Offline Edition（完整版）** | `bash scripts/make-offline-zip.sh --full` | 是（ConvNeXt-Tiny 5 片＋ResNet18 2 片） | 可以：用下方「本機伺服器」啟動後，不需要網路，也不需另外下載模型 |
+
+模型①②在兩種版本都已內含。
+
 離線 ZIP 有兩種開啟方式，功能不同：
 
 | 模式 | 可以使用 | 不能使用 |

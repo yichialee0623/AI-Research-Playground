@@ -128,6 +128,7 @@ window.PG = window.PG || {};
       el_.out.append(el('div', { class: 'callout bad', role: 'alert', id: 'hl-error' }, el('b', {}, MODELS[id].name + ' 無法完成：'), e.message || String(e),
         el('div', { class: 'btn-row', style: 'margin-top:8px' }, el('button', { type: 'button', class: 'btn sm', id: 'hl-retry', onclick: function () { LH().release().then(run); } }, '重新嘗試 ' + MODELS[id].name),
           id === 'convnext_tiny' ? el('button', { type: 'button', class: 'btn sm primary', id: 'hl-fallback', onclick: function () { selectModel('resnet18'); run(); } }, '改用 ResNet18（較小，約 43 MiB）') : null),
+        /HTTP 404|網路連線失敗/.test(e.message || '') ? el('p', { class: 'muted', id: 'hl-offline-hint', style: 'font-size:.85rem;margin:6px 0 0' }, '無法取得模型檔案。若您使用的是「輕量離線版」，它不含階層式模型，需要連上網路下載，或改用「完整離線版」。') : null,
         el('p', { class: 'muted', style: 'font-size:.85rem;margin:6px 0 0' }, '不會自動切換模型：下方結果只會標示實際使用的模型。若瀏覽器因記憶體不足直接關閉分頁，網頁無法偵測或處理，請改用 ResNet18。')));
     }
 
@@ -153,7 +154,7 @@ window.PG = window.PG || {};
       root.append(el('div', { class: 'row-between' }, el('span', { class: 'badge live' }, '● 真實推論・' + M.name), methodSeg()));
       root.append(el('div', { class: 'final', id: 'hl-final' }, isHard ? 'Hard 決策（教學比較，固定門檻 0.5）：' : '正式最終預測（六類路徑機率 Argmax）：', el('b', {}, shown.leaf.replace(/_/g, ' ')), '　→ 三類：', el('b', {}, shown.three),
         isHard ? null : ['（路徑分數 ', el('b', { 'data-p': String(soft.confidence) }, fmt(soft.confidence)), '）']));
-      if (isHard && differ) root.append(el('div', { class: 'callout bad', id: 'hl-differ' }, el('b', {}, 'Hard 與 Soft 的答案不同：'), 'Soft（正式）判為 ' + soft.leaf.replace(/_/g, ' ') + '，Hard 判為 ' + hard.leaf.replace(/_/g, ' ') + '。Hard 一遇到某階段分數低於 0.5 就停止，後面的階段與其他路徑的分數都被忽略；Soft 則把每條路徑的各階段分數相乘後比較整體分數，所以單一階段略低於門檻時仍可能選出另一條路徑。本站的正式答案是 Soft。'));
+      if (isHard && differ) root.append(el('div', { class: 'callout warn', id: 'hl-differ' }, el('b', {}, '教學重點：Hard 與 Soft 的答案不同。'), 'Soft（正式）判為 ' + soft.leaf.replace(/_/g, ' ') + '，Hard 判為 ' + hard.leaf.replace(/_/g, ' ') + '。Hard 一遇到某階段分數低於 0.5 就停止，後面的階段與其他路徑的分數都被忽略；Soft 則把每條路徑的各階段分數相乘後比較整體分數，所以單一階段略低於門檻時仍可能選出另一條路徑。本站的正式答案是 Soft。'));
       else if (isHard) root.append(el('div', { class: 'callout', id: 'hl-same' }, '這張影像 Hard 與 Soft 的最終六類答案相同。'));
       else if (differ) root.append(el('div', { class: 'callout warn', id: 'hl-differ-note' }, '提示：若改用「Hard（教學比較）」，答案會是 ' + hard.leaf.replace(/_/g, ' ') + '；正式答案仍以六類路徑機率 Argmax 為準。'));
       if (isHard) root.append(hardPath(r));
@@ -210,7 +211,7 @@ window.PG = window.PG || {};
     /* ---------- 模型結構與研究成果 ---------- */
     function archView() {
       var m = MODELS[H.model];
-      return el('section', { class: 'card', id: 'hl-arch', 'aria-label': '模型結構' }, el('h4', {}, '模型結構：一個 Backbone，五個平行的二元分類頭'), env.flow([['Input Image', '輸入影像（letterbox 224×224）'], ['Shared Backbone', 'ResNet18（512 維）或 ConvNeXt-Tiny（768 維）'], ['Five Parallel Binary Heads', '5 × Linear(特徵, 1) → Sigmoid'], ['Six Leaf Path Probabilities', '沿路徑相乘'], ['Final Argmax', '六類取最大者', true]]),
+      return el('details', { class: 'card fold', id: 'hl-arch' }, el('summary', {}, '模型架構與訓練方法：一個 Backbone，五個平行的二元分類頭'), env.flow([['Input Image', '輸入影像（letterbox 224×224）'], ['Shared Backbone', 'ResNet18（512 維）或 ConvNeXt-Tiny（768 維）'], ['Five Parallel Binary Heads', '5 × Linear(特徵, 1) → Sigmoid'], ['Six Leaf Path Probabilities', '沿路徑相乘'], ['Final Argmax', '六類取最大者', true]]),
         el('ul', { class: 'plain', style: 'margin-top:10px' },
           el('li', {}, el('b', {}, 'Shared Backbone 共享主幹：'), '影像只通過一次 CNN；五個分類頭共用同一組特徵。ResNet18 特徵 512 維、ConvNeXt-Tiny 768 維。'),
           el('li', {}, el('b', {}, 'Conditional Classification 條件式分類：'), '每個分類頭只回答自己那一層的問題（例如 S3 只在「已經是鸚鵡」的前提下區分虎皮鸚鵡）。'),
@@ -254,7 +255,7 @@ window.PG = window.PG || {};
           el('p', { class: 'muted', style: 'font-size:.85rem' }, '支援瀏覽器能開啟的 JPG／PNG／WebP 等影像。單標籤模型：一張照片只會得到一個答案，兩隻鳥同框時結果不可靠。')),
         el('section', { class: 'card', 'aria-label': '推論與結果' }, el('h4', {}, '推論'), el_.ctl, el('h4', { style: 'margin-top:12px' }, '預測結果'), el_.out)),
       archView(),
-      el('section', { class: 'card', 'aria-label': '研究成果' }, el('h4', {}, '研究成果（原始 PyTorch 評估）'), resBox));
+      el('details', { class: 'card fold', id: 'hl-research-card' }, el('summary', {}, '研究成果與模型比較（原始 PyTorch 評估）'), resBox));
     renderAll();
     var valid = H.result && H.resultImg === cur.url && H.result.model === H.model;
     if (cur && LH().isReady() && LH().currentModel === H.model && !valid) { H.phase = 'infer'; var rq = ++H.req; renderCtl(); out('推論中…'); infer(rq); }

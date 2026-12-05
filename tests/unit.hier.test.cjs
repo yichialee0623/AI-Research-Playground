@@ -99,8 +99,13 @@ test('研究摘要 models/parrot_hier_research.json：數值與研究成果一�
   const d = JSON.parse(fs.readFileSync(path.join(ROOT, 'models/parrot_hier_research.json'), 'utf8')), R = d.models.resnet18, C = d.models.convnext_tiny;
   assert.equal(d.testN, 50); assert.equal(d.challengeN, 6); assert.equal(d.selection.selected_backbone_by_validation, 'convnext_tiny');
   assert.equal(R.test.threeClass.correct, 45); assert.equal(C.test.threeClass.correct, 48); assert.equal(R.test.sixClass.correct, 45); assert.equal(C.test.sixClass.correct, 44);
+  close(R.test.threeClass.accuracy, 0.9, 1e-9); close(C.test.threeClass.accuracy, 0.96, 1e-9); close(R.test.sixClass.accuracy, 0.9, 1e-9); close(C.test.sixClass.accuracy, 0.88, 1e-9);
+  close(R.test.threeClass.macro_auroc, 0.9804, 5e-5); close(C.test.threeClass.macro_auroc, 0.9933, 5e-5); close(R.test.sixClass.macro_auroc, 0.9786, 5e-5); close(C.test.sixClass.macro_auroc, 0.9799, 5e-5);
   close(R.test.threeClass.macro_f1, 0.9078, 5e-5); close(C.test.threeClass.macro_f1, 0.9585, 5e-5); close(R.test.sixClass.macro_f1, 0.9009, 5e-5); close(C.test.sixClass.macro_f1, 0.8437, 5e-5);
   assert.deepEqual([R.challenge.correct3Class, R.challenge.correct6Class, C.challenge.correct3Class, C.challenge.correct6Class], [5, 4, 6, 5]);
   assert.equal(C.stages.test[0].negativeRecall, 0); for (const m of [R, C]) assert.equal(m.stages.test.length, 5);
   assert.ok(!/[A-Z]:\\|\/home\/|\.csv|manifest|Users/i.test(JSON.stringify(d)));
+});
+test('公開檔案稽核（Git 追蹤檔與 dist）：無權重、私人資料、Windows／本機路徑、金鑰；大小符合限制', () => {
+  const { execFileSync } = require('node:child_process'); const o = execFileSync('node', [path.join(ROOT, 'scripts/audit-public.mjs')]).toString(); assert.match(o, /稽核通過/);
 });

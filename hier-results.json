@@ -1,7 +1,7 @@
 {
-  "when": "2026-12-05T16:54:37.585Z",
-  "pass": 16,
-  "total": 16,
+  "when": "2026-12-05T17:08:59.951Z",
+  "pass": 17,
+  "total": 17,
   "results": [
     {
       "name": "首頁與模型①②分頁不會下載模型④（規格檔與分片都不請求）",
@@ -25,6 +25,10 @@
     },
     {
       "name": "已載入的模型再次 load 不會重新下載；predict 的 Hard／Soft 共用同一份輸出",
+      "ok": true
+    },
+    {
+      "name": "dispose()：釋放 Session（isReady=false、currentModel=null）；再次 load 可重建；記錄釋放前後的瀏覽器記憶體（WASM 記憶體不保證歸還）",
       "ok": true
     },
     {
@@ -72,12 +76,12 @@
     "convnext": {
       "onnxBytes": 111393703,
       "shards": 5,
-      "downloadVerifyMs": 710,
-      "sessionCreateMs": 669,
-      "totalLoadMs": 1379,
-      "rssBeforeMB": 423,
-      "rssPeakDuringLoadMB": 972,
-      "rssAfterLoadMB": 932,
+      "downloadVerifyMs": 727,
+      "sessionCreateMs": 693,
+      "totalLoadMs": 1420,
+      "rssBeforeMB": 422,
+      "rssPeakDuringLoadMB": 963,
+      "rssAfterLoadMB": 934,
       "consistency": {
         "images": 45,
         "tensorBitExact": 45,
@@ -86,21 +90,21 @@
         "leafArgmaxSame": 45,
         "threeClassSame": 45
       },
-      "inferFirstMs": 446,
+      "inferFirstMs": 464,
       "inferRepeat20": {
-        "medianMs": 449.1,
-        "minMs": 418.2,
-        "maxMs": 503.7
+        "medianMs": 460.6,
+        "minMs": 403.8,
+        "maxMs": 514.9
       }
     },
     "resnet18": {
       "onnxBytes": 44709223,
       "shards": 2,
-      "downloadVerifyMs": 313,
-      "sessionCreateMs": 31,
-      "totalLoadMs": 344,
+      "downloadVerifyMs": 329,
+      "sessionCreateMs": 35,
+      "totalLoadMs": 363,
       "rssBeforeSwitchMB": 818,
-      "rssPeakDuringSwitchMB": 917,
+      "rssPeakDuringSwitchMB": 902,
       "consistency": {
         "images": 45,
         "maxAbsLogitDiffVsPyTorch": 0.0000030994415283203125,
@@ -108,14 +112,19 @@
         "leafArgmaxSame": 45,
         "threeClassSame": 45
       },
-      "inferFirstMs": 145,
+      "inferFirstMs": 148,
       "inferRepeat20": {
-        "medianMs": 148.8,
-        "minMs": 143.6,
-        "maxMs": 193.6
+        "medianMs": 146.3,
+        "minMs": 119.8,
+        "maxMs": 179.4
       }
     },
-    "rssAfterSwitchMB": 846,
+    "rssAfterSwitchMB": 829,
+    "disposeConvnext": {
+      "rssBeforeDisposeMB": 798,
+      "rssAfterDisposeMB": 798,
+      "note": "Session 已釋放；WASM 線性記憶體不一定歸還給作業系統，數字僅為觀察值"
+    },
     "env": {
       "chromium": "158.0.8127.36",
       "cpus": 4,

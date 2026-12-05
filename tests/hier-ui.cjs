@@ -8,7 +8,7 @@ const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 const log = [];
 const server = http.createServer((q, r) => { const u = new URL(q.url, 'http://x'); log.push({ method: q.method, path: u.pathname }); let p = u.pathname; if (p.endsWith('/')) p += 'index.html'; try { const b = fs.readFileSync(path.join(DIST, p)); r.writeHead(200, { 'Content-Type': types[path.extname(p)] || 'application/octet-stream', 'Content-Length': b.length }); r.end(b); } catch { r.writeHead(404); r.end(); } });
 const results = []; const ok = (c, m) => { if (!c) throw new Error(m); }; const eq = (a, b, m) => { if (a !== b) throw new Error(`${m || ''} 期望 ${JSON.stringify(b)}，實際 ${JSON.stringify(a)}`); };
-async function t(name, fn) { const t0 = Date.now(); try { await fn(); results.push({ name, ok: true }); console.log('✔', name, `(${((Date.now() - t0) / 1000).toFixed(1)}s)`); } catch (e) { results.push({ name, ok: false, err: String(e.message).split('\n')[0] }); console.log('✖', name, '→', String(e.message).split('\n')[0]); } }
+async function t(name, fn) { const t0 = Date.now(); try { await fn(); results.push({ name, ok: true }); console.log('✔', name, `(${((Date.now() - t0) / 1000).toFixed(1)}s)`); } catch (e) { results.push({ name, ok: false, err: String(e.message).split('\n').filter(Boolean)[0] }); console.log('✖', name, '→', String(e.message).split('\n').filter(Boolean).slice(0, 2).join(' | ')); } }
 const junk = (page) => page.evaluate(() => { const bad = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (/\b(null|undefined)\b|NaN|\[object|Infinity/.test(n.nodeValue) && !(n.parentElement && n.parentElement.closest('script,style,noscript'))) bad.push(n.nodeValue.trim().slice(0, 60)); return bad; });
 const SHARD = /\/models\/hier\/.*\.part\d{3}$/, ENGINE = /\.onnx$|\.wasm$|ort\.wasm\.min\.mjs|ort-wasm/;
 
@@ -25,7 +25,7 @@ const SHARD = /\/models\/hier\/.*\.part\d{3}$/, ENGINE = /\.onnx$|\.wasm$|ort\.w
 
   await t('第四分頁可開啟；中英文標題；預設 ConvNeXt-Tiny、可選 ResNet18；顯示兩個模型大小與離線說明', async () => {
     const { ctx, p } = await open(); const tx = await p.locator('#live-hier').innerText();
-    ok(/階層式分類 Hierarchical Classification/.test(tx) && /Shared Backbone/.test(tx) && /Five Parallel Binary Heads/.test(tx) && /Final Argmax/.test(tx), '中英文標題與架構');
+    ok(/階層式分類 Hierarchical Classification/.test(tx), '中英文標題'); await p.click('#hl-arch summary'); const ax = await p.locator('#hl-arch').innerText(); ok(/Shared Backbone/.test(ax) && /Five Parallel Binary Heads/.test(ax) && /Final Argmax/.test(ax), '架構（展開後）');
     eq(await p.getAttribute('#hl-model-convnext_tiny', 'aria-pressed'), 'true'); eq(await p.getAttribute('#hl-model-resnet18', 'aria-pressed'), 'false');
     ok(/約 106 MiB/.test(tx) && /約 43 MiB/.test(tx) && /768 維/.test(tx) && /512 維/.test(tx), '模型大小與特徵維度');
     ok(/ConvNeXt-Tiny 模型較大，低記憶體裝置建議使用 ResNet18。/.test(tx), '低記憶體提示'); ok(/輕量離線 ZIP 不包含階層式模型/.test(tx), '離線說明');
@@ -101,18 +101,45 @@ const SHARD = /\/models\/hier\/.*\.part\d{3}$/, ENGINE = /\.onnx$|\.wasm$|ort\.w
     const { ctx, p } = await open(); await p.click('#hl-model-resnet18'); await pick(p, 'himmel-01'); await go(p);
     await p.evaluate(() => { PG.LiveHier.predict = () => Promise.reject(new Error('測試用：推論失敗')); }); await p.click('#hl-run'); await p.waitForSelector('#hl-error'); ok(/測試用：推論失敗/.test(await p.locator('#hl-error').innerText())); ok(await p.locator('#hl-result').count() === 0); await ctx.close();
   });
+  const eng = (p) => p.evaluate(() => ({ ready: PG.LiveHier.isReady(), cur: PG.LiveHier.currentModel, status: PG.LiveHier.status }));
+  await t('Session 釋放：離開第四分頁（切換子分頁）釋放階層模型 Session；回來可重新載入並推論；模型①②不受影響', async () => {
+    const { ctx, p } = await open(); await p.click('#hl-model-resnet18'); await pick(p, 'himmel-01'); await go(p); eq((await eng(p)).cur, 'resnet18');
+    await p.click('#t2-tab-yolo'); await p.waitForFunction(() => !PG.LiveHier.isReady(), null, { timeout: 5000 }); eq(JSON.stringify(await eng(p)), JSON.stringify({ ready: false, cur: null, status: 'idle' }));
+    ok(await p.locator('#hl-result').count() === 0, '其他分頁不得出現第四分頁的結果');
+    await p.click('#t2-tab-hier'); await p.waitForSelector('#live-hier'); ok(await p.locator('#hl-ready').count() === 0, '回來時不應顯示已載入');
+    await p.click('#hl-model-resnet18'); await go(p); eq(await final(p), R('resnet18', 'sample:himmel-01').leaf); eq((await eng(p)).cur, 'resnet18');
+    await p.click('#main-tab-metrics'); await p.waitForFunction(() => !PG.LiveHier.isReady(), null, { timeout: 5000 }); await ctx.close();
+  });
+  await t('離開第四分頁時取消下載：不再請求分片、不建立 Session、不顯示結果、沒有錯誤', async () => {
+    const { ctx, p } = await open(); let n = 0; await p.route('**/models/hier/convnext_tiny/**', async (route) => { n++; await new Promise((r) => setTimeout(r, 800)); await route.continue(); });
+    await pick(p, 'mochi-01'); await p.click('#hl-run'); await p.waitForSelector('#hl-stage'); await p.waitForTimeout(500); await p.click('#t2-tab-binary'); await p.waitForTimeout(4500);
+    const e = await eng(p); ok(!e.ready && e.cur === null && e.status !== 'error', JSON.stringify(e)); ok(n < 5, '取消後不應繼續請求所有分片：' + n); ok(await p.locator('#hl-result, #hl-error').count() === 0);
+    await p.click('#t2-tab-hier'); await p.unroute('**/models/hier/convnext_tiny/**'); await p.click('#hl-model-resnet18'); await pick(p, 'mochi-01'); await go(p); eq(await final(p), R('resnet18', 'sample:mochi-01').leaf); await ctx.close();
+  });
+  await t('推論進行中離開分頁：等推論結束才釋放 Session；結果不會出現在其他分頁；之後 Session 已釋放', async () => {
+    const { ctx, p } = await open(); await p.click('#hl-model-resnet18'); await pick(p, 'himmel-01'); await go(p);
+    await p.evaluate(() => { const d = PG.LiveUtil.decode; PG.LiveUtil.decode = function () { const a = arguments, t = this; return new Promise((r) => setTimeout(r, 1500)).then(() => d.apply(t, a)); }; window.__pending = 0; const o = PG.LiveHier.predict; PG.LiveHier.predict = function () { window.__pending++; return o.apply(this, arguments).finally(() => window.__pending--); }; });
+    await pick(p, 'mochi-01'); await p.waitForTimeout(300); ok(await p.evaluate(() => window.__pending) === 1, '推論應進行中'); await p.click('#t2-tab-yolo'); await p.waitForTimeout(300);
+    ok((await eng(p)).ready === true, '推論尚未結束時不得釋放 Session'); await p.waitForFunction(() => !PG.LiveHier.isReady(), null, { timeout: 10000 }); eq(await p.evaluate(() => window.__pending), 0, '推論先結束');
+    ok(await p.locator('#hl-result').count() === 0 && (await p.locator('.callout.bad').count()) === 0, '其他分頁不得出現舊結果或錯誤'); await ctx.close();
+  });
+  await t('快速切換分頁與模型 12 次：沒有例外、最後狀態一致、只剩 0–1 個 Session', async () => {
+    const { ctx, p } = await open(); await p.click('#hl-model-resnet18'); await pick(p, 'himmel-01'); await go(p);
+    for (let i = 0; i < 12; i++) { await p.click(['#t2-tab-yolo', '#t2-tab-hier', '#t2-tab-multi', '#t2-tab-hier'][i % 4]); if (i % 4 === 3) { await p.click('#hl-model-' + (i % 8 === 3 ? 'convnext_tiny' : 'resnet18')); } }
+    await p.click('#t2-tab-compare'); await p.waitForFunction(() => !PG.LiveHier.isReady(), null, { timeout: 10000 }); await p.waitForTimeout(500); ok((await eng(p)).status !== 'error'); await ctx.close();
+  });
   await t('研究成果：兩種 Backbone 指標、挑戰測試集三類／六類、S1 負類 Recall 說明、原始 PyTorch 標示、不宣稱公平對照', async () => {
-    const { ctx, p } = await open(); await p.waitForSelector('#hl-metrics'); const tx = await p.locator('#hl-research').innerText();
+    const { ctx, p } = await open(); await p.click('#hl-research-card summary'); await p.waitForSelector('#hl-metrics'); const tx = await p.locator('#hl-research').innerText();
     for (const s of ['90.0%（45/50）', '96.0%（48/50）', '0.9078', '0.9585', '0.9804', '0.9933', '88.0%（44/50）', '0.9009', '0.8437', '0.9786', '0.9799', '5/6', '6/6', '4/6']) ok(tx.includes(s), '缺少 ' + s);
     ok(/原始 PyTorch 研究結果/.test(tx) && /不是在瀏覽器上重新評估/.test(tx) && /50 張/.test(tx) && /6 張/.test(tx)); ok(/並非全面領先/.test(tx) && /驗證集三類 Macro F1/.test(tx) && /不把它當成已完整驗證的公平對照/.test(tx)); ok(/S1 的非鳥類 Recall 偏低/.test(await p.locator('#hl-stage-metrics').innerHTML().then((h) => h.replace(/<[^>]+>/g, ''))));
     const j = fs.readFileSync(path.join(ROOT, 'models/parrot_hier_research.json'), 'utf8'); ok(!/[A-Z]:\\|\/home\/|\.csv|manifest/i.test(j), '研究摘要不得含路徑／檔名'); await ctx.close();
   });
   await t('既有功能不退化：①②③ 分頁可開、④ 下方的教學模擬仍可操作；階層式 hier-lab 不在 dist', async () => {
-    const { ctx, p } = await open(); ok(await p.locator('svg.arch').count() >= 1 && await p.locator('#sl-p1').count() === 1); await p.locator('#sl-p2').fill('10'); for (const s of ['binary', 'multi', 'yolo']) { await p.click('#t2-tab-' + s); await p.waitForSelector('.panel > *'); }
+    const { ctx, p } = await open(); await p.click('#hier-sim summary'); ok(await p.locator('svg.arch').count() >= 1 && await p.locator('#sl-p1').count() === 1); await p.locator('#sl-p2').fill('10'); for (const s of ['binary', 'multi', 'yolo']) { await p.click('#t2-tab-' + s); await p.waitForSelector('.panel > *'); }
     ok(!fs.existsSync(path.join(DIST, 'hier-lab.html')), 'hier-lab.html 不得進入 dist'); await ctx.close();
   });
   for (const w of [320, 360, 375, 412]) await t(`手機版面（${w}px viewport 模擬，非真機）：結果頁無橫向捲動、表格與長條可讀`, async () => {
-    const { ctx, p } = await open({ width: w, height: 800 }); await p.click('#hl-model-resnet18'); await pick(p, 'non-bird-02'); await go(p); await p.click('#hl-m-hard'); await p.click('#hl-formula summary'); await p.waitForSelector('#hl-metrics');
+    const { ctx, p } = await open({ width: w, height: 800 }); await p.click('#hl-model-resnet18'); await pick(p, 'non-bird-02'); await go(p); await p.click('#hl-m-hard'); await p.click('#hl-formula summary'); await p.click('#hl-research-card summary'); await p.click('#hl-stage-metrics summary'); await p.waitForSelector('#hl-stage-convnext');
     const ov = await p.evaluate(() => { const bad = []; const vw = document.documentElement.clientWidth; document.querySelectorAll('#live-hier *').forEach((e) => { if (e.closest('.table-scroll, .flow, .sgroups, .sgrid, details > .calc-lines')) return; const r = e.getBoundingClientRect(); if (r.width && r.right > vw + 1) bad.push(e.tagName + '.' + e.className + ' ' + Math.round(r.right)); }); return { sw: document.documentElement.scrollWidth, vw, bad: bad.slice(0, 5) }; });
     ok(ov.sw <= ov.vw + 1, `橫向捲動 ${ov.sw} > ${ov.vw}`); ok(ov.bad.length === 0, '超出畫面：' + ov.bad); const sc = await p.evaluate(() => [...document.querySelectorAll('#hl-metrics, #hl-stage-convnext')].map((t) => { const w = t.closest('.table-scroll'); return w ? w.scrollWidth - w.clientWidth : 0; })); ok(sc.every((x) => x <= 1), '表格需左右捲動：' + sc);
     if (w === 375) await p.screenshot({ path: path.join(SHOT, '19-hier-live-phone.png'), fullPage: true }); await ctx.close();

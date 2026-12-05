@@ -71,6 +71,12 @@ const N = ref.images.length, med = (a) => +median(a).toFixed(1);
   });
   await page.ctx.close();
 
+  await t('dispose()：釋放 Session（isReady=false、currentModel=null）；再次 load 可重建；記錄釋放前後的瀏覽器記憶體（WASM 記憶體不保證歸還）', async () => {
+    const { ctx, p } = await lab(); const r = await load(p, 'convnext_tiny'); ok(r.ok, r.err); await new Promise((r2) => setTimeout(r2, 1000)); const before = rssMB();
+    const d = await p.evaluate(async () => { await PG.LiveHier.dispose(); return { ready: PG.LiveHier.isReady(), cur: PG.LiveHier.currentModel, status: PG.LiveHier.status }; }); ok(!d.ready && d.cur === null && d.status === 'idle', JSON.stringify(d));
+    await new Promise((r2) => setTimeout(r2, 3000)); const after = rssMB(); perf.disposeConvnext = { rssBeforeDisposeMB: Math.round(before), rssAfterDisposeMB: Math.round(after), note: 'Session 已釋放；WASM 線性記憶體不一定歸還給作業系統，數字僅為觀察值' }; console.log(`   dispose 前後瀏覽器 RSS：${Math.round(before)} → ${Math.round(after)} MB`);
+    const r2 = await load(p, 'resnet18'); ok(r2.ok, '釋放後應可再次載入'); await ctx.close();
+  });
   /* ---- 完整性與失敗處理 ---- */
   const shard = (id, i) => spec.models[id].onnx.shards[i], pat = (id, i) => '**/models/' + shard(id, i).file;
   await t('分片被竄改（位元組改變）→ 重試 2 次後以 SHA-256 失敗拒絕載入；之後可重試成功', async () => {

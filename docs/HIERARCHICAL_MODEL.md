@@ -67,3 +67,19 @@ node --test tests/unit.hier.test.cjs && node tests/hier.cjs
 - 測試：`node tests/hier-ui.cjs`（19 項，含 320／360／375／412px viewport 模擬——**不是手機真機**）。
 - 研究成果表中，挑戰測試集的兩列是「三類答對／六類答對」（ResNet18 5/6、4/6；ConvNeXt-Tiny 6/6、5/6），不是 Others／Non-Bird 的分項成績。
 - 限制：輕量離線 ZIP 不含階層式模型；離線且尚未下載時 ④ 無法推論。離開 ④ 分頁不會釋放 Session（記憶體仍被佔用，直到切換模型或重新整理）。
+
+## Phase 3：發布準備（V3.2.0）
+- **資訊層級**：預設展開 Backbone、照片、推論、最終預測、Hard／Soft、S1–S5、六類；折疊：公式、三類合併分布、架構與訓練方法、研究成果（含各階段指標）、原有概念模擬。
+- **Session 管理**：`PG.LiveHier.dispose()` 取消進行中的下載（若已進到 Session 建立，建好後立即釋放）、等進行中的推論結束後才釋放。離開第四分頁、切換 Part、重設都會呼叫。測試：`tests/hier-ui.cjs`（離開釋放、下載中離開、推論中離開、快速切換 12 次）與 `tests/hier.cjs`。
+  記憶體：Session 釋放後，瀏覽器 RSS 是否下降取決於瀏覽器與 WASM 記憶體行為；測試只記錄觀察值（見 `hier-results.json` 的 `disposeConvnext`），**不宣稱記憶體已完全回收**。
+- **離線**：`bash scripts/make-offline-zip.sh`（Lite，不含階層分片）／`bash scripts/make-offline-zip.sh --full`（Full，含 7 個分片）。`tests/offline.cjs` 解壓後以 ZIP 內的 `scripts/serve.mjs` 啟動、封鎖所有外部網路，驗證完整版兩個模型都能離線推論；輕量版顯示明確錯誤且模型②仍可用。
+- **稽核**：`node scripts/audit-public.mjs [zip…]` 檢查 Git 追蹤檔、dist 與 ZIP：無權重／manifest／逐張預測 CSV／Windows 與本機路徑／使用者名稱／金鑰，每檔 ≤50 MiB、分片 ≤25 MiB 且與規格檔一致，`hier-lab.html` 不在 dist／ZIP。
+- **隱私與限制**：研究數字全部是原始 PyTorch 評估（50 張測試＋6 張挑戰），不是網站端重測；45 張部署一致性測試只驗證瀏覽器與 PyTorch 的數值一致。模型②與階層式是否使用同一份 manifest 尚未確認，不宣稱公平對照。
+
+### 手機真機驗收清單（請自行執行；以下尚未在真機測試）
+1. 開啟網站 → Part 2 → ④：確認一開始沒有大量下載（可用行動網路觀察流量）。
+2. 不更動 Backbone（ConvNeXt-Tiny），選一張範例照片，按執行：看得到進度與「下載／驗證／初始化」；注意頁面是否被瀏覽器重新整理或關閉（記憶體不足時會發生，網頁無法偵測）。
+3. 若失敗或太慢：按「改用 ResNet18」，確認結果標示為 ResNet18。
+4. 成功後確認 S1–S5 與六類分數、最終預測；切換 Hard／Soft（不應再次下載或等待）。
+5. 切到 ① 或 ② 再回 ④：確認頁面正常，再次執行會重新載入（來自快取，較快）。
+6. 上傳自己的照片重做一次；飛航模式下再開網站，確認已快取的模型仍可使用。
