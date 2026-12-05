@@ -1,6 +1,6 @@
 /* Service Worker：預先快取所有靜態檔案，讓網站在沒有網路時也能使用。
  * 建置時 scripts/build.mjs 會把下方兩個佔位符號換成實際內容。 */
-const BUILD = '4f3d71204d';
+const BUILD = '23083d9372';
 const ASSETS = [
   "./",
   "./assets/icon.svg",
@@ -27,10 +27,12 @@ const ASSETS = [
   "./js/tab1-multi.js",
   "./js/tab1-roc.js",
   "./js/tab1.js",
+  "./js/tab2-hier.js",
   "./js/tab2.js",
   "./js/ui.js",
   "./manifest.webmanifest",
   "./models/parrot3_spec.json",
+  "./models/parrot_hier_research.json",
   "./models/parrot_hier_spec.json",
   "./models/parrot_spec.json"
 ];

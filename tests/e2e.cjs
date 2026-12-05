@@ -120,8 +120,8 @@ const overflow = async () => page.evaluate(() => document.documentElement.scroll
     eq(await page.locator('.badge.pending').count(), 0); await page.screenshot({ path: path.join(SHOT, '08-hier-oral.png'), fullPage: true });
   });
   await t('階層式：載入影像教學數值與回到預設', async () => {
-    await page.locator('.thumb', { hasText: '貓咪' }).click(); await page.click('#t2-tab-hier'); eq(await page.locator('button', { hasText: '載入目前影像的教學數值' }).count(), 0, '正式模型模式不提供載入鸚鵡數值'); await page.locator('.seg button', { hasText: '鸚鵡教學類比' }).click(); await page.locator('button', { hasText: '載入目前影像的教學數值' }).click();
-    eq(await page.locator('#sl-p1').inputValue(), '3'); await page.locator('button', { hasText: '回到預設' }).click(); eq(await page.locator('#sl-p1').inputValue(), '95'); await page.locator('.seg button', { hasText: '本研究正式模型' }).click();
+    await page.click('#t2-tab-hier'); eq(await page.locator('button', { hasText: '載入目前影像的教學數值' }).count(), 0, '正式模型模式不提供載入鸚鵡數值'); await page.locator('.seg button', { hasText: '鸚鵡教學類比' }).click(); await page.locator('button', { hasText: '載入目前影像的教學數值' }).click();
+    eq(await page.locator('#sl-p1').inputValue(), '98'); await page.locator('button', { hasText: '回到預設' }).click(); eq(await page.locator('#sl-p1').inputValue(), '95'); await page.locator('.seg button', { hasText: '本研究正式模型' }).click();
   });
   await t('模型一（教學模擬）：封閉集合警示；模型二：單標籤與封閉集合限制在推論前就已揭露', async () => {
     await page.click('#t2-tab-binary'); await page.click('#bin-mode-sim'); await page.locator('.thumb', { hasText: '貓咪' }).click(); await page.waitForSelector('.final');
@@ -177,7 +177,7 @@ const overflow = async () => page.evaluate(() => document.documentElement.scroll
     await page.goto(base + '#/metrics/confusion'); await page.reload(); await page.waitForSelector('.metric'); [m, t] = await mode(); eq(m, 'sim'); ok(t.includes('Simulation Mode｜教學模擬'), t);
     await page.click('#t1r-tab-research'); await page.waitForSelector('.real-zone'); eq((await mode())[0], 'research', '分區切換即時更新'); await page.click('#t1r-tab-binary'); await page.waitForSelector('.metric'); eq((await mode())[0], 'sim');
     await page.click('#main-tab-model'); await page.waitForSelector('#live-binary'); eq((await mode())[0], 'live', 'Part 2 預設'); await page.click('#main-tab-metrics'); await page.waitForSelector('.metric'); eq((await mode())[0], 'sim', '離開 Part 2 後更新');
-    for (const sub of ['multi', 'yolo', 'hier', 'compare']) { await page.goto(base + '#/model/' + sub); await page.reload(); await page.waitForSelector('.panel'); eq((await mode())[0], sub === 'multi' ? 'live' : 'sim', sub); }
+    for (const sub of ['multi', 'yolo', 'hier', 'compare']) { await page.goto(base + '#/model/' + sub); await page.reload(); await page.waitForSelector('.panel'); eq((await mode())[0], sub === 'multi' || sub === 'hier' ? 'live' : 'sim', sub); }
     const r = await page.evaluate(() => { const p = document.getElementById('modePill'); return { sim: PG.ui.setMode('x'), m: p.dataset.mode }; }); eq(r.m, 'sim', '未知模式不改變');
     await page.setViewportSize({ width: 360, height: 800 }); await page.goto(base + '#/model/binary'); await page.reload(); await page.waitForSelector('#live-binary'); const mt = await page.locator('#modePill').innerText(); ok(mt.includes('真實模型推論') && !mt.includes('Live Inference'), '手機版只顯示中文：' + mt);
     ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '手機版無水平捲動'); await page.setViewportSize({ width: 1280, height: 900 });
@@ -474,7 +474,7 @@ const overflow = async () => page.evaluate(() => document.documentElement.scroll
   });
   await t('Part 2 頂部說明：預設真實推論、其餘為教學示範（不再說「尚未訓練任何模型」）', async () => {
     await page.goto(base + '#/model/binary'); await page.reload(); await page.waitForSelector('#live-binary'); const n = await page.locator('#part2-notice').innerText();
-    const flat = n.replace(/\s+/g, ''); for (const k of ['「①二元分類」與「②多類別分類」預設為真實模型推論', 'Himmel／MochiResNet18模型（ONNX）', '影像不會上傳或儲存', '都是預先設定的教學示範資料，不是模型推論結果', '本頁不載入正式研究模型（階層式ConvNeXt-Tiny）權重', '正式研究成果請見Part1的OurResearch']) ok(flat.includes(k), '缺少：' + k);
+    const flat = n.replace(/\s+/g, ''); for (const k of ['「①二元分類」與「②多類別分類」預設為真實模型推論', 'Himmel／MochiResNet18模型（ONNX）', '影像不會上傳或儲存', '都是預先設定的教學示範資料，不是模型推論結果', '「④階層式分類」上方的面板也是真實推論（ConvNeXt-Tiny或ResNet18，按下執行才會下載）', '正式研究成果請見Part1的OurResearch']) ok(flat.includes(k), '缺少：' + k);
     ok(!flat.includes('目前為互動教學模擬模式'), '舊文字（預設即模擬）已移除');
   });
   await t('綜合比較：正式研究模型比較表（7 個模型、數據一致、★ 最高值、顯著性、聲明）與教學比較分開', async () => {

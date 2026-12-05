@@ -1,5 +1,5 @@
 {
-  "when": "2026-12-05T16:27:45.906Z",
+  "when": "2026-12-05T16:54:37.585Z",
   "pass": 16,
   "total": 16,
   "results": [
@@ -72,12 +72,12 @@
     "convnext": {
       "onnxBytes": 111393703,
       "shards": 5,
-      "downloadVerifyMs": 854,
-      "sessionCreateMs": 813,
-      "totalLoadMs": 1667,
-      "rssBeforeMB": 424,
-      "rssPeakDuringLoadMB": 1013,
-      "rssAfterLoadMB": 942,
+      "downloadVerifyMs": 710,
+      "sessionCreateMs": 669,
+      "totalLoadMs": 1379,
+      "rssBeforeMB": 423,
+      "rssPeakDuringLoadMB": 972,
+      "rssAfterLoadMB": 932,
       "consistency": {
         "images": 45,
         "tensorBitExact": 45,
@@ -86,21 +86,21 @@
         "leafArgmaxSame": 45,
         "threeClassSame": 45
       },
-      "inferFirstMs": 566,
+      "inferFirstMs": 446,
       "inferRepeat20": {
-        "medianMs": 484.2,
-        "minMs": 447.4,
-        "maxMs": 612.4
+        "medianMs": 449.1,
+        "minMs": 418.2,
+        "maxMs": 503.7
       }
     },
     "resnet18": {
       "onnxBytes": 44709223,
       "shards": 2,
-      "downloadVerifyMs": 360,
-      "sessionCreateMs": 40,
-      "totalLoadMs": 400,
-      "rssBeforeSwitchMB": 824,
-      "rssPeakDuringSwitchMB": 935,
+      "downloadVerifyMs": 313,
+      "sessionCreateMs": 31,
+      "totalLoadMs": 344,
+      "rssBeforeSwitchMB": 818,
+      "rssPeakDuringSwitchMB": 917,
       "consistency": {
         "images": 45,
         "maxAbsLogitDiffVsPyTorch": 0.0000030994415283203125,
@@ -108,14 +108,14 @@
         "leafArgmaxSame": 45,
         "threeClassSame": 45
       },
-      "inferFirstMs": 155,
+      "inferFirstMs": 145,
       "inferRepeat20": {
-        "medianMs": 173.3,
-        "minMs": 153.6,
-        "maxMs": 228.5
+        "medianMs": 148.8,
+        "minMs": 143.6,
+        "maxMs": 193.6
       }
     },
-    "rssAfterSwitchMB": 829,
+    "rssAfterSwitchMB": 846,
     "env": {
       "chromium": "158.0.8127.36",
       "cpus": 4,

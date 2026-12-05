@@ -417,7 +417,7 @@
     return probs;
   }
 
-  function buildHier() {
+  function buildHierSim() {
     var cfg = PG.HIERARCHY[st.hierMode], inputs = {}, outs = {}, formal = !!cfg.formal;
     var svgHost = el('div', { html: hierSvg(cfg) });
     var calc = el('div', { class: 'calc-lines', 'aria-live': 'polite' }), finalBox = el('div', { 'aria-live': 'polite' });
@@ -489,6 +489,14 @@
     return root;
   }
 
+  /* 模型④：真實推論面板（js/tab2-hier.js）＋ 原有的教學模擬（口腔病灶三階段類比，預先設定的示範資料） */
+  var hierEnv = { st: function () { return st; }, newTok: function () { return ++tok; }, isCurrent: function (t) { return t === tok; }, creditLine: creditLine, liveFileInput: liveFileInput, loadSamples: loadSamples,
+    samplesCache: function () { return samplesCache; }, rerender: function () { rerenderPanel(); }, flow: flow };
+  function buildHier() {
+    return el('div', { class: 'stack' }, PG.tab2Hier.build(hierEnv),
+      el('h3', { id: 'hier-sim-title', style: 'margin:18px 0 0' }, '教學模擬：階層式分類的概念類比'), el('p', { class: 'muted', style: 'margin:0' }, '以下是預先設定的示範資料與互動滑桿，不是上方真實模型的推論結果。'), buildHierSim());
+  }
+
   /* ---------- 四種模型綜合比較 ---------- */
   function yn(c) { var m = { yes: ['yes', '是'], no: ['no', '否'], partial: ['partial', '部分'] }[c.v]; return [el('span', { class: 'yn ' + m[0] }, m[1]), c.t]; }
   function formalCompare() {
@@ -526,11 +534,11 @@
   var panel, tabsApi, curSub, onSubCb, pickerBtns = {}, noteBox, pickerCard, pickerRow;
 
   function showPanel(id) { curSub = id; panel.innerHTML = ''; panel.setAttribute('aria-labelledby', 't2-tab-' + id); panel.append(BUILD[id]()); PG.ui.compactIntros(panel); syncChrome(); }
-  function syncChrome() { var live = (curSub === 'binary' && binLive()) || (curSub === 'multi' && PG.Inference.hasLive('multi')); if (pickerCard) pickerCard.hidden = live; PG.ui.setMode(live ? 'live' : 'sim'); }
+  function syncChrome() { var live = (curSub === 'binary' && binLive()) || (curSub === 'multi' && PG.Inference.hasLive('multi')) || curSub === 'hier'; if (pickerCard) pickerCard.hidden = live; PG.ui.setMode(live ? 'live' : 'sim'); }
   function rerenderPanel() { showPanel(curSub); }
   function selectImage(id) {
     st.img = id; Object.keys(pickerBtns).forEach(function (k) { pickerBtns[k].setAttribute('aria-pressed', k === id); });
-    noteBox.innerHTML = ''; if (id === 'upload') noteBox.append(el('div', { class: 'callout', role: 'status' }, el('b', {}, '您的影像只在瀏覽器內處理，不會上傳或儲存。'), '「① 二元分類」（切換到「真實模型推論」）與「② 多類別分類」可以對它執行真實推論（Himmel／Mochi ResNet18）；YOLO、階層式為教學模擬，無法對上傳影像推論。'));
+    noteBox.innerHTML = ''; if (id === 'upload') noteBox.append(el('div', { class: 'callout', role: 'status' }, el('b', {}, '您的影像只在瀏覽器內處理，不會上傳或儲存。'), '「① 二元分類」（切換到「真實模型推論」）與「② 多類別分類」可以對它執行真實推論（Himmel／Mochi ResNet18）；「④ 階層式分類」也可以對它執行真實推論（需先選擇並下載 Backbone）；YOLO 為教學模擬，無法對上傳影像推論。'));
     rerenderPanel();
   }
 
@@ -557,7 +565,7 @@
       tabsApi = PG.ui.tabs(SUBS, { prefix: 't2', panelId: 't2-panel', label: 'AI 模型比較實驗室子分頁', onSelect: function (id) { showPanel(id); onSub(id); } });
       root.append(el('h2', {}, el('span', { class: 't-d' }, 'AI Model Playground｜AI 模型比較實驗室'), el('span', { class: 't-m' }, 'AI 模型比較實驗室')),
         el('p', { class: 'muted lead' }, '同一張影像，四種模型架構會怎麼看？主角是我飼養的兩隻虎皮鸚鵡：Himmel 與 Mochi。'),
-        el('div', { class: 'callout', id: 'part2-notice' }, el('b', {}, '兩種內容，請分辨：'), '「① 二元分類」與「② 多類別分類」預設為真實模型推論：以 Himmel／Mochi ResNet18 模型（ONNX）辨識您上傳的照片或公開範例照片，推論在您的瀏覽器內執行，影像不會上傳或儲存。其餘內容（二元分類的「教學模擬」切換、YOLO、階層式）都是預先設定的教學示範資料，不是模型推論結果；本頁不載入正式研究模型（階層式 ConvNeXt-Tiny）權重，其架構依本研究實際使用的模型設計呈現。正式研究成果請見 Part 1 的 Our Research。'),
+        el('div', { class: 'callout', id: 'part2-notice' }, el('b', {}, '兩種內容，請分辨：'), '「① 二元分類」與「② 多類別分類」預設為真實模型推論：以 Himmel／Mochi ResNet18 模型（ONNX）辨識您上傳的照片或公開範例照片，推論在您的瀏覽器內執行，影像不會上傳或儲存。「④ 階層式分類」上方的面板也是真實推論（ConvNeXt-Tiny 或 ResNet18，按下執行才會下載）。其餘內容（二元分類的「教學模擬」切換、YOLO、階層式頁面下方的概念模擬）都是預先設定的教學示範資料，不是模型推論結果。正式研究成果請見 Part 1 的 Our Research。'),
         (pickerCard = el('section', { class: 'card', 'aria-label': '共用影像選擇區' }, el('h3', {}, '1. 選一張影像，四種模型共用'), buildPicker(), noteBox)),
         tabsApi.el, panel);
       var id = tabsApi.select(sub, false); showPanel(id); return id;

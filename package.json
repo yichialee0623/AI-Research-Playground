@@ -13,6 +13,7 @@
     "test:visual": "node tests/visual.cjs",
     "test:live": "node tests/live.cjs",
     "test": "npm run test:unit && npm run build && npm run test:e2e",
-    "test:hier": "node tests/hier.cjs"
+    "test:hier": "node tests/hier.cjs",
+    "test:hier-ui": "node tests/hier-ui.cjs"
   }
 }

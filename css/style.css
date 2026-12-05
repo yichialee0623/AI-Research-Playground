@@ -486,3 +486,21 @@ details.intro { padding: 0; }
   .ctable.m3 thead th { font-size: .74rem; }
 }
 @media (max-width: 340px) { .ctable.m3 { font-size: .74rem; } .ctable.m3 th, .ctable.m3 td { padding: 5px 3px; } .ctable.m3 thead th { font-size: .68rem; } }
+
+/* ④ 階層式分類（真實推論面板） */
+.mcards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.mcard { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; border: 2px solid var(--line); border-radius: 12px; background: var(--surface); padding: 10px 12px; min-height: 44px; cursor: pointer; color: inherit; font: inherit; }
+.mcard[aria-pressed="true"] { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary); }
+.mcard:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.mcard .badge { margin-left: 6px; } .mcard small { color: var(--ink-2); }
+.row-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.card.inner { background: var(--surface-2); box-shadow: none; padding: 12px 14px; margin: 0; }
+.card.inner > summary { cursor: pointer; font-weight: 700; min-height: 32px; }
+.stage { border-top: 1px solid var(--line); padding-top: 6px; } .stage h5 { margin: 4px 0; }
+.prog.strong b, .prog.strong > span { font-weight: 800; }
+.hardlist { padding-left: 1.2em; } .hardlist li { margin: 4px 0; } .hardlist li.dim { color: var(--ink-2); }
+.hardlist li[data-state="stop"] { color: var(--fn); font-weight: 600; }
+.calc-line { border-left: 4px solid var(--line); padding: 4px 8px; margin: 4px 0; font-family: var(--mono); font-size: .85rem; overflow-wrap: anywhere; }
+@media (max-width: 480px) { .card.inner { padding: 10px 8px; } .mcards { grid-template-columns: 1fr; } .row-between .seg { width: 100%; } .row-between .seg button { flex: 1; padding: 8px 6px; } }
+@media (max-width: 480px) { .ctable.st6 th, .ctable.st6 td { padding: 5px 2px; } .ctable.st6 thead th { font-size: .68rem; } .ctable.st6 { font-size: .74rem; } }
+@media (max-width: 340px) { .ctable.st6 th, .ctable.st6 td { padding: 5px 1px; } .ctable.st6 { font-size: .68rem; } .ctable.st6 thead th { font-size: .62rem; } .card.inner { padding: 8px 6px; } }

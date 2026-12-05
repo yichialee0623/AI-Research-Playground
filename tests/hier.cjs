@@ -27,7 +27,7 @@ const N = ref.images.length, med = (a) => +median(a).toFixed(1);
 
   await t('首頁與模型①②分頁不會下載模型④（規格檔與分片都不請求）', async () => {
     const { ctx, p } = await newPage(); const n0 = log.length; await p.goto(origin + '/index.html'); await p.waitForTimeout(800); await p.click('#main-tab-model'); await p.waitForTimeout(400);
-    const seen = log.slice(n0).map((r) => r.path); ok(!seen.some((x) => /hier/.test(x)), '不應請求：' + seen.filter((x) => /hier/.test(x))); await ctx.close();
+    const seen = log.slice(n0).map((r) => r.path); ok(!seen.some((x) => /models\/hier|parrot_hier_spec|\.onnx|\.wasm|ort/.test(x)), '不應請求：' + seen.filter((x) => /models\/hier|parrot_hier_spec|\.onnx|\.wasm|ort/.test(x))); await ctx.close();
   });
 
   let page;
@@ -102,8 +102,8 @@ const N = ref.images.length, med = (a) => +median(a).toFixed(1);
   });
   await t('連續呼叫 load 兩個不同模型：依序執行，最後只保留一個 Session；同模型並發只下載一次', async () => {
     const { ctx, p } = await lab(); const n0 = log.length;
-    const r = await p.evaluate(async () => { const a = PG.LiveHier.load('resnet18'), a2 = PG.LiveHier.load('resnet18'); const b = PG.LiveHier.load('convnext_tiny'); await Promise.all([a, a2, b]); return { cur: PG.LiveHier.currentModel, same: a === a2 }; });
-    ok(r.cur === 'convnext_tiny', '最後應為 convnext_tiny：' + r.cur); const req = log.slice(n0).filter((x) => /resnet18_hier\.onnx\.part/.test(x.path)); ok(req.length === 2, 'ResNet18 兩片只應下載一次，實際請求 ' + req.length); await ctx.close();
+    const r = await p.evaluate(async () => { const a = PG.LiveHier.load('resnet18'), a2 = PG.LiveHier.load('resnet18'); const b = PG.LiveHier.load('convnext_tiny'); const rs = await Promise.allSettled([a, a2, b]); return { cur: PG.LiveHier.currentModel, same: a === a2, first: rs[0].status === 'rejected' && !!rs[0].reason.cancelled, last: rs[2].status }; });
+    ok(r.cur === 'convnext_tiny' && r.same && r.first && r.last === 'fulfilled', '最後應為 convnext_tiny，被取代的載入以 cancelled 結束：' + JSON.stringify(r)); const req = log.slice(n0).filter((x) => /resnet18_hier\.onnx\.part/.test(x.path)); ok(req.length <= 2, 'ResNet18 同模型並發不應重複下載，實際請求 ' + req.length); await ctx.close();
   });
   await t('尚未載入就推論 → 明確錯誤；未知模型 id → 錯誤', async () => {
     const { ctx, p } = await lab(); const r = await p.evaluate(async () => { const o = {}; try { await PG.LiveHier.predict(new Blob([1])); } catch (e) { o.a = e.message; } try { await PG.LiveHier.load('nope'); } catch (e) { o.b = e.message; } return o; });

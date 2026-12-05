@@ -59,3 +59,11 @@ node scripts/hier/make-hier-manifest.mjs <onnx_export>
 python tests/fixtures/make_fixtures_hier.py <hier 匯入資料夾> <onnx_export>
 node --test tests/unit.hier.test.cjs && node tests/hier.cjs
 ```
+
+## Phase 2：前端整合（④ 階層式分類分頁）
+- 檔案：`js/tab2-hier.js`（面板）、`js/tab2.js`（掛載；原有概念模擬保留在面板下方）、`models/parrot_hier_research.json`（由 `scripts/hier/make-research-json.py` 從原始研究結果整理的精簡摘要，無路徑／逐張資料）、`tests/hier-ui.cjs`。
+- 行為：預設 ConvNeXt-Tiny；大型模型提示與「改用 ResNet18」；按下執行才下載；五個分類頭恆完整顯示；正式答案＝六類路徑機率 Argmax；Hard 只重繪、不重新推論。
+- 競態：每次執行有請求序號，結果必須同時符合序號與模型 id 才顯示；`PG.LiveHier.load()` 在改選其他模型時取消進行中的下載。
+- 測試：`node tests/hier-ui.cjs`（19 項，含 320／360／375／412px viewport 模擬——**不是手機真機**）。
+- 研究成果表中，挑戰測試集的兩列是「三類答對／六類答對」（ResNet18 5/6、4/6；ConvNeXt-Tiny 6/6、5/6），不是 Others／Non-Bird 的分項成績。
+- 限制：輕量離線 ZIP 不含階層式模型；離線且尚未下載時 ④ 無法推論。離開 ④ 分頁不會釋放 Session（記憶體仍被佔用，直到切換模型或重新整理）。

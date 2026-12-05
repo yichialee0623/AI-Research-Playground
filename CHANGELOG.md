@@ -2,6 +2,8 @@
 
 ## 未發布 — 模型④ 階層式分類 Phase 1（feature/hierarchical-classification-v1）
 - 新增 ConvNeXt-Tiny（預設）與 ResNet18 兩個階層式模型的 FP32 ONNX、無損分片（≤25 MiB）、`models/parrot_hier_spec.json`、`js/lib/hier.js`（六類路徑機率與 Hard／Soft）、`js/live-hier.js`（瀏覽器推論引擎）、開發用 `hier-lab.html`。**沒有前端分頁、尚未部署**；模型①②與既有頁面行為不變。
+- **Phase 2：④ 階層式分類前端**（`js/tab2-hier.js`）：ConvNeXt-Tiny（預設）／ResNet18 選擇與延遲載入（顯示實際大小、下載→驗證→初始化進度）；每次推論完整顯示 S1–S5 五個分類頭的正負類分數、六類路徑機率、最終六類預測與三類映射（正式答案＝六類 Argmax）；可展開的公式代入與三類合併分布；Soft（預設）／Hard（教學比較）切換不重新推論；研究成果（原始 PyTorch 評估，`models/parrot_hier_research.json`）；模型結構教學；ConvNeXt 載入失敗時提供重試與「改用 ResNet18」，不默默切換；切換模型會取消未完成的下載並丟棄舊結果。原有概念模擬保留在頁面下方。
+- 引擎：`PG.LiveHier.load()` 新增取消機制（改選其他模型時中止進行中的下載）。CI 單元測試清單納入 v303／v305／hier。輕量離線 ZIP 仍不含階層式模型。
 - 詳見 `docs/HIERARCHICAL_MODEL.md`。
 
 ## V3.1.1 — 模型②效能表的手機版修正

@@ -81,7 +81,7 @@ test('合併順序真的會影響結果（交換兩片後 SHA-256 不同）', ()
   assert.notEqual(sha(Buffer.concat([c[1], c[0]])), m.sha256);
 });
 test('隱私：規格檔與分片不含個人路徑或私人資訊', () => {
-  const t = JSON.stringify(spec); assert.ok(!/[A-Z]:\\|\/home\/|Users\\|@|ielab|yichia/i.test(t), '規格檔不得含路徑／帳號');
+  const t = JSON.stringify(spec); assert.ok(!/[A-Z]:\\|\/home\/|Users\\|@/i.test(t) && !new RegExp(['iel' + 'ab', 'yichi' + 'a'].join('|'), 'i').test(t), '規格檔不得含路徑／帳號');
 });
 test('Service Worker：模型④分片走「執行期快取」、不被預先快取；規格檔仍是網路優先', () => {
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'), m = sw.match(/const isLiveAsset = (.*);\n/); assert.ok(m, '找不到 isLiveAsset'); const isLive = eval(m[1]);
@@ -90,7 +90,17 @@ test('Service Worker：模型④分片走「執行期快取」、不被預先快
   const build = fs.readFileSync(path.join(ROOT, 'scripts/build.mjs'), 'utf8'); assert.match(build, /!\/\^models\\\/hier\\\//, '建置的預先快取清單必須排除 models/hier/');
   if (fs.existsSync(path.join(ROOT, 'dist/sw.js'))) assert.ok(!/models\/hier\//.test(fs.readFileSync(path.join(ROOT, 'dist/sw.js'), 'utf8').split('self.addEventListener')[0]), 'dist 的預先快取清單不得含分片');
 });
-test('首頁（index.html）與既有腳本不載入模型④，也不引用其規格檔', () => {
-  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'); assert.ok(!/hier/i.test(html), 'index.html 不應引用模型④（Phase 1 沒有前端分頁）');
-  for (const f of ['js/live.js', 'js/tab2.js', 'js/inference.js', 'js/app.js']) assert.ok(!/parrot_hier_spec|LiveHier/.test(fs.readFileSync(path.join(ROOT, f), 'utf8')), f + ' 不應使用模型④');
+test('首頁不會下載模型④：index.html 只載入腳本；既有腳本不直接引用規格檔或分片（只有 js/live-hier.js 會在使用者按下執行後才讀取）', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'); assert.ok(!/models\/hier|parrot_hier|\.part\d/.test(html), 'index.html 不應預先載入模型④檔案'); assert.ok(!/hier-lab/.test(html));
+  for (const f of ['js/live.js', 'js/tab2.js', 'js/inference.js', 'js/app.js', 'js/tab2-hier.js']) assert.ok(!/parrot_hier_spec|models\/hier\//.test(fs.readFileSync(path.join(ROOT, f), 'utf8')), f + ' 不應直接引用模型④規格檔或分片');
+  assert.ok(!fs.readFileSync(path.join(ROOT, 'scripts/build.mjs'), 'utf8').includes("'hier-lab.html'"), 'hier-lab.html 不得被建置');
+});
+test('研究摘要 models/parrot_hier_research.json：數值與研究成果一致、不含路徑或逐張資料', () => {
+  const d = JSON.parse(fs.readFileSync(path.join(ROOT, 'models/parrot_hier_research.json'), 'utf8')), R = d.models.resnet18, C = d.models.convnext_tiny;
+  assert.equal(d.testN, 50); assert.equal(d.challengeN, 6); assert.equal(d.selection.selected_backbone_by_validation, 'convnext_tiny');
+  assert.equal(R.test.threeClass.correct, 45); assert.equal(C.test.threeClass.correct, 48); assert.equal(R.test.sixClass.correct, 45); assert.equal(C.test.sixClass.correct, 44);
+  close(R.test.threeClass.macro_f1, 0.9078, 5e-5); close(C.test.threeClass.macro_f1, 0.9585, 5e-5); close(R.test.sixClass.macro_f1, 0.9009, 5e-5); close(C.test.sixClass.macro_f1, 0.8437, 5e-5);
+  assert.deepEqual([R.challenge.correct3Class, R.challenge.correct6Class, C.challenge.correct3Class, C.challenge.correct6Class], [5, 4, 6, 5]);
+  assert.equal(C.stages.test[0].negativeRecall, 0); for (const m of [R, C]) assert.equal(m.stages.test.length, 5);
+  assert.ok(!/[A-Z]:\\|\/home\/|\.csv|manifest|Users/i.test(JSON.stringify(d)));
 });

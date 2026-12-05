@@ -1,0 +1,449 @@
+{
+ "source": "原始 PyTorch 研究結果（研究者以訓練程式在本機評估）；不是在瀏覽器上重新評估",
+ "testN": 50,
+ "challengeN": 6,
+ "selection": {
+  "selected_backbone_by_validation": "convnext_tiny",
+  "rule": "max validation mapped 3-class macro F1; ties prefer ResNet18; no test/challenge selection"
+ },
+ "models": {
+  "resnet18": {
+   "bestEpoch": 20,
+   "validation": {
+    "threeClass": {
+     "n": 50,
+     "correct": 47,
+     "accuracy": 0.94,
+     "balanced_accuracy": 0.9388888888888888,
+     "macro_precision": 0.9473684210526315,
+     "macro_recall": 0.9388888888888888,
+     "macro_f1": 0.9393919581562602,
+     "macro_auroc": 0.9970933886375063
+    },
+    "sixClass": {
+     "n": 50,
+     "correct": 43,
+     "accuracy": 0.86,
+     "balanced_accuracy": 0.8166666666666668,
+     "macro_precision": 0.8415413533834587,
+     "macro_recall": 0.8166666666666668,
+     "macro_f1": 0.8216976006449691,
+     "macro_auroc": 0.9757222964943554
+    }
+   },
+   "test": {
+    "threeClass": {
+     "n": 50,
+     "correct": 45,
+     "accuracy": 0.9,
+     "balanced_accuracy": 0.9041666666666667,
+     "macro_precision": 0.9154589371980677,
+     "macro_recall": 0.9041666666666667,
+     "macro_f1": 0.9077794611685658,
+     "macro_auroc": 0.9803739316239316
+    },
+    "sixClass": {
+     "n": 50,
+     "correct": 45,
+     "accuracy": 0.9,
+     "balanced_accuracy": 0.8895833333333334,
+     "macro_precision": 0.9166666666666669,
+     "macro_recall": 0.8895833333333334,
+     "macro_f1": 0.900913156331113,
+     "macro_auroc": 0.978604797979798
+    },
+    "sixClassConfusion": [
+     [
+      15,
+      0,
+      0,
+      0,
+      0,
+      1
+     ],
+     [
+      0,
+      9,
+      0,
+      0,
+      0,
+      1
+     ],
+     [
+      1,
+      0,
+      5,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      0,
+      6,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      0,
+      0,
+      6,
+      0
+     ],
+     [
+      2,
+      0,
+      0,
+      0,
+      0,
+      4
+     ]
+    ],
+    "threeClassAggregateArgmaxAccuracy": 0.88
+   },
+   "challenge": {
+    "n": 6,
+    "correct3Class": 5,
+    "correct6Class": 4
+   },
+   "stages": {
+    "val": [
+     {
+      "stage": "S1_Bird",
+      "n": 50,
+      "correct": 47,
+      "accuracy": 0.94,
+      "balancedAccuracy": 0.75,
+      "macroF1": 0.8168498168498168,
+      "auroc": 0.9924242424242424,
+      "negativeRecall": 0.5,
+      "positiveRecall": 1.0
+     },
+     {
+      "stage": "S2_Parrot",
+      "n": 44,
+      "correct": 42,
+      "accuracy": 0.9545454545454546,
+      "balancedAccuracy": 0.9035087719298246,
+      "macroF1": 0.9035087719298246,
+      "auroc": 0.9956140350877194,
+      "negativeRecall": 0.8333333333333334,
+      "positiveRecall": 0.9736842105263158
+     },
+     {
+      "stage": "S3_Budgerigar",
+      "n": 38,
+      "correct": 33,
+      "accuracy": 0.868421052631579,
+      "balancedAccuracy": 0.6510416666666666,
+      "macroF1": 0.6849087893864013,
+      "auroc": 0.9270833333333333,
+      "negativeRecall": 0.3333333333333333,
+      "positiveRecall": 0.96875
+     },
+     {
+      "stage": "S4_Own_Budgerigar",
+      "n": 32,
+      "correct": 31,
+      "accuracy": 0.96875,
+      "balancedAccuracy": 0.9166666666666667,
+      "macroF1": 0.9451114922813035,
+      "auroc": 1.0,
+      "negativeRecall": 0.8333333333333334,
+      "positiveRecall": 1.0
+     },
+     {
+      "stage": "S5_Himmel",
+      "n": 26,
+      "correct": 25,
+      "accuracy": 0.9615384615384616,
+      "balancedAccuracy": 0.95,
+      "macroF1": 0.9585326953748006,
+      "auroc": 1.0,
+      "negativeRecall": 0.9,
+      "positiveRecall": 1.0
+     }
+    ],
+    "test": [
+     {
+      "stage": "S1_Bird",
+      "n": 50,
+      "correct": 45,
+      "accuracy": 0.9,
+      "balancedAccuracy": 0.5833333333333334,
+      "macroF1": 0.6159754224270353,
+      "auroc": 0.9621212121212122,
+      "negativeRecall": 0.16666666666666666,
+      "positiveRecall": 1.0
+     },
+     {
+      "stage": "S2_Parrot",
+      "n": 44,
+      "correct": 43,
+      "accuracy": 0.9772727272727273,
+      "balancedAccuracy": 0.9166666666666667,
+      "macroF1": 0.948051948051948,
+      "auroc": 1.0,
+      "negativeRecall": 0.8333333333333334,
+      "positiveRecall": 1.0
+     },
+     {
+      "stage": "S3_Budgerigar",
+      "n": 38,
+      "correct": 36,
+      "accuracy": 0.9473684210526315,
+      "balancedAccuracy": 0.8333333333333333,
+      "macroF1": 0.8848484848484849,
+      "auroc": 0.9895833333333334,
+      "negativeRecall": 0.6666666666666666,
+      "positiveRecall": 1.0
+     },
+     {
+      "stage": "S4_Own_Budgerigar",
+      "n": 32,
+      "correct": 31,
+      "accuracy": 0.96875,
+      "balancedAccuracy": 0.9166666666666667,
+      "macroF1": 0.9451114922813035,
+      "auroc": 0.9935897435897436,
+      "negativeRecall": 0.8333333333333334,
+      "positiveRecall": 1.0
+     },
+     {
+      "stage": "S5_Himmel",
+      "n": 26,
+      "correct": 25,
+      "accuracy": 0.9615384615384616,
+      "balancedAccuracy": 0.96875,
+      "macroF1": 0.9600614439324117,
+      "auroc": 0.9875,
+      "negativeRecall": 1.0,
+      "positiveRecall": 0.9375
+     }
+    ]
+   }
+  },
+  "convnext_tiny": {
+   "bestEpoch": 13,
+   "validation": {
+    "threeClass": {
+     "n": 50,
+     "correct": 47,
+     "accuracy": 0.94,
+     "balanced_accuracy": 0.9583333333333334,
+     "macro_precision": 0.9326599326599326,
+     "macro_recall": 0.9583333333333334,
+     "macro_f1": 0.9422969187675069,
+     "macro_auroc": 0.9958678984414279
+    },
+    "sixClass": {
+     "n": 50,
+     "correct": 43,
+     "accuracy": 0.86,
+     "balanced_accuracy": 0.8055555555555557,
+     "macro_precision": 0.8357744107744107,
+     "macro_recall": 0.8055555555555557,
+     "macro_f1": 0.814582802818097,
+     "macro_auroc": 0.9687964200831849
+    }
+   },
+   "test": {
+    "threeClass": {
+     "n": 50,
+     "correct": 48,
+     "accuracy": 0.96,
+     "balanced_accuracy": 0.9527777777777778,
+     "macro_precision": 0.9665032679738562,
+     "macro_recall": 0.9527777777777778,
+     "macro_f1": 0.9584662413609782,
+     "macro_auroc": 0.9932899698340876
+    },
+    "sixClass": {
+     "n": 50,
+     "correct": 44,
+     "accuracy": 0.88,
+     "balanced_accuracy": 0.8444444444444444,
+     "macro_precision": 0.8540849673202614,
+     "macro_recall": 0.8444444444444444,
+     "macro_f1": 0.8436811726285409,
+     "macro_auroc": 0.9799394682115269
+    },
+    "sixClassConfusion": [
+     [
+      16,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      9,
+      1,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      6,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      0,
+      5,
+      0,
+      1
+     ],
+     [
+      0,
+      0,
+      0,
+      0,
+      5,
+      1
+     ],
+     [
+      1,
+      0,
+      1,
+      0,
+      1,
+      3
+     ]
+    ],
+    "threeClassAggregateArgmaxAccuracy": 0.88
+   },
+   "challenge": {
+    "n": 6,
+    "correct3Class": 6,
+    "correct6Class": 5
+   },
+   "stages": {
+    "val": [
+     {
+      "stage": "S1_Bird",
+      "n": 50,
+      "correct": 44,
+      "accuracy": 0.88,
+      "balancedAccuracy": 0.5,
+      "macroF1": 0.46808510638297873,
+      "auroc": 0.9356060606060606,
+      "negativeRecall": 0.0,
+      "positiveRecall": 1.0
+     },
+     {
+      "stage": "S2_Parrot",
+      "n": 44,
+      "correct": 42,
+      "accuracy": 0.9545454545454546,
+      "balancedAccuracy": 0.8333333333333333,
+      "macroF1": 0.8871794871794871,
+      "auroc": 0.9956140350877194,
+      "negativeRecall": 0.6666666666666666,
+      "positiveRecall": 1.0
+     },
+     {
+      "stage": "S3_Budgerigar",
+      "n": 38,
+      "correct": 34,
+      "accuracy": 0.8947368421052632,
+      "balancedAccuracy": 0.6666666666666666,
+      "macroF1": 0.7205882352941176,
+      "auroc": 0.9375,
+      "negativeRecall": 0.3333333333333333,
+      "positiveRecall": 1.0
+     },
+     {
+      "stage": "S4_Own_Budgerigar",
+      "n": 32,
+      "correct": 29,
+      "accuracy": 0.90625,
+      "balancedAccuracy": 0.75,
+      "macroF1": 0.806060606060606,
+      "auroc": 1.0,
+      "negativeRecall": 0.5,
+      "positiveRecall": 1.0
+     },
+     {
+      "stage": "S5_Himmel",
+      "n": 26,
+      "correct": 26,
+      "accuracy": 1.0,
+      "balancedAccuracy": 1.0,
+      "macroF1": 1.0,
+      "auroc": 1.0,
+      "negativeRecall": 1.0,
+      "positiveRecall": 1.0
+     }
+    ],
+    "test": [
+     {
+      "stage": "S1_Bird",
+      "n": 50,
+      "correct": 44,
+      "accuracy": 0.88,
+      "balancedAccuracy": 0.5,
+      "macroF1": 0.46808510638297873,
+      "auroc": 0.9242424242424242,
+      "negativeRecall": 0.0,
+      "positiveRecall": 1.0
+     },
+     {
+      "stage": "S2_Parrot",
+      "n": 44,
+      "correct": 40,
+      "accuracy": 0.9090909090909091,
+      "balancedAccuracy": 0.6666666666666666,
+      "macroF1": 0.725,
+      "auroc": 1.0,
+      "negativeRecall": 0.3333333333333333,
+      "positiveRecall": 1.0
+     },
+     {
+      "stage": "S3_Budgerigar",
+      "n": 38,
+      "correct": 36,
+      "accuracy": 0.9473684210526315,
+      "balancedAccuracy": 0.8333333333333333,
+      "macroF1": 0.8848484848484849,
+      "auroc": 1.0,
+      "negativeRecall": 0.6666666666666666,
+      "positiveRecall": 1.0
+     },
+     {
+      "stage": "S4_Own_Budgerigar",
+      "n": 32,
+      "correct": 31,
+      "accuracy": 0.96875,
+      "balancedAccuracy": 0.9166666666666667,
+      "macroF1": 0.9451114922813035,
+      "auroc": 0.9935897435897436,
+      "negativeRecall": 0.8333333333333334,
+      "positiveRecall": 1.0
+     },
+     {
+      "stage": "S5_Himmel",
+      "n": 26,
+      "correct": 26,
+      "accuracy": 1.0,
+      "balancedAccuracy": 1.0,
+      "macroF1": 1.0,
+      "auroc": 1.0,
+      "negativeRecall": 1.0,
+      "positiveRecall": 1.0
+     }
+    ]
+   }
+  }
+ }
+}

@@ -1,0 +1,83 @@
+{
+  "when": "2026-12-05T16:46:26.119Z",
+  "pass": 19,
+  "total": 19,
+  "results": [
+    {
+      "name": "第四分頁可開啟；中英文標題；預設 ConvNeXt-Tiny、可選 ResNet18；顯示兩個模型大小與離線說明",
+      "ok": true
+    },
+    {
+      "name": "Lazy Loading：進入網站、瀏覽各分頁、開啟第四分頁、選擇範例照片與切換模型都不請求任何階層模型分片、ONNX 或推論引擎",
+      "ok": true
+    },
+    {
+      "name": "選範例照片但不按執行：不顯示任何分數（沒有假機率）；上傳照片可用",
+      "ok": true
+    },
+    {
+      "name": "ResNet18 真實推論：載入進度（下載→驗證→初始化）、五個分類頭完整顯示、六類分數與 PyTorch 一致",
+      "ok": true
+    },
+    {
+      "name": "非鳥類影像：S1 偏低時仍完整顯示 S2–S5；最終答案＝六類 Argmax（不是三類合併 Argmax）；公式代入實際 p 值",
+      "ok": true
+    },
+    {
+      "name": "Hard／Soft 切換：不重新推論、不發出任何網路請求；Hard 顯示路徑與停止位置；五個分類頭仍完整保留",
+      "ok": true
+    },
+    {
+      "name": "Hard 與 Soft 結果不同時清楚說明差異（ResNet18＋both-02：Soft＝Non_Bird、Hard＝Mochi）",
+      "ok": true
+    },
+    {
+      "name": "ConvNeXt-Tiny（預設）：切換模型時清除舊結果；真實推論與 PyTorch 一致；Hard（non-bird-01）與 Soft 不同",
+      "ok": true
+    },
+    {
+      "name": "模型切換競態：ConvNeXt 下載到一半改選 ResNet18 → 舊下載被取消、不顯示 ConvNeXt 結果、ResNet18 正常完成",
+      "ok": true
+    },
+    {
+      "name": "ConvNeXt 載入失敗：清楚的錯誤、重新嘗試、改用 ResNet18 按鈕；不默默切換；失敗後 Session 與狀態被清理",
+      "ok": true
+    },
+    {
+      "name": "ConvNeXt 失敗後按「改用 ResNet18」：明確切換並標示 ResNet18",
+      "ok": true
+    },
+    {
+      "name": "推論階段失敗（例如影像無法解碼）→ 顯示錯誤與重新嘗試／改用 ResNet18，不顯示舊結果",
+      "ok": true
+    },
+    {
+      "name": "研究成果：兩種 Backbone 指標、挑戰測試集三類／六類、S1 負類 Recall 說明、原始 PyTorch 標示、不宣稱公平對照",
+      "ok": true
+    },
+    {
+      "name": "既有功能不退化：①②③ 分頁可開、④ 下方的教學模擬仍可操作；階層式 hier-lab 不在 dist",
+      "ok": true
+    },
+    {
+      "name": "手機版面（320px viewport 模擬，非真機）：結果頁無橫向捲動、表格與長條可讀",
+      "ok": true
+    },
+    {
+      "name": "手機版面（360px viewport 模擬，非真機）：結果頁無橫向捲動、表格與長條可讀",
+      "ok": true
+    },
+    {
+      "name": "手機版面（375px viewport 模擬，非真機）：結果頁無橫向捲動、表格與長條可讀",
+      "ok": true
+    },
+    {
+      "name": "手機版面（412px viewport 模擬，非真機）：結果頁無橫向捲動、表格與長條可讀",
+      "ok": true
+    },
+    {
+      "name": "頁面沒有 JavaScript 例外；全程只有同源 GET",
+      "ok": true
+    }
+  ]
+}

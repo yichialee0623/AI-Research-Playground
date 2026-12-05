@@ -9,7 +9,7 @@
   - **二元分類**：2×2 混淆矩陣與七種指標、受檢者分布視覺化、Accuracy 陷阱（模型 A vs B 與 6 種情境）、**ROC 曲線與 AUROC**（Threshold 滑桿、操作點、預測分數分布）、**觀念挑戰 Quiz**。
   - **多類別分類**：可互動 3×3／4×4 混淆矩陣（6 種預設情境、可自訂類別名稱與數值）、Overall Accuracy、各類別 One-vs-Rest 的 TP／FN／FP／TN 與 Precision／Recall／Specificity／F1、Macro／Micro／Weighted 平均（含公式、代入、白話解釋）、**合併為二元（高風險篩檢）**、**觀念挑戰 Quiz**。
   - **我們的研究成果**：獨立測試集正式成果（168 張、Accuracy 82.7%、Macro AUROC 0.948、高風險 Recall 91.6%），資料來源為 115 年 11 月 22 日領航專題成果報告書；五折交叉驗證（Macro AUROC 0.943 ± 0.018）是另一項實驗，獨立呈現。
-- **Part 2　AI Model Playground**：以 Himmel 與 Mochi 示範二元分類、多類別分類、YOLO 物件偵測與**階層式分類（動態架構圖＋路徑機率計算器＋口腔病灶研究對照）**，以及四種模型綜合比較。
+- **Part 2　AI Model Playground**：以 Himmel 與 Mochi 示範二元分類、多類別分類、YOLO 物件偵測與**階層式分類（真實推論：ConvNeXt-Tiny／ResNet18 五個分類頭、六類路徑機率、Hard／Soft 比較、研究成果；下方保留概念模擬）**。④ 的模型約 106 MiB／43 MiB，只在按下執行時才下載；**輕量離線 ZIP 不含階層式模型**，離線且尚未下載時 ④ 無法推論（見 `docs/HIERARCHICAL_MODEL.md`），以及四種模型綜合比較。
 
 > 目前為 **Simulation Mode｜教學模擬**：沒有載入任何模型，所有模型輸出皆為預設教學數值或人工標註範例，並在畫面上明確標示。
 > 本網站為教學用途，**不是醫療診斷工具**。
