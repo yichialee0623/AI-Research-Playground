@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>模型④ 推論測試頁（開發用）</title>
+<style>
+  body { font: 15px/1.6 system-ui, "Noto Sans TC", sans-serif; margin: 0 auto; padding: 16px; max-width: 760px; color: #1c2430; background: #fff; }
+  h1 { font-size: 1.2rem; } .note { color: #5b6573; font-size: .88rem; }
+  button, select { font: inherit; padding: 8px 14px; margin: 4px 6px 4px 0; min-height: 44px; }
+  progress { width: 100%; height: 14px; } table { border-collapse: collapse; width: 100%; margin: 8px 0; } td, th { border: 1px solid #d5dbe3; padding: 4px 8px; text-align: left; }
+  .bar { background: #e8edf3; height: 10px; border-radius: 5px; } .bar > i { display: block; height: 100%; background: #2b6cb0; border-radius: 5px; }
+  #err { color: #b42318; }
+</style>
+</head>
+<body>
+<h1>模型④ 階層式分類——推論測試頁</h1>
+<p class="note">開發用測試介面（不在網站導覽中，也不會被建置到正式網站）。只有按下「載入模型」才會下載模型分片；影像只在這個分頁的記憶體中處理，不會上傳。</p>
+<div>
+  <label for="model">模型</label>
+  <select id="model"><option value="convnext_tiny">ConvNeXt-Tiny（預設，約 106 MB）</option><option value="resnet18">ResNet18（輕量，約 43 MB）</option></select>
+  <button id="load" type="button">載入模型</button>
+</div>
+<progress id="prog" max="100" value="0" aria-label="模型下載進度"></progress>
+<div id="stage" role="status" aria-live="polite">尚未載入</div>
+<div id="err" role="alert"></div>
+<div><label for="file">選擇一張影像</label> <input id="file" type="file" accept="image/*"></div>
+<div id="result"></div>
+<script src="js/lib/preprocess.js"></script>
+<script src="js/lib/hier.js"></script>
+<script src="js/live.js"></script>
+<script src="js/live-hier.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); }, L = PG.LiveHier;
+  function stage(n, i) { $('stage').textContent = n === 'download' ? '下載模型分片中…（' + (i ? i.shard + '／' + i.shards : '') + '）' : n === 'verify' ? '驗證模型完整性（SHA-256）…' : '初始化推論引擎…'; }
+  $('load').onclick = function () {
+    $('err').textContent = ''; $('prog').value = 0; $('load').disabled = true;
+    L.load($('model').value, function (f) { $('prog').value = Math.round(f * 100); }, stage).then(function () {
+      $('stage').textContent = '就緒：' + L.currentModel + '（載入 ' + (L.stats.totalMs / 1000).toFixed(1) + ' 秒）'; $('prog').value = 100;
+    }, function (e) { $('err').textContent = e.message; $('stage').textContent = '載入失敗'; }).then(function () { $('load').disabled = false; });
+  };
+  $('file').onchange = function () {
+    var f = this.files[0]; if (!f) return; $('err').textContent = '';
+    L.predict(f).then(function (r) {
+      var rows = r.leafLabels.map(function (n, i) { return '<tr><td>' + n + (i === r.final.leafIndex ? ' ✔' : '') + '</td><td>' + (r.leafProbs[i] * 100).toFixed(1) + '%</td><td><div class="bar"><i style="width:' + (r.leafProbs[i] * 100) + '%"></i></div></td></tr>'; }).join('');
+      var st = r.stages.map(function (s) { return '<tr><td>' + s.stage + '</td><td>' + s.conditional.toFixed(3) + '</td><td>' + s.reach.toFixed(3) + '</td></tr>'; }).join('');
+      $('result').innerHTML = '<p>正式分類（六類路徑機率 Argmax）：<b id="final-leaf">' + r.final.leaf + '</b> → 三類：<b id="final-three">' + r.final.three + '</b>（' + (r.final.confidence * 100).toFixed(1) + '%）。Hard（0.5 門檻，對照）：' + r.hard.leaf + '。推論 ' + r.inferMs.toFixed(0) + ' ms。</p>' +
+        '<table><caption>六類路徑機率</caption>' + rows + '</table><table><caption>各階段分數（條件式／累積）</caption><tr><th>階段</th><th>條件式 p</th><th>累積</th></tr>' + st + '</table>';
+    }, function (e) { $('err').textContent = e.message; });
+  };
+})();
+</script>
+</body>
+</html>

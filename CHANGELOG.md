@@ -1,5 +1,9 @@
 # 版本紀錄
 
+## 未發布 — 模型④ 階層式分類 Phase 1（feature/hierarchical-classification-v1）
+- 新增 ConvNeXt-Tiny（預設）與 ResNet18 兩個階層式模型的 FP32 ONNX、無損分片（≤25 MiB）、`models/parrot_hier_spec.json`、`js/lib/hier.js`（六類路徑機率與 Hard／Soft）、`js/live-hier.js`（瀏覽器推論引擎）、開發用 `hier-lab.html`。**沒有前端分頁、尚未部署**；模型①②與既有頁面行為不變。
+- 詳見 `docs/HIERARCHICAL_MODEL.md`。
+
 ## V3.1.1 — 模型②效能表的手機版修正
 - 修正：手機寬度（360px 以下）時，模型②的「各類別成績」表與效能表比畫面寬，最右邊的欄位（F1-score、張數、數值）被切掉、需要在表格內左右滑動。改為縮小欄距與字級、標題可換行、「測試張數」縮短為「張數」；320–430px 全部完整可見、不需捲動。
 - 新增 E2E 回歸測試：在 320／340／360／375／390／412／430px 檢查三張表都不需要左右捲動、欄位都在畫面內（原本的視覺測試刻意略過表格捲動容器，所以沒有抓到）。

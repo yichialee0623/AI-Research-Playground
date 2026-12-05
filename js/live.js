@@ -139,6 +139,8 @@ window.PG = window.PG || {};
     };
   }
 
+  // 供其他推論引擎（模型④ js/live-hier.js）共用同一份已測試的環境檢查、SHA-256 與影像解碼；不改變模型①②的行為
+  PG.LiveUtil = { url: url, support: support, sha256Hex: sha256Hex, decode: decode };
   PG.Live = create('models/parrot_spec.json');     // 模型①：Himmel／Mochi 二分類
   PG.Live3 = create('models/parrot3_spec.json');   // 模型②：Himmel／Mochi／Others 三分類
 })();

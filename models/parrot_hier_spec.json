@@ -1,0 +1,185 @@
+{
+  "id": "parrot_hierarchical",
+  "version": "hier-v1",
+  "name": "階層式分類（Himmel／Mochi／Others，六類路徑機率）",
+  "defaultModel": "convnext_tiny",
+  "stages": [
+    "S1_Bird",
+    "S2_Parrot",
+    "S3_Budgerigar",
+    "S4_Own_Budgerigar",
+    "S5_Himmel"
+  ],
+  "stageLabels": [
+    "是鳥",
+    "是鸚鵡",
+    "是虎皮鸚鵡",
+    "是自家虎皮鸚鵡",
+    "是 Himmel"
+  ],
+  "leaves": [
+    "Himmel",
+    "Mochi",
+    "Other_Budgerigar",
+    "Other_Parrot",
+    "Other_Bird",
+    "Non_Bird"
+  ],
+  "threeClass": {
+    "labels": [
+      "Himmel",
+      "Mochi",
+      "Others"
+    ],
+    "map": [
+      0,
+      1,
+      2,
+      2,
+      2,
+      2
+    ]
+  },
+  "decision": {
+    "rule": "leaf-argmax",
+    "note": "正式分類＝六個葉節點路徑機率取 Argmax，再把後四類映射成 Others。不使用「先合併成三類分數再 Argmax」。"
+  },
+  "onnx": {
+    "input": "input",
+    "inputShape": [
+      "batch",
+      3,
+      224,
+      224
+    ],
+    "output": "logits",
+    "outputShape": [
+      "batch",
+      5
+    ],
+    "activation": "sigmoid（每個輸出各自套用，不是 Softmax）",
+    "runtime": "onnxruntime-web 1.31.1（WASM）"
+  },
+  "preprocess": {
+    "color": "RGB",
+    "mode": "letterbox",
+    "size": 224,
+    "padColor": [
+      124,
+      116,
+      104
+    ],
+    "mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "std": [
+      0.229,
+      0.224,
+      0.225
+    ],
+    "interpolation": "bilinear（PIL ImageOps.contain，縮小時含抗鋸齒）",
+    "exifOrientation": "apply",
+    "note": "與訓練程式的 eval 相同：ImageOps.exif_transpose → RGB → 等比例縮放到 224×224 內（contain, BILINEAR）→ 貼在以 ImageNet 平均色（124,116,104）補邊的 224×224 畫布正中央 → ToTensor → Normalize。與二分類不同：套用 EXIF 方向、不裁切（沒有 CenterCrop）。"
+  },
+  "models": {
+    "convnext_tiny": {
+      "label": "ConvNeXt-Tiny（預設）",
+      "role": "default",
+      "backbone": "torchvision ConvNeXt-Tiny（ImageNet 預訓練後微調），特徵維度 768，5 個獨立 Linear(768,1) 分類頭",
+      "sourceWeights": {
+        "bytes": 111354627,
+        "sha256": "3a044ba98035f560bf4f3605d964e618f45d0f3ff9d439314481497ce7fd1b79",
+        "parts": 5,
+        "note": "PyTorch 原始權重（分割檔合併）不在本 repository；僅公開轉換後的 ONNX 分片。"
+      },
+      "onnx": {
+        "file": "parrot_convnext_tiny_hier.onnx",
+        "bytes": 111393703,
+        "sha256": "0eb7f2fea705ed626357626a83a681b945a5d62999cae94d4353d9fa6647ccdd",
+        "opset": 17,
+        "shardMaxBytes": 26214400,
+        "shardCount": 5,
+        "shards": [
+          {
+            "file": "hier/convnext_tiny/parrot_convnext_tiny_hier.onnx.part001",
+            "bytes": 26214400,
+            "sha256": "f6d21bb4598dfea74bac8750015f6c6c86c87daf1a546a1225ae44b5d94fe999"
+          },
+          {
+            "file": "hier/convnext_tiny/parrot_convnext_tiny_hier.onnx.part002",
+            "bytes": 26214400,
+            "sha256": "d7322f0b3999e6e3c446561cad7c024c4afda7962cbed378f014255c5ba574e0"
+          },
+          {
+            "file": "hier/convnext_tiny/parrot_convnext_tiny_hier.onnx.part003",
+            "bytes": 26214400,
+            "sha256": "5185e69625cc69d900df732e48554aebfbbf37a48841bec0b4073463cf184f9e"
+          },
+          {
+            "file": "hier/convnext_tiny/parrot_convnext_tiny_hier.onnx.part004",
+            "bytes": 26214400,
+            "sha256": "75b5458d89d7f66708af8c9d782fa9f6a7fa891f8cce660bbee57fe94240e21f"
+          },
+          {
+            "file": "hier/convnext_tiny/parrot_convnext_tiny_hier.onnx.part005",
+            "bytes": 6536103,
+            "sha256": "8afd2ea31bcbb9ec8c4829a36701622a11ea86101d85352ec87ea85302e3eed1"
+          }
+        ]
+      },
+      "verification": {
+        "pytorchVsOnnxRuntime": {
+          "randomInputs": 200,
+          "maxAbsLogitError": 8.344650268554688e-7,
+          "meanAbsLogitError": 1.3337703420823742e-7,
+          "maxAbsLogitErrorBatch4": 2.980232238769531e-7,
+          "leafArgmaxAgree": "200/200",
+          "threeClassAgree": "200/200"
+        }
+      }
+    },
+    "resnet18": {
+      "label": "ResNet18（輕量替代／對照）",
+      "role": "lightweight",
+      "backbone": "torchvision ResNet18（ImageNet 預訓練後微調），特徵維度 512，5 個獨立 Linear(512,1) 分類頭",
+      "sourceWeights": {
+        "bytes": 44794171,
+        "sha256": "357888c81b04ce22098db2860cf797d46558f4424ac444e2cfe77bb7794f11ba",
+        "parts": 2,
+        "note": "PyTorch 原始權重（分割檔合併）不在本 repository；僅公開轉換後的 ONNX 分片。"
+      },
+      "onnx": {
+        "file": "parrot_resnet18_hier.onnx",
+        "bytes": 44709223,
+        "sha256": "bfa346c7f18c4aafc5e29e9e335572115da5fd12e9c0756a77c47150b2c83173",
+        "opset": 17,
+        "shardMaxBytes": 26214400,
+        "shardCount": 2,
+        "shards": [
+          {
+            "file": "hier/resnet18/parrot_resnet18_hier.onnx.part001",
+            "bytes": 26214400,
+            "sha256": "f05bbfbf261f3b73ea433a6b1d85d822aef09def8b57491371ad9dac6d05f748"
+          },
+          {
+            "file": "hier/resnet18/parrot_resnet18_hier.onnx.part002",
+            "bytes": 18494823,
+            "sha256": "a238e4d6b58cb5bf574b07409675383b0f8007a45975c04dfaa2b5fef23936de"
+          }
+        ]
+      },
+      "verification": {
+        "pytorchVsOnnxRuntime": {
+          "randomInputs": 200,
+          "maxAbsLogitError": 0.0000013113021850585938,
+          "meanAbsLogitError": 3.138389432777444e-7,
+          "maxAbsLogitErrorBatch4": 8.344650268554688e-7,
+          "leafArgmaxAgree": "200/200",
+          "threeClassAgree": "200/200"
+        }
+      }
+    }
+  }
+}

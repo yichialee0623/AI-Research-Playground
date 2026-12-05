@@ -1,0 +1,127 @@
+{
+  "when": "2026-12-05T16:27:45.906Z",
+  "pass": 16,
+  "total": 16,
+  "results": [
+    {
+      "name": "首頁與模型①②分頁不會下載模型④（規格檔與分片都不請求）",
+      "ok": true
+    },
+    {
+      "name": "ConvNeXt-Tiny：分片依序下載（5 片）、逐片＋合併 SHA-256 驗證、建立 Session；進度單調遞增",
+      "ok": true
+    },
+    {
+      "name": "ConvNeXt-Tiny：45 張影像——前處理張量與 PyTorch 逐位元相同；logits、六類機率、最終預測與 PyTorch 一致",
+      "ok": true
+    },
+    {
+      "name": "ConvNeXt-Tiny：單張與重複推論時間",
+      "ok": true
+    },
+    {
+      "name": "切換到 ResNet18：先釋放 ConvNeXt 的 Session（同時只保留一個）；45 張影像與 PyTorch 一致",
+      "ok": true
+    },
+    {
+      "name": "已載入的模型再次 load 不會重新下載；predict 的 Hard／Soft 共用同一份輸出",
+      "ok": true
+    },
+    {
+      "name": "分片被竄改（位元組改變）→ 重試 2 次後以 SHA-256 失敗拒絕載入；之後可重試成功",
+      "ok": true
+    },
+    {
+      "name": "分片大小不符（被截斷）→ 拒絕；HTTP 404 → 明確錯誤訊息",
+      "ok": true
+    },
+    {
+      "name": "暫時性網路中斷（第一次請求被中止）→ 自動重試成功",
+      "ok": true
+    },
+    {
+      "name": "持續離線 → 顯示可理解的網路錯誤訊息（不是原始例外），按重試可恢復",
+      "ok": true
+    },
+    {
+      "name": "合併後 SHA-256 檢查：規格檔的合併雜湊被改 → 拒絕載入（即使每個分片都正確）",
+      "ok": true
+    },
+    {
+      "name": "規格檔分片清單被破壞（順序錯誤）→ 直接拒絕，不下載任何分片",
+      "ok": true
+    },
+    {
+      "name": "連續呼叫 load 兩個不同模型：依序執行，最後只保留一個 Session；同模型並發只下載一次",
+      "ok": true
+    },
+    {
+      "name": "尚未載入就推論 → 明確錯誤；未知模型 id → 錯誤",
+      "ok": true
+    },
+    {
+      "name": "測試頁介面：選擇模型、載入、上傳一張影像後顯示六類分數與最終分類（無 null／NaN）",
+      "ok": true
+    },
+    {
+      "name": "隱私：全程只有同源 GET、沒有請求本文、沒有任何影像上傳、沒有寫入瀏覽器儲存空間",
+      "ok": true
+    }
+  ],
+  "perf": {
+    "convnext": {
+      "onnxBytes": 111393703,
+      "shards": 5,
+      "downloadVerifyMs": 854,
+      "sessionCreateMs": 813,
+      "totalLoadMs": 1667,
+      "rssBeforeMB": 424,
+      "rssPeakDuringLoadMB": 1013,
+      "rssAfterLoadMB": 942,
+      "consistency": {
+        "images": 45,
+        "tensorBitExact": 45,
+        "maxAbsLogitDiffVsPyTorch": 0.0000030994415283203125,
+        "maxAbsLeafProbDiffVsPyTorch": 3.126408062437136e-7,
+        "leafArgmaxSame": 45,
+        "threeClassSame": 45
+      },
+      "inferFirstMs": 566,
+      "inferRepeat20": {
+        "medianMs": 484.2,
+        "minMs": 447.4,
+        "maxMs": 612.4
+      }
+    },
+    "resnet18": {
+      "onnxBytes": 44709223,
+      "shards": 2,
+      "downloadVerifyMs": 360,
+      "sessionCreateMs": 40,
+      "totalLoadMs": 400,
+      "rssBeforeSwitchMB": 824,
+      "rssPeakDuringSwitchMB": 935,
+      "consistency": {
+        "images": 45,
+        "maxAbsLogitDiffVsPyTorch": 0.0000030994415283203125,
+        "maxAbsLeafProbDiffVsPyTorch": 3.6858568375208733e-7,
+        "leafArgmaxSame": 45,
+        "threeClassSame": 45
+      },
+      "inferFirstMs": 155,
+      "inferRepeat20": {
+        "medianMs": 173.3,
+        "minMs": 153.6,
+        "maxMs": 228.5
+      }
+    },
+    "rssAfterSwitchMB": 829,
+    "env": {
+      "chromium": "158.0.8127.36",
+      "cpus": 4,
+      "cpuModel": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+      "runtime": "onnxruntime-web 1.31.1 WASM（單執行緒）",
+      "note": "桌面 headless Chromium 實測；不是手機。"
+    }
+  }
+}

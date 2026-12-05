@@ -7,11 +7,12 @@
     "build": "node scripts/build.mjs",
     "serve": "node scripts/serve.mjs dist 8080",
     "dev": "node scripts/serve.mjs . 8080",
-    "test:unit": "node --test tests/unit.test.cjs tests/unit.v2.test.cjs tests/unit.v21.test.cjs tests/unit.v23.test.cjs tests/unit.v303.test.cjs tests/unit.v305.test.cjs",
+    "test:unit": "node --test tests/unit.test.cjs tests/unit.v2.test.cjs tests/unit.v21.test.cjs tests/unit.v23.test.cjs tests/unit.v303.test.cjs tests/unit.v305.test.cjs tests/unit.hier.test.cjs",
     "test:e2e": "node tests/e2e.cjs",
     "package": "bash scripts/make-offline-zip.sh",
     "test:visual": "node tests/visual.cjs",
     "test:live": "node tests/live.cjs",
-    "test": "npm run test:unit && npm run build && npm run test:e2e"
+    "test": "npm run test:unit && npm run build && npm run test:e2e",
+    "test:hier": "node tests/hier.cjs"
   }
 }
