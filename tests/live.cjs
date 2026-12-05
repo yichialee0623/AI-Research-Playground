@@ -166,6 +166,78 @@ const clean = async (page, where) => { const b = await junk(page); if (b.length)
     }
     await ctx.close();
   });
+  // ================= 模型②：Himmel／Mochi／Others 三分類 =================
+  const ref3 = JSON.parse(fs.readFileSync(path.join(FX, 'parrot3_ref.json'), 'utf8')), spec3 = JSON.parse(fs.readFileSync(path.join(ROOT, 'models/parrot3_spec.json'), 'utf8')), res3 = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/SAMPLE_INFERENCE_RESULTS_3CLASS.json'), 'utf8'));
+  const mime = (n) => (n.endsWith('png') ? 'image/png' : 'image/jpeg'), onnx3 = () => log.filter((r) => /parrot_resnet18_3class\.onnx$/.test(r.path)).length, onnx2 = () => log.filter((r) => /parrot_resnet18\.onnx$/.test(r.path)).length;
+  await t('V3.1 模型②（三分類）API：17 張合成影像（PNG／JPEG／極寬／極高／極小／EXIF 方向 1–8）的輸入張量與 PyTorch（訓練程式實際的前處理）逐位元一致，機率與 logits 一致', async () => {
+    const { ctx, p } = await newPage(); await p.goto(base); await p.evaluate(() => PG.Live3.load()); let worstP = 0, worstL = 0, n = 0;
+    for (const name of Object.keys(ref3.images)) {
+      const r = await p.evaluate(async ([b64, mime]) => { const u = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)); const o = await PG.Live3.predict(new Blob([u], { type: mime }), { debug: true }); return { probs: o.probs, logits: o.logits, labels: o.labels, size: o.size, pred: o.predicted, mode: o.preprocessMode, o: o.exifOrientation, applied: o.exifApplied, undone: o.exifUndone, sha: o.debug.tensorSha }; }, [fx(name).toString('base64'), mime(name)]);
+      const e = ref3.images[name]; n++; eq(JSON.stringify(r.labels), JSON.stringify(ref3.classes), name + ' 類別順序'); eq(r.mode, 'letterbox'); eq(r.sha, e.tensorSha, name + '：瀏覽器的輸入張量必須與訓練程式的前處理逐位元一致');
+      eq(r.size.w + 'x' + r.size.h, e.size.join('x'), name + '：影像方向必須與 PIL exif_transpose 後相同（三分類套用 EXIF）'); eq(r.pred, e.predicted, name + ' 預測類別');
+      const dp = Math.max(...r.probs.map((v, i) => Math.abs(v - e.probabilities[ref3.classes[i]]))), dl = Math.max(...r.logits.map((v, i) => Math.abs(v - e.logits[i]))); worstP = Math.max(worstP, dp); worstL = Math.max(worstL, dl);
+      ok(dp < 1e-5 && dl < 1e-4, `${name}：機率差 ${dp}、logits 差 ${dl}`); ok(Math.abs(r.probs.reduce((a, b) => a + b, 0) - 1) < 1e-6, 'Softmax 總和');
+      if (/^exif_o[2-8]\.jpg$/.test(name)) ok(r.o > 1 && (r.applied || !r.undone), name + ' EXIF 方向 ' + r.o + ' 已套用');
+    }
+    eq(n, 17); console.log('   模型② 瀏覽器 ONNX vs PyTorch：最大機率差 ' + worstP.toExponential(2) + '、最大 logits 差 ' + worstL.toExponential(2)); await ctx.close();
+  });
+  await t('V3.1 模型②介面流程：進入頁面不下載模型；按下按鈕才下載（只下載三分類模型，不影響二分類）；顯示三個分數、限制警告與模型效能；兩個模型各自獨立載入', async () => {
+    const { ctx, p } = await newPage(); const a0 = onnx2(), b0 = onnx3(); await p.goto(base + '#/model/multi'); await p.waitForSelector('#m3-perf'); await p.waitForTimeout(300);
+    eq(onnx2(), a0, '進入模型②頁面不得下載二分類模型'); eq(onnx3(), b0, '進入模型②頁面不得下載三分類模型'); eq(await p.locator('.prog, #live-final').count(), 0);
+    await p.locator('#live-file').setInputFiles(path.join(FX, 'synth_wide.png')); await p.waitForSelector('#live-run:not([disabled])'); eq(onnx3(), b0, '選好影像後、按按鈕前不下載'); await p.screenshot({ path: path.join(SHOT, '36-multi-consent.png'), fullPage: true });
+    await p.click('#live-load'); await p.waitForSelector('#live-final', { timeout: 120000 }); eq(onnx3(), b0 + 1, '只下載一次三分類模型'); eq(onnx2(), a0, '沒有下載二分類模型');
+    const pc = await p.locator('#live-out .prog b').evaluateAll((bs) => bs.map((b) => +b.dataset.p * 100)), e = ref3.images['synth_wide.png']; eq(pc.length, 3); ok(Math.abs(pc.reduce((a, b) => a + b, 0) - 100) < 1e-4, '三個分數總和 100%');
+    ok(Math.abs(pc[2] - e.probabilities.Others * 100) < 1e-3, `畫面 Others ${pc[2]} vs PyTorch ${e.probabilities.Others * 100}`); eq((await p.locator('#live-out .prog span').allInnerTexts()).map((x) => x.replace(' ★', '')).join(), 'Himmel,Mochi,Others');
+    const out = await p.locator('#live-out').innerText(); ok(out.includes('模型最終預測：' + e.predicted) && out.includes('（分數 ') && !out.includes('（信心 '), '三分類使用「分數」而非「信心」：' + out.slice(0, 120));
+    eq(await p.locator('#live-out .callout.warn').count(), 2, '單標籤＋分數不是確定答案'); eq(await p.locator('#live-out .callout.bad').count(), 1, '封閉集合'); const sl = await p.locator('#live-singlelabel').innerText(); ok(sl.includes('單標籤') && sl.includes('兩隻鳥同時入鏡') && sl.includes('結果不可靠'), sl);
+    ok((await p.locator('#live-closedset').innerText()).includes('Others 是用特定的「其他」影像訓練出來的類別，不是「所有沒看過的東西」'), 'Others 的意義'); ok((await p.locator('#live-notcertain').innerText()).includes('不是絕對確定的機率'), 'Softmax 不是絕對確定');
+    ok((await p.locator('#live-out').innerText()).includes('900×300'), '顯示影像尺寸'); await clean(p, '模型②結果'); await p.screenshot({ path: path.join(SHOT, '37-multi-result.png'), fullPage: true });
+    // 二分類沒有被影響，而且是各自獨立載入
+    const ready = await p.evaluate(() => [PG.Live.isReady(), PG.Live3.isReady()]); eq(ready.join(), 'false,true', '只有三分類模型已載入');
+    await p.click('#t2-tab-binary'); await p.waitForSelector('#live-binary'); ok(await p.locator('#live-load').isEnabled(), '二分類仍需自己載入'); await p.click('#live-run'); await p.waitForSelector('#live-final', { timeout: 120000 });
+    eq(onnx2(), a0 + 1, '二分類下載自己的模型'); eq(onnx3(), b0 + 1, '三分類不重複下載'); eq((await p.evaluate(() => [PG.Live.isReady(), PG.Live3.isReady()])).join(), 'true,true');
+    const bin = (await p.locator('#live-out .prog b').evaluateAll((bs) => bs.map((b) => +b.dataset.p))), e2 = ref.images['synth_wide.png'] || null; eq(bin.length, 2, '二分類仍是兩個輸出');
+    await p.click('#t2-tab-multi'); await p.waitForSelector('#live-final', { timeout: 60000 }); eq(onnx3(), b0 + 1, '回到三分類：已載入，自動推論，不再下載'); await clean(p, '回到模型②'); await ctx.close();
+  });
+  await t('V3.1 模型②：21 張公開範例照片逐張推論，與 PyTorch（訓練程式的實際前處理）一致；人工標記與模型預測分開；限制說明正確；不修改任何分數', async () => {
+    const man = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/samples/manifest.json'), 'utf8')), byId = Object.fromEntries(res3.samples.map((r) => [r.id, r])); eq(res3.samples.length, 21);
+    const names = { himmel: 'Himmel', mochi: 'Mochi', both: 'Himmel 與 Mochi 同框', 'other-bird': '其他鳥類', 'empty-cage': '空鳥籠', 'non-bird': '非鳥類物品' }, { ctx, p } = await newPage(); await p.goto(base + '#/model/multi'); await p.waitForSelector('.sthumb'); let worst = 0;
+    for (let i = 0; i < man.samples.length; i++) {
+      const s = man.samples[i]; await p.click(`[data-sample="${s.id}"]`); if (i === 0) { await p.waitForSelector('#live-run:not([disabled])'); eq(await p.locator('#live-final').count(), 0, '點選照片不自動下載或推論'); await p.click('#live-run'); }
+      await p.waitForFunction((id) => document.querySelector(`[data-sample="${id}"]`).getAttribute('aria-pressed') === 'true' && document.querySelector('#live-final') && document.querySelector('#live-truth'), s.id, { timeout: 120000 }); await p.waitForTimeout(80);
+      const pc = await p.locator('#live-out .prog b').evaluateAll((bs) => bs.map((b) => +b.dataset.p)), e = byId[s.id]; const d = Math.max(...pc.map((v, k) => Math.abs(v - e.probs[k]))); worst = Math.max(worst, d); ok(d < 1e-5, `${s.id}：瀏覽器 ${pc} vs PyTorch ${e.probs}`);
+      eq((await p.locator('#live-final b').innerText()).trim(), e.predicted, s.id + ' 預測類別'); ok((await p.locator('#live-truth').innerText()).includes(names[s.category]), s.id + ' 人工標記'); ok(await p.evaluate(() => { const f = document.getElementById('live-final'), t = document.getElementById('live-truth'); return !f.contains(t) && !t.contains(f); }), '標記與預測是不同區塊');
+      const demo = await p.locator('#live-closed-demo').count(); eq(demo, ['himmel', 'mochi'].includes(s.category) ? 0 : 1, s.id + ' 限制展示'); if (demo && s.category !== 'both') { const dt = await p.locator('#live-closed-demo').innerText(); ok(dt.includes('三分類模型有 Others 可選') && dt.includes('不是所有沒看過的東西') && dt.includes('沒有做任何修改') && !dt.includes('沒有「都不是」'), s.id + '：三分類不得套用二分類的「沒有都不是可選」說明：' + dt); }
+      const txt = await p.locator('#live-out').innerText(); ok(!/100\.0%|(^|[^\d.])0\.0%/.test(txt), s.id + '：不得顯示 100.0%／0.0%'); eq(await p.locator('#live-out .callout.warn').count(), 2); eq(await p.locator('#live-out .callout.bad').count(), 1); await clean(p, s.id);
+    }
+    console.log('   模型② 21 張範例：瀏覽器 vs PyTorch 最大機率差 ' + worst.toExponential(2));
+    // 與「自行上傳同一個檔案」結果相同（範例照片與上傳走同一條路，網站不修改分數）
+    const first = man.samples[0]; await p.click(`[data-sample="${first.id}"]`); await p.waitForFunction((id) => document.querySelector(`[data-sample="${id}"]`).getAttribute('aria-pressed') === 'true' && document.querySelector('#live-final') && document.querySelector('#live-truth'), first.id, { timeout: 60000 }); await p.waitForTimeout(100); const via = await p.locator('#live-out .prog b').evaluateAll((bs) => bs.map((b) => b.dataset.p));
+    await p.locator('#live-file').setInputFiles(path.join(ROOT, 'assets/samples', first.file)); await p.waitForFunction(() => !document.querySelector('#live-truth') && document.querySelector('#live-final')); await p.waitForTimeout(100);
+    eq((await p.locator('#live-out .prog b').evaluateAll((bs) => bs.map((b) => b.dataset.p))).join(), via.join(), '範例照片與上傳同一檔案的分數必須完全相同'); await ctx.close();
+  });
+  await t('V3.1 模型②完整性與錯誤處理：模型被竄改（改 1 byte）→ SHA-256 拒絕；HTTP 500 → 重試可恢復；長寬比過於極端的影像 → 友善提示；損毀圖片不當機；二分類不受影響', async () => {
+    const bytes = Buffer.from(fs.readFileSync(path.join(ROOT, 'models/parrot_resnet18_3class.onnx'))); bytes[Math.floor(bytes.length / 2)] ^= 1;
+    let { ctx, p } = await newPage(); await p.route('**/models/parrot_resnet18_3class.onnx', (r) => r.fulfill({ contentType: 'application/octet-stream', body: bytes })); await p.goto(base + '#/model/multi'); await upload(p, 'synth_square.png'); await p.click('#live-run');
+    await p.waitForSelector('.callout.bad[role=alert]', { timeout: 120000 }); let tx = await p.locator('#live-multi').innerText(); ok(tx.includes('SHA-256') && tx.includes('已拒絕載入'), '完整性錯誤：' + tx.slice(0, 120)); eq(await p.locator('.prog, #live-final').count(), 0, '不產生任何預測'); await ctx.close();
+    let mode = 'http500'; ({ ctx, p } = await newPage()); await p.route('**/models/parrot_resnet18_3class.onnx', (r) => mode === 'http500' ? r.fulfill({ status: 500, body: 'x' }) : r.continue()); await p.goto(base + '#/model/multi'); await upload(p, 'synth_square.png'); await p.click('#live-run');
+    await p.waitForSelector('.callout.bad[role=alert]'); ok((await p.locator('#live-multi').innerText()).includes('HTTP 500'), 'HTTP 500 訊息'); mode = 'ok'; await p.click('#live-retry'); await p.waitForSelector('#live-final', { timeout: 120000 }); await clean(p, '重試後');
+    // 極端長寬比（1000:1）：以瀏覽器 canvas 產生 4000×4 的 PNG
+    const big = await p.evaluate(async () => { const c = document.createElement('canvas'); c.width = 4000; c.height = 4; c.getContext('2d').fillRect(0, 0, 4000, 4); return Array.from(new Uint8Array(await (await new Promise((r) => c.toBlob(r))).arrayBuffer())); });
+    await p.locator('#live-file').setInputFiles({ name: 'wide.png', mimeType: 'image/png', buffer: Buffer.from(big) }); await p.waitForSelector('.callout.bad[role=alert]'); tx = await p.locator('#live-out').innerText(); ok(tx.includes('長寬比過於極端') && tx.includes('448'), '極端長寬比提示：' + tx); eq(await p.locator('#live-out .prog').count(), 0, '不產生假輸出');
+    await p.locator('#live-file').setInputFiles({ name: 'bad.png', mimeType: 'image/png', buffer: Buffer.from('this is not an image') }); await p.waitForSelector('.callout.bad[role=alert]'); await upload(p, 'synth_portrait.png'); await p.waitForSelector('#live-final', { timeout: 60000 });
+    const e = ref3.images['synth_portrait.png'], pc = await p.locator('#live-out .prog b').evaluateAll((bs) => bs.map((b) => +b.dataset.p)); ok(Math.abs(pc[0] - e.probabilities.Himmel) < 1e-5, '錯誤後仍可繼續使用'); await ctx.close();
+  });
+  await t('V3.1 隱私（模型②）：所有請求皆為同源 GET、無請求本文、網址不含影像；推論後沒有任何儲存；影像不離開瀏覽器', async () => {
+    const { ctx, p } = await newPage({ serviceWorkers: 'allow' }); const reqs = []; p.on('request', (r) => reqs.push({ url: r.url(), method: r.method(), body: r.postData() }));
+    await p.goto(base + '#/model/multi'); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await p.waitForSelector('#live-file', { state: 'attached' }); await upload(p, 'synth_exif6.jpg'); await p.click('#live-run'); await p.waitForSelector('#live-final', { timeout: 120000 });
+    await p.click('[data-sample="mochi-04"]'); await p.waitForSelector('#live-truth'); await p.waitForTimeout(400);
+    ok(reqs.length > 5, '有紀錄到請求'); for (const r of reqs) { ok(r.method === 'GET', '非 GET：' + r.method + ' ' + r.url); ok(r.body == null, '請求不得帶本文：' + r.url); ok(r.url.startsWith(origin) || r.url.startsWith('blob:' + origin), '外部網址：' + r.url); ok(!/synth_|\.heic/i.test(new URL(r.url).pathname), '請求網址含影像名稱：' + r.url); ok(!r.url.startsWith('data:'), 'data: 網址'); }
+    const s = await p.evaluate(async () => { const o = { ls: Object.keys(localStorage), ss: Object.keys(sessionStorage), idb: indexedDB.databases ? (await indexedDB.databases()).map((d) => d.name) : [], caches: {}, dataImgs: document.querySelectorAll('img[src^="data:"]').length, canvases: document.querySelectorAll('canvas').length }; for (const k of await caches.keys()) o.caches[k] = (await (await caches.open(k)).keys()).map((r) => new URL(r.url).pathname); return o; });
+    ok(s.ls.every((k) => ['pg-theme', 'pg-concise'].includes(k)), 'localStorage：' + s.ls); eq(s.ss.length, 0); eq(s.idb.length, 0); eq(s.dataImgs, 0); eq(s.canvases, 0, '殘留 canvas');
+    for (const [k, urls] of Object.entries(s.caches)) { ok(/^(pg-|live-assets-)/.test(k), '非預期 cache：' + k); for (const u of urls) ok(!/synth_|blob:|data:/.test(u) && !(/\.jpe?g$/.test(u) && !/^\/assets\/samples\/[\w-]+\.jpg$/.test(u)), 'cache 含影像：' + u); }
+    ok(Object.values(s.caches).flat().some((u) => /parrot_resnet18_3class\.onnx$/.test(u)), '三分類模型（公開）被快取供離線使用'); ok(!log.some((r) => r.method !== 'GET'), '伺服器端看到非 GET 請求'); await ctx.close();
+  });
   await t('隱私：整個流程沒有任何影像外傳——所有請求皆為同源 GET、無請求本文、網址不含影像名稱或 blob/data', async () => {
     const { ctx, p } = await newPage(); const reqs = []; p.on('request', (r) => reqs.push({ url: r.url(), method: r.method(), body: r.postData() }));
     await p.goto(base + '#/model/binary'); await upload(p, 'synth_exif6.jpg'); await p.click('#live-run'); await p.waitForSelector('#live-final', { timeout: 120000 });
@@ -218,9 +290,8 @@ const clean = async (page, where) => { const b = await junk(page); if (b.length)
     const { ctx, p } = await newPage({ viewport: { width: 375, height: 780 }, isMobile: true, hasTouch: true }); await p.goto(base + '#/model/binary'); await upload(p, 'synth_portrait.png'); await p.locator('#live-run').tap(); await p.waitForSelector('#live-final', { timeout: 120000 });
     eq(await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth <= 1), true, '橫向溢出'); await p.screenshot({ path: path.join(SHOT, '28-live-phone.png'), fullPage: true }); await ctx.close();
   });
-  await t('其他模型（多類別、YOLO、階層式）上傳後仍不產生假機率；二元分類預設為真實推論，切換到教學模擬才使用示範影像', async () => {
-    const { ctx, p } = await newPage(); await p.goto(base + '#/model/multi'); await upload(p, 'synth_square.png'); await p.waitForSelector('.callout.warn'); ok((await p.locator('.panel').innerText()).includes('無法執行真實辨識'), 'multi'); eq(await p.locator('.prog').count(), 0);
-    await p.click('#t2-tab-yolo'); await p.waitForSelector('.callout.warn'); ok((await p.locator('.panel').innerText()).includes('無法執行真實辨識'), 'yolo');
+  await t('YOLO、階層式上傳後仍不產生假機率；二元分類預設為真實推論，切換到教學模擬才使用示範影像', async () => {
+    const { ctx, p } = await newPage(); await p.goto(base + '#/model/yolo'); await upload(p, 'synth_square.png'); await p.waitForSelector('.callout.warn'); ok((await p.locator('.panel').innerText()).includes('無法執行真實辨識'), 'yolo'); eq(await p.locator('.prog').count(), 0);
     await p.locator('.thumb', { hasText: 'Himmel' }).first().click(); await p.click('#t2-tab-binary'); await p.waitForSelector('#live-binary'); eq(await p.locator('.prog').count(), 0, '預設為真實推論，沒有預設機率'); eq(await p.locator('.badge.sim').count(), 0);
     await p.click('#bin-mode-sim'); await p.waitForSelector('.badge.sim'); eq(await p.locator('#live-binary').count(), 0, '教學模擬不使用真實推論'); ok((await p.locator('.panel').innerText()).includes('教學模擬'), '示範影像為教學模擬'); await ctx.close();
   });

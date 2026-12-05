@@ -40,3 +40,15 @@ UI 只透過 `PG.Inference.predict(modelId, input)`（`js/inference.js`）取得
 - 前處理逐位元等價於訓練時的 PIL＋torchvision（原始碼規則、EXIF 還原、驗證方式見 TEST_REPORT）。
 - Service Worker：模型與 WASM 不預先快取，首次使用後以 `live-assets-v1` 快取（改版不清除）。
 - 隱私：影像不外傳、不儲存；由 `tests/live.cjs` 與 `tests/unit.v23.test.cjs` 自動檢查。
+
+## V3.1 已實作：模型②——Himmel／Mochi／Others ResNet18 三分類（瀏覽器端 ONNX）
+**決策**：沿用模型①的技術方案（ONNX Runtime Web、WASM 單執行緒、延遲載入、SHA-256 驗證、Service Worker 執行期快取）。`js/live.js` 以 `create(specPath)` 建立各自獨立的實例：`PG.Live`＝模型①（`models/parrot_spec.json`）、`PG.Live3`＝模型②（`models/parrot3_spec.json`）；`js/inference.js` 的 `LiveAdapter` 依 `modelId` 導向對應實例（`binary`→`PG.Live`、`multi`→`PG.Live3`）。YOLO、階層式仍為教學模擬。
+
+**權重與轉換**（權重與轉換腳本在 repository 之外）：研究者提供的 `parrot_resnet18_3class_best.pt` 由兩個分割檔依序以二進位合併（44,786,699 bytes，SHA-256 `5a8e1372…`），以 `torch.load(weights_only=True)`＋`load_state_dict(strict=True)` 載入 ResNet18（fc = Linear(512, 3)）驗證（122 個張量、形狀全部一致）。轉成 ONNX：opset 17、輸入 `input`（batch×3×224×224）、輸出 `logits`（batch×3）、FP32；44,702,710 bytes，SHA-256 `3281e13a…`。PyTorch vs ONNX Runtime：300 組隨機輸入 logits 最大誤差 1.43e-06、Softmax 最大誤差 3.6e-07、預測 300/300 一致；批次 8 誤差 9.5e-07。
+
+**前處理（以訓練程式為準，與模型①不同）**：`read_image`＝`ImageOps.exif_transpose` → `convert("RGB")`；`Letterbox`＝`ImageOps.contain(im, (224, 224), BILINEAR)` → 貼在以 `round(mean×255)＝(124,116,104)` 填滿的 224×224 畫布中央（偏移 `(224−w)//2`、`(224−h)//2`）；之後 `ToTensor` → `Normalize(ImageNet)`；推論時 Softmax。**沒有 CenterCrop、沒有 Resize(256)**。規格檔以 `preprocess.mode = "letterbox"`、`exifOrientation = "apply"` 表示，`js/live.js` 依規格選擇流程。
+- 縮放沿用 `Preprocess.resizePIL`（逐位元對齊 Pillow）；新增 `containSize`（Pillow `ImageOps.contain` 的尺寸計算與 banker's rounding）、`letterbox`、`applyExifOrientation`（PIL `exif_transpose` 的 8 種轉置）。
+- EXIF：瀏覽器解碼時通常已套用方向（`browserAppliesExif` 探針），直接使用；若瀏覽器沒套用才自行轉置。二分類相反（訓練時不套用 EXIF，需還原成儲存方向）。
+- 長寬比超過約 448:1：PIL 的 contain 會得到 0 像素，貼上為空操作，訓練程式會得到「整張都是補邊色」的張量。網站不複製這個行為，改為顯示「影像的長寬比過於極端」。
+
+**驗證**（`node tests/live.cjs`、`node --test tests/unit.v305.test.cjs`）：參考資料由 `tests/fixtures/make_fixtures_3class.py` 以 AST 擷取並**執行訓練程式本身的** `read_image`／`Letterbox`／`transforms_for` 產生（不是重新實作）。344 種尺寸的逐階段 SHA-256（contain 尺寸、縮放、補邊畫布、ToTensor、Normalize）全等；17 張合成影像（含 EXIF 方向 1–8）瀏覽器輸入張量雜湊與 PyTorch 逐位元相同，機率最大差 6.9e-07；21 張公開範例照片最大差 7.6e-07。

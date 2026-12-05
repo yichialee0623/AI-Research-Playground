@@ -123,11 +123,13 @@ const overflow = async () => page.evaluate(() => document.documentElement.scroll
     await page.locator('.thumb', { hasText: '貓咪' }).click(); await page.click('#t2-tab-hier'); eq(await page.locator('button', { hasText: '載入目前影像的教學數值' }).count(), 0, '正式模型模式不提供載入鸚鵡數值'); await page.locator('.seg button', { hasText: '鸚鵡教學類比' }).click(); await page.locator('button', { hasText: '載入目前影像的教學數值' }).click();
     eq(await page.locator('#sl-p1').inputValue(), '3'); await page.locator('button', { hasText: '回到預設' }).click(); eq(await page.locator('#sl-p1').inputValue(), '95'); await page.locator('.seg button', { hasText: '本研究正式模型' }).click();
   });
-  await t('模型一二：封閉集合警示、機率總和 100%', async () => {
+  await t('模型一（教學模擬）：封閉集合警示；模型二：單標籤與封閉集合限制在推論前就已揭露', async () => {
     await page.click('#t2-tab-binary'); await page.click('#bin-mode-sim'); await page.locator('.thumb', { hasText: '貓咪' }).click(); await page.waitForSelector('.final');
     let txt = await page.locator('.stack').first().innerText(); ok(txt.includes('仍然必須在 Himmel 與 Mochi'), '封閉集合說明'); ok(txt.includes('高預測信心不等於'), '信心說明');
-    await page.click('#t2-tab-multi'); await page.waitForSelector('.final'); txt = await page.locator('.stack').first().innerText(); ok(txt.includes('不代表能正確處理所有未知影像'), 'Others 限制說明');
-    const sums = await page.locator('.prog b').allInnerTexts(); ok(Math.abs(sums.reduce((a, b) => a + parseFloat(b), 0) - 100) < 0.2, '機率總和 ' + sums);
+    await page.click('#t2-tab-multi'); await page.waitForSelector('#live-multi'); await page.waitForSelector('#m3-limits');
+    eq(await page.locator('.prog, .final').count(), 0, '模型二：沒有影像時不得顯示任何機率或預測');
+    ok((await page.locator('#live-howto-extra').innerText()).includes('單標籤') && (await page.locator('#live-howto-extra').innerText()).includes('兩隻鳥同時入鏡'), '兩隻鳥同框的提醒（上傳說明處）');
+    const lim = await page.locator('#m3-limits').innerText(); for (const k of ['單標籤分類', '封閉集合', 'Others 是用', 'Softmax 分數', '不是正確機率', '不代表絕對確定']) ok(lim.includes(k), '模型二限制缺少：' + k);
   });
   await t('YOLO：同框顯示 2 個邊界框，且標示人工標註（非真實推論）', async () => {
     await page.click('#t2-tab-yolo'); await page.locator('.thumb', { hasText: '同框' }).click(); await page.waitForSelector('.imgbox rect[stroke]');
@@ -139,7 +141,8 @@ const overflow = async () => page.evaluate(() => document.documentElement.scroll
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
     await page.locator('.upload-btn input').setInputFiles({ name: 'test.png', mimeType: 'image/png', buffer: png });
     await page.click('#t2-tab-binary'); await page.click('#bin-mode-live'); await page.waitForSelector('#live-binary'); eq(await page.locator('.prog').count(), 0, '二元分類上傳後在使用者同意前不應有機率'); ok((await page.locator('.panel').innerText()).includes('不會上傳到任何伺服器'), '隱私說明'); ok(!(await page.locator('.panel').innerText()).includes('教學模擬結果'), '不得標示為教學模擬結果');
-    for (const sub of ['multi', 'yolo']) { await page.click('#t2-tab-' + sub); await page.waitForSelector('.callout.warn'); const txt = await page.locator('.stack').first().innerText(); ok(txt.includes('無法執行真實辨識'), sub); eq(await page.locator('.prog').count(), 0, sub + ' 不應有機率長條'); }
+    await page.click('#t2-tab-multi'); await page.waitForSelector('#live-multi'); eq(await page.locator('.prog').count(), 0, '模型二：上傳後在使用者同意前不應有機率'); ok(await page.locator('#live-input img[alt^="使用者上傳"]').count() === 1, '模型二沿用已上傳的影像預覽'); ok(await page.locator('#live-run').isEnabled(), '模型二可執行'); eq(await page.getAttribute('#modePill', 'data-mode'), 'live');
+    for (const sub of ['yolo']) { await page.click('#t2-tab-' + sub); await page.waitForSelector('.callout.warn'); const txt = await page.locator('.stack').first().innerText(); ok(txt.includes('無法執行真實辨識'), sub); eq(await page.locator('.prog').count(), 0, sub + ' 不應有機率長條'); }
     ok(await page.locator('.imgbox img').count() >= 1, '預覽');
     await page.locator('.thumb', { hasText: 'Himmel' }).first().click();
   });
@@ -166,7 +169,7 @@ const overflow = async () => page.evaluate(() => document.documentElement.scroll
     await page.screenshot({ path: path.join(SHOT, '18-binary-sim.png'), fullPage: true });
     await page.click('#bin-mode-live'); await page.waitForSelector('#live-binary'); eq(await page.locator('.prog, .final').count(), 0, '切回真實推論：沒有機率'); eq(await page.getAttribute('#modePill', 'data-mode'), 'live');
     await page.click('#bin-mode-sim'); await page.waitForSelector('.final');
-    await page.click('#t2-tab-multi'); eq(await page.getAttribute('#modePill', 'data-mode'), 'sim'); await page.click('#t2-tab-binary'); await page.click('#bin-mode-live');
+    await page.click('#t2-tab-multi'); eq(await page.getAttribute('#modePill', 'data-mode'), 'live', '模型二是真實推論'); await page.click('#t2-tab-yolo'); eq(await page.getAttribute('#modePill', 'data-mode'), 'sim'); await page.click('#t2-tab-binary'); await page.click('#bin-mode-live');
   });
   await t('V3.0.1 標題列狀態標籤隨內容切換：正式研究成果／教學模擬／真實模型推論', async () => {
     const mode = async () => [await page.getAttribute('#modePill', 'data-mode'), await page.locator('#modePill').innerText()];
@@ -174,7 +177,7 @@ const overflow = async () => page.evaluate(() => document.documentElement.scroll
     await page.goto(base + '#/metrics/confusion'); await page.reload(); await page.waitForSelector('.metric'); [m, t] = await mode(); eq(m, 'sim'); ok(t.includes('Simulation Mode｜教學模擬'), t);
     await page.click('#t1r-tab-research'); await page.waitForSelector('.real-zone'); eq((await mode())[0], 'research', '分區切換即時更新'); await page.click('#t1r-tab-binary'); await page.waitForSelector('.metric'); eq((await mode())[0], 'sim');
     await page.click('#main-tab-model'); await page.waitForSelector('#live-binary'); eq((await mode())[0], 'live', 'Part 2 預設'); await page.click('#main-tab-metrics'); await page.waitForSelector('.metric'); eq((await mode())[0], 'sim', '離開 Part 2 後更新');
-    for (const sub of ['multi', 'yolo', 'hier', 'compare']) { await page.goto(base + '#/model/' + sub); await page.reload(); await page.waitForSelector('.panel'); eq((await mode())[0], 'sim', sub); }
+    for (const sub of ['multi', 'yolo', 'hier', 'compare']) { await page.goto(base + '#/model/' + sub); await page.reload(); await page.waitForSelector('.panel'); eq((await mode())[0], sub === 'multi' ? 'live' : 'sim', sub); }
     const r = await page.evaluate(() => { const p = document.getElementById('modePill'); return { sim: PG.ui.setMode('x'), m: p.dataset.mode }; }); eq(r.m, 'sim', '未知模式不改變');
     await page.setViewportSize({ width: 360, height: 800 }); await page.goto(base + '#/model/binary'); await page.reload(); await page.waitForSelector('#live-binary'); const mt = await page.locator('#modePill').innerText(); ok(mt.includes('真實模型推論') && !mt.includes('Live Inference'), '手機版只顯示中文：' + mt);
     ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '手機版無水平捲動'); await page.setViewportSize({ width: 1280, height: 900 });
@@ -259,6 +262,26 @@ const overflow = async () => page.evaluate(() => document.documentElement.scroll
       await ctx.close();
     }
   });
+  await t('V3.0.5 模型②（三分類）頁面：真實推論介面、效能與資料集資訊（以研究者提供的數字逐項核對）、已知失敗案例、限制；沒有任何模擬機率；進入頁面不下載模型', async () => {
+    const reqs = []; const onReq = (r) => reqs.push(r.url()); page.on('request', onReq);
+    await page.goto(base + '#/model/multi'); await page.reload(); await page.waitForSelector('#live-multi'); await page.waitForSelector('#m3-perf'); await page.waitForTimeout(400); page.off('request', onReq);
+    eq(await page.getAttribute('#modePill', 'data-mode'), 'live'); ok((await page.locator('#modePill').innerText()).includes('Live Inference｜真實模型推論'));
+    const head = await page.locator('.panel').innerText(); for (const k of ['模型二：多類別分類', '真實模型推論', 'Himmel、Mochi、Others', '等比例縮放', '套用照片的 EXIF 方向', '不裁切', '上傳鸚鵡照片', '載入模型', '執行真實推論', '尚未選擇影像']) ok(head.includes(k), '缺少：' + k);
+    eq(await page.locator('.prog, .final, #live-final').count(), 0, '沒有影像時不得顯示任何分數'); ok(await page.locator('#live-run').isDisabled(), '沒有影像時不能執行'); ok(!(await page.locator('[aria-label="共用影像選擇區"]').isVisible()), '不顯示 SVG 示範影像選擇區');
+    ok(!reqs.some((u) => /\.onnx|vendor\/ort|\.wasm/.test(u)), '進入頁面不得下載模型或推論引擎：' + reqs.filter((u) => /onnx|ort|wasm/.test(u))); ok(reqs.some((u) => /parrot3_spec\.json/.test(u)), '只讀取三分類規格檔（不是模型）');
+    // 效能（研究者提供的數字）
+    const perf = await page.locator('#m3-metrics').innerText(); for (const [k, v] of [['Accuracy', '94.00%'], ['Macro Precision', '93.44%'], ['Macro Recall', '95.14%'], ['Macro F1-score', '94.20%'], ['Macro AUROC', '0.9761'], ['挑戰測試集', '5 / 6']]) ok(new RegExp(k + '[\\s\\S]*?' + v.replace(/[.%]/g, '\\$&')).test(perf), `效能 ${k} 應為 ${v}：${perf.replace(/\s+/g, ' ')}`);
+    const cmRows = await page.locator('#m3-cm tbody tr').evaluateAll((trs) => trs.map((tr) => [...tr.children].map((c) => c.textContent.trim()).join(','))); eq(cmRows.join('|'), 'Himmel,15,0,1|Mochi,0,10,0|Others,1,1,22', '混淆矩陣');
+    const pcr = await page.locator('#m3-perclass tbody tr').evaluateAll((trs) => trs.map((tr) => [...tr.children].map((c) => c.textContent.trim()).join(','))); eq(pcr.join('|'), 'Himmel,93.75%,93.75%,93.75%,16|Mochi,90.91%,100.00%,95.24%,10|Others,95.65%,91.67%,93.62%,24', '各類別成績');
+    // 資料集
+    const ds = await page.locator('#m3-dataset').innerText(); for (const k of ['338 張', 'Himmel 109', 'Mochi 69', 'Others 160', 'Training 238', 'Validation 50', 'Testing 50', '6 張挑戰測試集', '群組式切分']) ok(ds.includes(k), '資料集缺少：' + k);
+    // 已知失敗案例與限制
+    const kf = await page.locator('#m3-known-failure').innerText(); ok(kf.includes('掉落的鸚鵡羽毛') && kf.includes('Himmel') && kf.includes('72.26%') && kf.includes('沒有為它修改模型') && kf.includes('硬編碼') === false, '已知失敗案例：' + kf);
+    ok((await page.locator('#m3-compare-note').innerText()).includes('不是公平對照'), '二分類與三分類不是公平對照'); { const all = head; for (const m of all.matchAll(/一定正確|絕對確定|完全確定/g)) ok(/不/.test(all.slice(Math.max(0, m.index - 6), m.index)), '「' + m[0] + '」必須是否定句：' + all.slice(Math.max(0, m.index - 20), m.index + 8)); }
+    const txt = await page.locator('.panel').innerText(); ok(!txt.includes('教學模擬結果') && !txt.includes('預先設定'), '模型二不得出現模擬資料用語'); await page.screenshot({ path: path.join(SHOT, '35-multi-3class.png'), fullPage: true });
+    // 二分類與三分類各自載入：進到二分類不會要求三分類的模型，反之亦然
+    await page.click('#t2-tab-binary'); await page.waitForSelector('#live-binary'); ok((await page.locator('#live-binary').innerText()).includes('二分類'), '二分類功能不受影響');
+  });
   await t('綜合比較：四個模型卡、所有比較項目、免責說明', async () => {
     await page.click('#t2-tab-compare'); eq(await page.locator('.compare .model-card').count(), 4); const txt = await page.locator('.compare').innerText();
     for (const k of ['是否支援非目標類別', '是否能定位物件', '是否具備階層式分類結構', '所需標註資料', '適合的應用情境']) ok(txt.includes(k), k);
@@ -266,11 +289,11 @@ const overflow = async () => page.evaluate(() => document.documentElement.scroll
     const cols = await page.locator('.compare').evaluate((e) => getComputedStyle(e).gridTemplateColumns.split(' ').length); eq(cols, 2, '桌面 2×2');
     await page.screenshot({ path: path.join(SHOT, '07-compare.png'), fullPage: true });
   });
-  await t('模擬／真實推論明確區分：只有二元分類的上傳影像走真實推論；其餘一律教學模擬', async () => {
+  await t('模擬／真實推論明確區分：只有二元與三分類的上傳影像走真實推論；YOLO、階層式一律教學模擬', async () => {
     ok((await page.locator('#modePill').innerText()).includes('教學模擬'), 'pill');
     const r = await page.evaluate(async () => ({ set: PG.Inference.setMode('live'), mode: PG.Inference.mode, b: PG.Inference.hasLive('binary'), m: PG.Inference.hasLive('multi'), y: PG.Inference.hasLive('yolo'), h: PG.Inference.hasLive('hier'),
-      err: await PG.Inference.adapters.live.predict('multi', { type: 'upload', file: new Blob([]) }).catch((e) => e.message), sim: (await PG.Inference.predict('multi', { type: 'upload', url: 'x' })).supported }));
-    eq(r.set, false); eq(r.mode, 'simulation'); eq(r.b, true); eq(r.m || r.y || r.h, false); ok(r.err.includes('沒有真實推論'), r.err); eq(r.sim, false, '其他模型的上傳影像不得產生機率');
+      err: await PG.Inference.adapters.live.predict('yolo', { type: 'upload', file: new Blob([]) }).catch((e) => e.message), sim: (await PG.Inference.predict('yolo', { type: 'upload', url: 'x' })).supported, engines: [PG.Inference.adapters.live.engine('binary') === PG.Live, PG.Inference.adapters.live.engine('multi') === PG.Live3, PG.Live !== PG.Live3] }));
+    eq(r.set, false); eq(r.mode, 'simulation'); eq(r.b, true); eq(r.m, true, '三分類走真實推論'); eq(r.y || r.h, false); eq(r.engines.join(), 'true,true,true', '二元與三分類使用各自的模型實例'); ok(r.err.includes('沒有真實推論'), r.err); eq(r.sim, false, '其他模型的上傳影像不得產生機率');
   });
   await t('深色模式切換', async () => {
     await page.click('#btnTheme'); eq(await page.evaluate(() => document.documentElement.dataset.theme), 'dark'); await page.click('#t2-tab-hier'); await page.screenshot({ path: path.join(SHOT, '09-dark-hier.png'), fullPage: true });
@@ -442,7 +465,7 @@ const overflow = async () => page.evaluate(() => document.documentElement.scroll
   });
   await t('Part 2 頂部說明：預設真實推論、其餘為教學示範（不再說「尚未訓練任何模型」）', async () => {
     await page.goto(base + '#/model/binary'); await page.reload(); await page.waitForSelector('#live-binary'); const n = await page.locator('#part2-notice').innerText();
-    const flat = n.replace(/\s+/g, ''); for (const k of ['「①二元分類」預設為真實模型推論', 'Himmel／MochiResNet18模型（ONNX）', '影像不會上傳或儲存', '都是預先設定的教學示範資料，不是模型推論結果', '本頁不載入正式研究模型（階層式ConvNeXt-Tiny）權重', '正式研究成果請見Part1的OurResearch']) ok(flat.includes(k), '缺少：' + k);
+    const flat = n.replace(/\s+/g, ''); for (const k of ['「①二元分類」與「②多類別分類」預設為真實模型推論', 'Himmel／MochiResNet18模型（ONNX）', '影像不會上傳或儲存', '都是預先設定的教學示範資料，不是模型推論結果', '本頁不載入正式研究模型（階層式ConvNeXt-Tiny）權重', '正式研究成果請見Part1的OurResearch']) ok(flat.includes(k), '缺少：' + k);
     ok(!flat.includes('目前為互動教學模擬模式'), '舊文字（預設即模擬）已移除');
   });
   await t('綜合比較：正式研究模型比較表（7 個模型、數據一致、★ 最高值、顯著性、聲明）與教學比較分開', async () => {

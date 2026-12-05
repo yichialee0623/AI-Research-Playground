@@ -1,0 +1,263 @@
+{
+ "model": "parrot_resnet18_3class",
+ "classes": [
+  "Himmel",
+  "Mochi",
+  "Others"
+ ],
+ "torch": "2.15.0+cu132",
+ "samples": [
+  {
+   "id": "himmel-01",
+   "category": "himmel",
+   "truth": "Himmel",
+   "alt": "Himmel 在藍色鳥籠內",
+   "probs": [
+    0.43976354598999023,
+    0.09657176584005356,
+    0.4636646509170532
+   ],
+   "predicted": "Others"
+  },
+  {
+   "id": "himmel-02",
+   "category": "himmel",
+   "truth": "Himmel",
+   "alt": "Himmel 站在飼料盒邊緣",
+   "probs": [
+    0.7180274128913879,
+    0.22756923735141754,
+    0.05440332368016243
+   ],
+   "predicted": "Himmel"
+  },
+  {
+   "id": "himmel-03",
+   "category": "himmel",
+   "truth": "Himmel",
+   "alt": "Himmel 正面近照",
+   "probs": [
+    0.5811330676078796,
+    0.08900151401758194,
+    0.32986533641815186
+   ],
+   "predicted": "Himmel"
+  },
+  {
+   "id": "himmel-04",
+   "category": "himmel",
+   "truth": "Himmel",
+   "alt": "Himmel 側面，白色及藍色羽毛",
+   "probs": [
+    0.8720360994338989,
+    0.013427226804196835,
+    0.11453666538000107
+   ],
+   "predicted": "Himmel"
+  },
+  {
+   "id": "himmel-05",
+   "category": "himmel",
+   "truth": "Himmel",
+   "alt": "Himmel 低頭的近照",
+   "probs": [
+    0.9754084348678589,
+    0.01757996156811714,
+    0.007011610548943281
+   ],
+   "predicted": "Himmel"
+  },
+  {
+   "id": "mochi-01",
+   "category": "mochi",
+   "truth": "Mochi",
+   "alt": "Mochi 在藍色鳥籠內",
+   "probs": [
+    0.5449948310852051,
+    0.1287062019109726,
+    0.3262990117073059
+   ],
+   "predicted": "Himmel"
+  },
+  {
+   "id": "mochi-02",
+   "category": "mochi",
+   "truth": "Mochi",
+   "alt": "Mochi 站在藍色鳥籠上",
+   "probs": [
+    0.013400301337242126,
+    0.9481263756752014,
+    0.03847327083349228
+   ],
+   "predicted": "Mochi"
+  },
+  {
+   "id": "mochi-03",
+   "category": "mochi",
+   "truth": "Mochi",
+   "alt": "Mochi 攀在藍色籠網上",
+   "probs": [
+    0.23218870162963867,
+    0.5883681178092957,
+    0.17944321036338806
+   ],
+   "predicted": "Mochi"
+  },
+  {
+   "id": "mochi-04",
+   "category": "mochi",
+   "truth": "Mochi",
+   "alt": "Mochi 側面全身",
+   "probs": [
+    0.006751794368028641,
+    0.8823553323745728,
+    0.11089282482862473
+   ],
+   "predicted": "Mochi"
+  },
+  {
+   "id": "mochi-05",
+   "category": "mochi",
+   "truth": "Mochi",
+   "alt": "Mochi 正面近照",
+   "probs": [
+    0.01911606825888157,
+    0.8884096145629883,
+    0.09247436374425888
+   ],
+   "predicted": "Mochi"
+  },
+  {
+   "id": "both-01",
+   "category": "both",
+   "truth": "Himmel 與 Mochi 同框",
+   "alt": "Himmel 與 Mochi 同框，兩隻都在畫面內",
+   "probs": [
+    0.13627074658870697,
+    0.8282932639122009,
+    0.03543604165315628
+   ],
+   "predicted": "Mochi"
+  },
+  {
+   "id": "both-02",
+   "category": "both",
+   "truth": "Himmel 與 Mochi 同框",
+   "alt": "Himmel 與 Mochi 同框，Mochi 在左側部分入鏡",
+   "probs": [
+    0.14375078678131104,
+    0.25043660402297974,
+    0.6058125495910645
+   ],
+   "predicted": "Others"
+  },
+  {
+   "id": "other-bird-01",
+   "category": "other-bird",
+   "truth": "其他鳥類",
+   "alt": "兩隻鴿子，非 Himmel 或 Mochi",
+   "probs": [
+    0.20750369131565094,
+    0.12456268817186356,
+    0.6679336428642273
+   ],
+   "predicted": "Others"
+  },
+  {
+   "id": "other-bird-02",
+   "category": "other-bird",
+   "truth": "其他鳥類",
+   "alt": "灰色紅尾鸚鵡背面，非虎皮鸚鵡",
+   "probs": [
+    0.17634661495685577,
+    0.39801836013793945,
+    0.42563503980636597
+   ],
+   "predicted": "Others"
+  },
+  {
+   "id": "empty-cage-01",
+   "category": "empty-cage",
+   "truth": "空鳥籠",
+   "alt": "空鳥籠，內有棲木與玩具",
+   "probs": [
+    0.06271114200353622,
+    0.10223643481731415,
+    0.8350524306297302
+   ],
+   "predicted": "Others"
+  },
+  {
+   "id": "non-bird-01",
+   "category": "non-bird",
+   "truth": "非鳥類物品",
+   "alt": "貓咪，非鳥類動物",
+   "probs": [
+    0.09374355524778366,
+    0.10087139159440994,
+    0.8053850531578064
+   ],
+   "predicted": "Others"
+  },
+  {
+   "id": "non-bird-02",
+   "category": "non-bird",
+   "truth": "非鳥類物品",
+   "alt": "月亮，非鳥類物品",
+   "probs": [
+    0.12063760310411453,
+    0.14797379076480865,
+    0.7313885688781738
+   ],
+   "predicted": "Others"
+  },
+  {
+   "id": "non-bird-03",
+   "category": "non-bird",
+   "truth": "非鳥類物品",
+   "alt": "岩石，非鳥類物品",
+   "probs": [
+    0.044483818113803864,
+    0.13726329803466797,
+    0.8182528614997864
+   ],
+   "predicted": "Others"
+  },
+  {
+   "id": "non-bird-04",
+   "category": "non-bird",
+   "truth": "非鳥類物品",
+   "alt": "積木鳥及鳥類公仔，非真實鳥類",
+   "probs": [
+    0.0525619238615036,
+    0.040230199694633484,
+    0.9072078466415405
+   ],
+   "predicted": "Others"
+  },
+  {
+   "id": "non-bird-05",
+   "category": "non-bird",
+   "truth": "非鳥類物品",
+   "alt": "黃色羊毛氈鳥，仿生物品，不是真鳥",
+   "probs": [
+    0.0325169637799263,
+    0.5428339838981628,
+    0.42464911937713623
+   ],
+   "predicted": "Mochi"
+  },
+  {
+   "id": "non-bird-06",
+   "category": "non-bird",
+   "truth": "非鳥類物品",
+   "alt": "白色羊毛氈鳥，仿生物品，不是真鳥",
+   "probs": [
+    0.5513635277748108,
+    0.06674779951572418,
+    0.38188865780830383
+   ],
+   "predicted": "Himmel"
+  }
+ ]
+}

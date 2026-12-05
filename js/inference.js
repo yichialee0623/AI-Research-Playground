@@ -31,15 +31,16 @@ window.PG = window.PG || {};
     }
   };
 
-  /* Live Inference：目前只有 'binary'（Himmel／Mochi ResNet18，ONNX Runtime Web，在使用者瀏覽器內執行）。
-   * 上傳的影像只在記憶體處理，不傳送、不儲存。其他模型仍為教學模擬。 */
+  /* Live Inference：'binary'（Himmel／Mochi 二分類）與 'multi'（Himmel／Mochi／Others 三分類），皆為 ResNet18 ONNX（ONNX Runtime Web），
+   * 在使用者瀏覽器內執行。上傳的影像只在記憶體處理，不傳送、不儲存。YOLO、階層式仍為教學模擬。 */
   var LiveAdapter = {
     id: 'live',
     available: true,
-    models: ['binary'],
+    models: ['binary', 'multi'],
+    engine: function (modelId) { return modelId === 'multi' ? PG.Live3 : PG.Live; },
     predict: function (modelId, input) {
       if (this.models.indexOf(modelId) < 0 || input.type !== 'upload' || !input.file) return Promise.reject(new Error('此模型沒有真實推論。'));
-      return PG.Live.predict(input.file).then(function (r) { return { source: 'live', supported: true, data: r }; });
+      return this.engine(modelId).predict(input.file).then(function (r) { return { source: 'live', supported: true, data: r }; });
     }
   };
 

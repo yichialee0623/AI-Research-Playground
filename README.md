@@ -1,6 +1,6 @@
 # AI Research Playground｜人工智慧互動實驗室
 
-**版本：V3.0.5 — Live AI Inference**（版本紀錄見 [CHANGELOG.md](CHANGELOG.md)）。Part 2「① 二元分類」預設為「真實模型推論」：上傳照片後在您的瀏覽器內以真實 ResNet18（ONNX）推論，影像不上傳、不儲存；也可切換為「教學模擬」。標題列標籤會依內容顯示「真實模型推論／教學模擬／正式研究成果」。公開範例照片（點選即推論）由 `assets/samples/manifest.json` 提供，目前為空；未經研究者授權不放任何照片，上架流程見 [docs/PUBLIC_SAMPLES.md](docs/PUBLIC_SAMPLES.md)。
+**版本：V3.1.0 — Live AI Inference**（版本紀錄見 [CHANGELOG.md](CHANGELOG.md)）。Part 2「① 二元分類」與「② 多類別分類（三分類）」皆為**真實模型推論**（ResNet18 ONNX，在瀏覽器內執行）；① 預設為真實推論：上傳照片後在您的瀏覽器內以真實 ResNet18（ONNX）推論，影像不上傳、不儲存；也可切換為「教學模擬」。標題列標籤會依內容顯示「真實模型推論／教學模擬／正式研究成果」。公開範例照片（點選即推論）由 `assets/samples/manifest.json` 提供，目前為空；未經研究者授權不放任何照片，上架流程見 [docs/PUBLIC_SAMPLES.md](docs/PUBLIC_SAMPLES.md)。
 
 2026/12/02 工業工程與工程管理學系專題展 — 口腔病灶 AI 影像辨識研究的互動教學網站。
 純前端（HTML／CSS／JavaScript，**零相依套件、無需建置工具即可執行**），不需要資料庫、登入或任何付費服務。
@@ -30,13 +30,21 @@
 ## V2.3：真實模型推論（Himmel／Mochi ResNet18，ONNX，瀏覽器內執行）
 - Part 2「① 二元分類」：上傳自己的鸚鵡照片 → 在**您的瀏覽器內**以 ONNX Runtime Web 執行真實 ResNet18 推論 → 顯示 Himmel／Mochi 機率與預測。其他模型仍為教學模擬。
 - **隱私**：影像只在記憶體中處理，不上傳、不儲存（沒有 localStorage／IndexedDB／Cache 寫入，沒有 Base64 或縮圖）；repository、離線 ZIP、README、截圖與測試中**沒有任何私人照片**（測試影像皆由公式程序化合成）。建置腳本與單元測試會擋下任何照片或未授權的權重。
-- **公開的只有轉換後的 ONNX 模型**（`models/parrot_resnet18.onnx`，已獲研究者同意）；PyTorch 原始權重與訓練照片不在 repository。
+- **公開的只有轉換後的 ONNX 模型**（`models/parrot_resnet18.onnx` 二分類、`models/parrot_resnet18_3class.onnx` 三分類，皆已獲研究者同意）；PyTorch 原始權重與訓練照片不在 repository。
 - **類別對應集中在 `models/parrot_spec.json` 的 `classes`**（Index 0＝Himmel、1＝Mochi，**已核實**：研究者在自己的 Windows 個人電腦上、於原始訓練程式所在資料夾執行 torchvision `ImageFolder`，`class_to_idx = {'1a_Himmel': 0, '1b_Mochi': 1}`，共 248 張）。若未來模型重新訓練，只需更新該檔案。
 - 前處理與訓練時的 PIL＋torchvision `eval_tf` **逐位元一致**（`js/lib/preprocess.js`，依 Pillow 原始碼實作，含縮放順序規則與 EXIF 處理）；請勿改用 Canvas 縮放，否則預測可能翻轉。
 - 首次使用需下載約 45 MB 模型（使用者按下「執行真實推論」後才下載，之後由 Service Worker 快取，離線可用）。
 - **額外照片功能驗證**（20 張有標記照片，僅數值，見 `docs/EXTRA_PHOTO_VALIDATION.md`）：瀏覽器端與 PyTorch 前處理張量逐位元相同、預測類別 20/20 一致。這**不是**原始獨立測試集的 Accuracy；照片不在 repository、網站或 ZIP 中。
 - 限制：封閉集合二分類（任何輸入都只會輸出 Himmel 或 Mochi）、**沒有獨立測試集準確率數據**、不是三分類。需透過網址（http／https，包含本機伺服器 `http://localhost`）開啟；直接開啟 `index.html`（file://）只有基本教學模式，無法載入模型與範例照片（見「本機使用（離線）」）。
 - 測試：`node --test tests/unit.v23.test.cjs`（前處理逐位元比對、EXIF、隱私掃描）、`node tests/live.cjs`（瀏覽器端真實推論、隱私、離線、完整性）。重新產生夾具需要 Python：`python tests/fixtures/make_fixtures.py <含 infer_parrot.py 的資料夾>`。
+
+## 模型②：Himmel／Mochi／Others 三分類（V3.1）
+- **真實推論**：ResNet18（ImageNet 預訓練後微調，fc = Linear(512, 3)）轉成 ONNX，與模型①共用同一套載入流程（延遲載入、進度條、SHA-256 驗證、錯誤重試、Service Worker 快取），但各自載入、互不影響；上傳影像或公開範例照片都在瀏覽器內推論，不上傳、不儲存。規格（類別順序、前處理、效能、資料集、限制）集中在 `models/parrot3_spec.json`。
+- **前處理與二分類不同**（依訓練程式 `parrot_classifier_3class_v1_1.py` 的 eval）：套用 EXIF 方向 → RGB → **等比例縮放到 224×224 內（`ImageOps.contain`，雙線性）→ 以 ImageNet 平均色（124,116,104）補邊並置中** → ToTensor → Normalize；**不裁切**。二分類則是 Resize(256)＋CenterCrop(224)、不套用 EXIF。瀏覽器實作與 PIL 逐位元對齊（344 種尺寸的逐階段雜湊全等；長寬比超過約 448:1 時 PIL 的 contain 會得到 0 像素，網站改為提示而不處理）。
+- **轉換驗證**：PyTorch → ONNX（opset 17、FP32，不量化）logits 最大誤差 1.43e-06（300 組隨機輸入）；瀏覽器 ONNX 與 PyTorch（執行訓練程式實際的前處理）在 17 張合成影像（含 EXIF 方向 1–8）與 21 張公開範例照片上的最大機率差 < 1e-6，輸入張量逐位元相同。
+- **模型效能**（測試集 50 張，研究者提供）：Accuracy 94.00%、Macro Precision 93.44%、Macro Recall 95.14%、Macro F1 94.20%、Macro AUROC 0.9761；挑戰測試集 5/6。資料集 338 張（Himmel 109、Mochi 69、Others 160）；Training 238／Validation 50／Testing 50。
+- **已知限制**：單標籤（兩隻鳥同框時結果不可靠）；封閉集合（Others 是用特定「其他」影像訓練的類別，不是所有沒看過的東西）；Softmax 分數不是絕對確定；測試集小（Mochi 僅 10 張）且來自同一居家環境；**掉落的鸚鵡羽毛被誤判為 Himmel（約 72.26%）是已知失敗案例**，網站沒有為它修改模型或針對特定圖片寫死答案。**二分類與三分類的測試成績不是公平對照**（資料切分不同）。
+- 21 張公開範例照片的逐張結果：[`docs/SAMPLE_INFERENCE_RESULTS_3CLASS.md`](docs/SAMPLE_INFERENCE_RESULTS_3CLASS.md)（單張結果，不是準確率）。
 
 ## 本機使用（離線）
 離線 ZIP 有兩種開啟方式，功能不同：
@@ -109,5 +117,5 @@ TEST_REPORT.md        測試報告；TODO.md 待完成事項
 
 ## 隱私與安全
 - 所有計算在瀏覽器完成；上傳的影像只做本機預覽，不送往任何伺服器。
-- repo 內沒有 API Key、帳密、PyTorch 權重、醫療影像或任何照片；`.gitignore` 擋下常見權重格式（僅放行經授權的 `models/parrot_resnet18.onnx`），`build.mjs` 偵測到其他權重或任何照片時會中止。
+- repo 內沒有 API Key、帳密、PyTorch 權重、醫療影像或任何照片；`.gitignore` 擋下常見權重格式（僅放行經授權的 `models/parrot_resnet18.onnx` 與 `models/parrot_resnet18_3class.onnx`），`build.mjs` 偵測到其他權重、SHA-256 與規格檔不符，或任何未授權照片時會中止。
 - 未取得授權的模型、照片與研究室資料不得加入本 repo。

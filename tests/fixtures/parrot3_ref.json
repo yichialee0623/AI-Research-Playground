@@ -1,0 +1,315 @@
+{
+ "classes": [
+  "Himmel",
+  "Mochi",
+  "Others"
+ ],
+ "images": {
+  "synth_landscape.png": {
+   "size": [
+    640,
+    480
+   ],
+   "tensorSha": "11f9738e345cf8bdd8e472ca6218ed3d314298bc7680e737a7efa9cbd792a428",
+   "logits": [
+    -1.5910359621047974,
+    0.42954912781715393,
+    0.23335020244121552
+   ],
+   "probabilities": {
+    "Himmel": 0.06783466786146164,
+    "Mochi": 0.5116590261459351,
+    "Others": 0.4205063283443451
+   },
+   "predicted": "Mochi"
+  },
+  "synth_portrait.png": {
+   "size": [
+    480,
+    640
+   ],
+   "tensorSha": "3cf5feabe922583023621cf9d7b7cbf9d31bfb25df4dbc08fa1692905727e02e",
+   "logits": [
+    -1.651253342628479,
+    0.9051603078842163,
+    0.2838815748691559
+   ],
+   "probabilities": {
+    "Himmel": 0.04804346337914467,
+    "Mochi": 0.6192566156387329,
+    "Others": 0.3326999247074127
+   },
+   "predicted": "Mochi"
+  },
+  "synth_square.png": {
+   "size": [
+    500,
+    500
+   ],
+   "tensorSha": "9b2c46c662137e3fafdf33fb90ea09cae2a37ccfe5e51eca3b4bc7555f16e16e",
+   "logits": [
+    -1.2823647260665894,
+    0.37596046924591064,
+    0.5343100428581238
+   ],
+   "probabilities": {
+    "Himmel": 0.08063294738531113,
+    "Mochi": 0.4233640432357788,
+    "Others": 0.49600300192832947
+   },
+   "predicted": "Others"
+  },
+  "synth_wide.png": {
+   "size": [
+    900,
+    300
+   ],
+   "tensorSha": "cb5a790343cf0c82dab8fdf8b84f72ac7c9f3ee27ee6bea978a503739ecda48c",
+   "logits": [
+    -1.110342264175415,
+    -0.3546341061592102,
+    1.3156849145889282
+   ],
+   "probabilities": {
+    "Himmel": 0.06923786550760269,
+    "Mochi": 0.1474156379699707,
+    "Others": 0.7833465337753296
+   },
+   "predicted": "Others"
+  },
+  "synth_tall.png": {
+   "size": [
+    300,
+    900
+   ],
+   "tensorSha": "70babfdcae94ebd2cae4812976406f6b2f37c6e8374fed89b912bdc4c1bef022",
+   "logits": [
+    -1.6179451942443848,
+    0.31539270281791687,
+    0.8782810568809509
+   ],
+   "probabilities": {
+    "Himmel": 0.04987742006778717,
+    "Mochi": 0.34477993845939636,
+    "Others": 0.6053426861763
+   },
+   "predicted": "Others"
+  },
+  "synth_tiny.png": {
+   "size": [
+    60,
+    40
+   ],
+   "tensorSha": "fc40d76ddeff59792c1227d071ad313d6c06d17061aafa6df92e2ab975ae5bd7",
+   "logits": [
+    -1.9806067943572998,
+    -0.4423374533653259,
+    0.6162513494491577
+   ],
+   "probabilities": {
+    "Himmel": 0.052416324615478516,
+    "Mochi": 0.2440779060125351,
+    "Others": 0.70350581407547
+   },
+   "predicted": "Others"
+  },
+  "synth_exif6.jpg": {
+   "size": [
+    480,
+    640
+   ],
+   "tensorSha": "ec83a280a99c2bac2b2bcd3221c73c8b3070e53f14f344dbcc28b1196aa13525",
+   "logits": [
+    -1.4593186378479004,
+    1.0116767883300781,
+    0.37059876322746277
+   ],
+   "probabilities": {
+    "Himmel": 0.052445001900196075,
+    "Mochi": 0.6206457614898682,
+    "Others": 0.32690921425819397
+   },
+   "predicted": "Mochi"
+  },
+  "synth_noexif_420.jpg": {
+   "size": [
+    640,
+    480
+   ],
+   "tensorSha": "4c55232a7bd36db0397ec20266e195949524e933ff5a8af753445f132a6f3741",
+   "logits": [
+    -1.5668548345565796,
+    0.38044530153274536,
+    0.18754519522190094
+   ],
+   "probabilities": {
+    "Himmel": 0.07251781225204468,
+    "Mochi": 0.508330762386322,
+    "Others": 0.4191514253616333
+   },
+   "predicted": "Mochi"
+  },
+  "synth_444.jpg": {
+   "size": [
+    480,
+    640
+   ],
+   "tensorSha": "417868c318eae8593b79923cbe1a060401194b2aa1737a54b9bf3809fabba51d",
+   "logits": [
+    -1.653113842010498,
+    0.9022921919822693,
+    0.2600465714931488
+   ],
+   "probabilities": {
+    "Himmel": 0.04842382296919823,
+    "Mochi": 0.6235306859016418,
+    "Others": 0.32804548740386963
+   },
+   "predicted": "Mochi"
+  },
+  "exif_o1.jpg": {
+   "size": [
+    96,
+    64
+   ],
+   "tensorSha": "11808f2748de8b4f244139ccaf1983f4b900087ed2b21768a877c95e991a2ff1",
+   "logits": [
+    -1.8375954627990723,
+    -0.1518801897764206,
+    0.6378507018089294
+   ],
+   "probabilities": {
+    "Himmel": 0.05469466373324394,
+    "Mochi": 0.2951493561267853,
+    "Others": 0.6501560211181641
+   },
+   "predicted": "Others"
+  },
+  "exif_o2.jpg": {
+   "size": [
+    96,
+    64
+   ],
+   "tensorSha": "96b467ae31e781c249ab25869eda993e8b8528031a3600cc662e8b61ae3f084c",
+   "logits": [
+    -1.8333021402359009,
+    -0.31709930300712585,
+    0.5944339632987976
+   ],
+   "probabilities": {
+    "Himmel": 0.05921332165598869,
+    "Mochi": 0.2697105407714844,
+    "Others": 0.6710761189460754
+   },
+   "predicted": "Others"
+  },
+  "exif_o3.jpg": {
+   "size": [
+    96,
+    64
+   ],
+   "tensorSha": "dad52af31fe44679107f8dc0c37842490c0dd47135d8a321ea7b7b0ecd503bd8",
+   "logits": [
+    -1.3683027029037476,
+    0.3225017189979553,
+    0.3410193920135498
+   ],
+   "probabilities": {
+    "Himmel": 0.08368861675262451,
+    "Mochi": 0.4539138376712799,
+    "Others": 0.46239757537841797
+   },
+   "predicted": "Others"
+  },
+  "exif_o4.jpg": {
+   "size": [
+    96,
+    64
+   ],
+   "tensorSha": "5341e6542b405f371a88a2c88fb3d1be3cf206d268f95923310038c03ecf6806",
+   "logits": [
+    -1.2674630880355835,
+    0.3577636778354645,
+    0.6437206864356995
+   ],
+   "probabilities": {
+    "Himmel": 0.07787762582302094,
+    "Mochi": 0.39558494091033936,
+    "Others": 0.5265374779701233
+   },
+   "predicted": "Others"
+  },
+  "exif_o5.jpg": {
+   "size": [
+    64,
+    96
+   ],
+   "tensorSha": "a16ab925a859e3ead16560bcb4b78dc01805415f3ef55831ec914bd893ea25f3",
+   "logits": [
+    -1.520158052444458,
+    -0.19068394601345062,
+    0.9051744937896729
+   ],
+   "probabilities": {
+    "Himmel": 0.06216955557465553,
+    "Mochi": 0.23494218289852142,
+    "Others": 0.7028882503509521
+   },
+   "predicted": "Others"
+  },
+  "exif_o6.jpg": {
+   "size": [
+    64,
+    96
+   ],
+   "tensorSha": "5c966f3a435ed9c0ebf71f235d78e164a9307283b887ad9cec04d0f1bc898168",
+   "logits": [
+    -1.539814829826355,
+    0.10280562937259674,
+    0.847090482711792
+   ],
+   "probabilities": {
+    "Himmel": 0.05865630507469177,
+    "Mochi": 0.3031765818595886,
+    "Others": 0.638167142868042
+   },
+   "predicted": "Others"
+  },
+  "exif_o7.jpg": {
+   "size": [
+    64,
+    96
+   ],
+   "tensorSha": "22f5f8f0b26932e523649e9b33db0e47bb719909eff65ea0abe54df89c643280",
+   "logits": [
+    -1.6279693841934204,
+    0.29597729444503784,
+    0.9134373068809509
+   ],
+   "probabilities": {
+    "Himmel": 0.04867257550358772,
+    "Mochi": 0.3333064615726471,
+    "Others": 0.6180209517478943
+   },
+   "predicted": "Others"
+  },
+  "exif_o8.jpg": {
+   "size": [
+    64,
+    96
+   ],
+   "tensorSha": "169c510191bdcc769fa49501fe655182de1d760249e1c94c9f1a82132a1b7014",
+   "logits": [
+    -1.9144574403762817,
+    0.36391884088516235,
+    0.9005162119865417
+   ],
+   "probabilities": {
+    "Himmel": 0.0364251583814621,
+    "Mochi": 0.35553932189941406,
+    "Others": 0.6080355048179626
+   },
+   "predicted": "Others"
+  }
+ }
+}

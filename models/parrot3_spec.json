@@ -1,0 +1,184 @@
+{
+  "id": "parrot_resnet18_3class",
+  "name": "Himmel / Mochi / Others ResNet18 三分類",
+  "architecture": "torchvision ResNet18（ImageNet 預訓練後微調），fc = Linear(512, 3)",
+  "onnx": {
+    "file": "parrot_resnet18_3class.onnx",
+    "bytes": 44702710,
+    "sha256": "3281e13aa09d65b4695f7d35c21097dc557b4b2ce339fc2f26c60986a818d537",
+    "opset": 17,
+    "input": "input",
+    "output": "logits",
+    "runtime": "onnxruntime-web 1.31.1（WASM）"
+  },
+  "sourceWeights": {
+    "file": "parrot_resnet18_3class_best.pt",
+    "bytes": 44786699,
+    "sha256": "5a8e13729de5d47d1ab872377ee481d724cd8d28a0fca3064864ce660a5b7e7d",
+    "note": "PyTorch 原始權重（由兩個分割檔依序合併）不在本 repository；僅公開轉換後的 ONNX。ONNX 與 PyTorch 的 logits 最大誤差 1.43e-06（300 組隨機輸入）。"
+  },
+  "classes": [
+    "Himmel",
+    "Mochi",
+    "Others"
+  ],
+  "classMapping": {
+    "status": "verified",
+    "note": "Index 0＝Himmel、1＝Mochi、2＝Others，來自訓練程式的 NAMES 與訓練輸出 config.json 的 class_to_idx。",
+    "class_to_idx": {
+      "Himmel": 0,
+      "Mochi": 1,
+      "Others": 2
+    }
+  },
+  "preprocess": {
+    "color": "RGB",
+    "mode": "letterbox",
+    "size": 224,
+    "padColor": [
+      124,
+      116,
+      104
+    ],
+    "mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "std": [
+      0.229,
+      0.224,
+      0.225
+    ],
+    "interpolation": "bilinear（PIL ImageOps.contain，縮小時含抗鋸齒）",
+    "exifOrientation": "apply",
+    "note": "與訓練程式的 eval 相同：ImageOps.exif_transpose → RGB → 等比例縮放到 224×224 內（contain, BILINEAR）→ 貼在以 ImageNet 平均色（124,116,104）補邊的 224×224 畫布正中央 → ToTensor → Normalize。與二分類不同：套用 EXIF 方向、不裁切（沒有 CenterCrop）。"
+  },
+  "dataset": {
+    "total": 338,
+    "classes": {
+      "Himmel": 109,
+      "Mochi": 69,
+      "Others": 160
+    },
+    "others": {
+      "陌生虎皮鸚鵡": 40,
+      "其他鸚鵡": 40,
+      "其他鳥類": 40,
+      "非鳥類物品": 40
+    },
+    "splits": {
+      "train": {
+        "n": 238,
+        "Himmel": 77,
+        "Mochi": 49,
+        "Others": 112
+      },
+      "validation": {
+        "n": 50,
+        "Himmel": 16,
+        "Mochi": 10,
+        "Others": 24
+      },
+      "test": {
+        "n": 50,
+        "Himmel": 16,
+        "Mochi": 10,
+        "Others": 24
+      }
+    },
+    "challenge": 6,
+    "splitPolicy": "全新的 70／15／15 群組式切分（相似或重複的照片放在同一組，避免同一場景同時出現在訓練與測試）",
+    "note": "資料來自單一研究者拍攝的同一個居家環境；Mochi 在驗證與測試集各只有 10 張。"
+  },
+  "metrics": {
+    "source": "訓練輸出 metrics.json（研究者提供）",
+    "test": {
+      "n": 50,
+      "accuracy": 0.94,
+      "macroPrecision": 0.9343708827404479,
+      "macroRecall": 0.9513888888888888,
+      "macroF1": 0.94201705504897,
+      "macroAuroc": 0.9761494469582704,
+      "perClass": {
+        "Himmel": {
+          "precision": 0.9375,
+          "recall": 0.9375,
+          "f1": 0.9375,
+          "support": 16
+        },
+        "Mochi": {
+          "precision": 0.9091,
+          "recall": 1.0,
+          "f1": 0.9524,
+          "support": 10
+        },
+        "Others": {
+          "precision": 0.9565,
+          "recall": 0.9167,
+          "f1": 0.9362,
+          "support": 24
+        }
+      },
+      "confusionMatrix": [
+        [
+          15,
+          0,
+          1
+        ],
+        [
+          0,
+          10,
+          0
+        ],
+        [
+          1,
+          1,
+          22
+        ]
+      ],
+      "othersSubsets": {
+        "陌生虎皮鸚鵡": {
+          "n": 6,
+          "correct": 6
+        },
+        "其他鸚鵡": {
+          "n": 6,
+          "correct": 6
+        },
+        "其他鳥類": {
+          "n": 6,
+          "correct": 6
+        },
+        "非鳥類物品": {
+          "n": 6,
+          "correct": 4
+        }
+      }
+    },
+    "validation": {
+      "n": 50,
+      "accuracy": 0.92,
+      "macroF1": 0.9288888888888889,
+      "note": "驗證集用來挑選最佳 epoch，成績偏樂觀，不等於測試成績。"
+    },
+    "challenge": {
+      "n": 6,
+      "correct": 5,
+      "note": "僅供質性參考；部分影像與訓練資料共用同一個居家環境。"
+    }
+  },
+  "knownFailure": {
+    "title": "已知失敗案例：掉落的鸚鵡羽毛",
+    "description": "在 6 張挑戰測試影像中，一根掉落的鸚鵡羽毛被誤判為 Himmel，預測分數約 72.26%。",
+    "note": "這是三分類模型的真實限制，本網站沒有為它修改模型或針對特定圖片寫死答案。它也是比較二分類、三分類、YOLO 與階層式分類的教學案例：Others 類別只能涵蓋訓練資料裡看過的「其他」，而且分數高不代表正確。"
+  },
+  "comparisonNote": "二分類與三分類使用不同的資料切分（三分類為全新的群組式切分，且部分二分類的測試影像可能落在三分類的訓練集），兩者的測試成績不是公平對照，不可直接比較。",
+  "limitations": [
+    "單標籤分類：一張照片只會得到一個答案。Himmel 與 Mochi 同時入鏡時，模型不能同時辨識兩隻，結果不可靠。",
+    "封閉集合：只有 Himmel、Mochi、Others 三個輸出。Others 是用 160 張特定的「其他」影像訓練出來的類別，不是「所有沒看過的東西」；沒看過的影像仍會被分到其中一類，分數也可能很高。",
+    "Softmax 分數是模型在這三個選項之間的相對分數，不是正確機率，也不代表絕對確定。",
+    "測試集只有 50 張（Mochi 僅 10 張），資料來自同一個居家環境，指標的不確定性大；對新背景、新光線、新拍攝角度的表現未知。",
+    "二分類與三分類的測試成績不是公平對照（資料切分不同）。"
+  ]
+}

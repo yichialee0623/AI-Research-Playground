@@ -4,7 +4,7 @@
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs');
 const ROOT = path.join(__dirname, '..'), base = 'file://' + (process.env.VISUAL_DIST ? path.join(process.env.VISUAL_DIST, 'index.html') : path.join(ROOT, 'dist/index.html'));
 const WIDTHS = [320, 360, 375, 390, 412, 430, 768, 1280], SCALES = [1, 1.25, 1.5, 2];
-const ROUTES = ['metrics/confusion', 'metrics/research', 'metrics/multi', 'model/binary', 'model/binary+sim', 'model/hier', 'model/compare'];
+const ROUTES = ['metrics/confusion', 'metrics/research', 'metrics/multi', 'model/binary', 'model/binary+sim', 'model/multi', 'model/hier', 'model/compare'];
 const fails = []; let checks = 0;
 
 /* 在頁面內執行：回傳所有版面問題 */

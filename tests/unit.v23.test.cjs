@@ -110,7 +110,7 @@ test('隱私：repository 與建置輸出只含允許的影像（QR、程序化�
   const authorized = new Set(sm.authorized === true ? sm.samples.filter((x) => x.authorization).flatMap((x) => ['assets/samples/' + x.file, 'assets/samples/' + (x.thumb || x.file)].flatMap((f) => [f, 'dist/' + f])) : []); // 含建置輸出 dist/ 的對應檔案 // 只有逐張註明授權的公開範例照片可例外
   const bad = files.filter((f) => img.test(f) && !allowed.some((re) => re.test(f)) && !authorized.has(f)); assert.deepEqual(bad, [], '不允許的影像檔');
   assert.ok(!files.some((f) => /\.(pt|pth|h5|keras|ckpt|safetensors)$/i.test(f) || /parrot_resnet18_best/.test(f)), '不得提交 PyTorch 原始權重');
-  assert.deepEqual(files.filter((f) => /\.onnx$/i.test(f)), ['models/parrot_resnet18.onnx'], '只允許公開經授權的 ONNX'); assert.deepEqual(files.filter((f) => /\.zip$/i.test(f)), [], '離線 ZIP 是本機產物，不納入 Git');
+  assert.deepEqual(files.filter((f) => /\.onnx$/i.test(f)).sort(), ['models/parrot_resnet18.onnx', 'models/parrot_resnet18_3class.onnx'], '只允許公開經授權的兩個 ONNX（二分類、三分類）'); assert.deepEqual(files.filter((f) => /\.zip$/i.test(f)), [], '離線 ZIP 是本機產物，不納入 Git');
   const textFiles = files.filter((f) => /\.(md|json|js|cjs|mjs|html|css|yml|sh|bat|command|py|webmanifest)$/.test(f) && !/^(dist\/|vendor\/)/.test(f));
   for (const f of textFiles) { const t = fs.readFileSync(path.join(__dirname, '..', f), 'utf8'); assert.ok(!FORBIDDEN.test(t), f + ' 含研究室伺服器名稱或個人信箱'); assert.ok(!SECRETS.test(t), f + ' 疑似含憑證'); }
   // 合成影像必須由公式產生：確認測試夾具中沒有大型（可能是照片的）檔案

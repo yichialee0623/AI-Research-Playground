@@ -8,6 +8,7 @@ node_modules/
 *.keras
 *.onnx
 !models/parrot_resnet18.onnx
+!models/parrot_resnet18_3class.onnx
 *.ckpt
 *.safetensors
 private/
